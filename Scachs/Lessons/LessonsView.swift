@@ -1,6 +1,8 @@
 import SwiftUI
 
 struct LessonsView: View {
+    var closable = false
+    @Environment(\.dismiss) private var dismiss
     private var progress: Progress { .shared }
     @State private var open: LessonMeta?
     @State private var review: LessonReviews.Due?
@@ -48,7 +50,9 @@ struct LessonsView: View {
                 .task { if entries.isEmpty { entries = OpeningEntry.all } }
             }
             .fieldBackground()
-            .headlineBar("Lliçons")
+            .headlineBar("Lliçons") {
+                if closable { BarButton(systemImage: "xmark", label: "Tanca") { dismiss() } }
+            } trailing: { EmptyView() }
             .fullScreenCover(item: $open) { LessonRunnerView(meta: $0) }
             .fullScreenCover(item: $review) { d in
                 if let m = library.metas.first(where: { $0.id == d.lessonID }) { LessonRunnerView(meta: m, reexposure: d) }
@@ -59,7 +63,7 @@ struct LessonsView: View {
 
     private func hero(_ p: Recommender.Pick) -> some View {
         HStack(alignment: .center, spacing: 12) {
-            Medallion(image: Image("tab.lessons"), color: Theme.warn)
+            Medallion(image: Image(systemName: "book.fill"), color: Theme.warn)
             VStack(alignment: .leading, spacing: 3) {
                 Text(p.weak ? "Aquí se t'escapen" : "Següent al teu camí").font(Theme.text(13, .semibold)).foregroundStyle(Theme.muted)
                 Text(verbatim: p.lesson.title).font(Theme.title(18)).foregroundStyle(Theme.tin).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
@@ -97,16 +101,23 @@ struct LessonsView: View {
             SectionTitle(verbatim: section.name.text, detail: Text("\(done) de \(metas.count)"))
             if section.id == "rules" {
                 Button { showRules = true } label: {
-                    Text("Llegeix-les").font(Theme.text(16, .semibold)).foregroundStyle(Theme.tin)
-                        .underline(color: Theme.gold).frame(minHeight: 44)
+                    HStack(spacing: 12) {
+                        Medallion(image: Image(systemName: "text.book.closed.fill"), color: Theme.gold)
+                        Text("Llegeix-les").font(Theme.text(16, .semibold)).foregroundStyle(Theme.tin)
+                        Spacer()
+                        Manicule()
+                    }
+                    .panel(padding: 10)
+                    .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
             }
             Trail(metas: metas, first: first, done: progress.completedLessons, next: next) { open = $0 }
         }
     }
 }
 
-/// A unit's lessons as stops on a winding road: sealed in wax once done, gold for the next one, open circles ahead.
+/// A unit's lessons as stops on a winding path: a cut stone once done, lit white for the next one, glass ahead.
 private struct Trail: View {
     let metas: [LessonMeta]
     let first: Int
@@ -114,7 +125,7 @@ private struct Trail: View {
     let next: String?
     let open: (LessonMeta) -> Void
     private let row: CGFloat = 96
-    private let node: CGFloat = 62
+    private let node: CGFloat = 60
 
     var body: some View {
         GeometryReader { g in
@@ -123,9 +134,10 @@ private struct Trail: View {
                 CGPoint(x: w / 2 + CGFloat(sin(Double(first + i) * 1.1)) * min(w * 0.24, 92), y: row * (CGFloat(i) + 0.5))
             }
             ZStack(alignment: .topLeading) {
-                // A gold thread as far as you've come, dots beyond it.
-                thread(points, walked: true).stroke(Theme.gold, style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
-                thread(points, walked: false).stroke(Theme.tin.opacity(0.3), style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [0.5, 8]))
+                // A thread of light as far as you've come, faint beyond it.
+                thread(points, walked: true).stroke(Theme.good, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                    .shadow(color: Theme.good.opacity(0.8), radius: 6)
+                thread(points, walked: false).stroke(Color.white.opacity(0.13), style: StrokeStyle(lineWidth: 3, lineCap: .round))
                 ForEach(metas.indices, id: \.self) { i in
                     let p = points[i], right = p.x <= w / 2
                     let labelWidth = right ? w - p.x - node / 2 - 14 : p.x - node / 2 - 14
@@ -155,26 +167,25 @@ private struct Trail: View {
 
     private func stop(_ m: LessonMeta, number: Int) -> some View {
         let isDone = done.contains(m.id), isNext = m.id == next
-        let numeral = Roman.numeral(number)
         return Button { open(m) } label: {
             ZStack {
                 if isDone {
-                    WaxSeal(numeral: numeral, size: node)
-                } else if isNext {
-                    Circle().stroke(Theme.gold.opacity(0.35), lineWidth: 1).frame(width: node + 10, height: node + 10)
-                    Circle().fill(Theme.gold).frame(width: node * 0.84, height: node * 0.84)
-                    Circle().fill(Theme.goldLip).frame(width: node * 0.84, height: node * 0.84).offset(y: 3).zIndex(-1)
-                    Text(verbatim: numeral).font(Theme.text(numeral.count > 3 ? 15 : 19, .semibold)).foregroundStyle(Theme.ink)
+                    LessonStone(size: node)
                 } else {
-                    Circle().fill(Theme.panel).frame(width: node * 0.84, height: node * 0.84)
-                    Circle().stroke(Theme.tin.opacity(0.3), style: StrokeStyle(lineWidth: 1.25, dash: [3, 3])).frame(width: node * 0.84, height: node * 0.84)
-                    Text(verbatim: numeral).font(Theme.text(numeral.count > 3 ? 15 : 19, .semibold)).foregroundStyle(Theme.tin.opacity(0.55))
+                    Circle().fill(isNext ? AnyShapeStyle(Color.white) : AnyShapeStyle(Theme.panel))
+                        .overlay(Circle().strokeBorder(.white.opacity(isNext ? 0 : 0.2), lineWidth: 1))
+                        .frame(width: node * 0.86, height: node * 0.86)
+                    if isNext { TurningRing().frame(width: node + 10, height: node + 10) }
+                    Text(verbatim: "\(number)").font(Theme.text(19, .semibold)).foregroundStyle(isNext ? Theme.ink : Theme.muted)
                 }
             }
             .frame(width: node + 14, height: node + 14).contentShape(Circle())
         }
         .buttonStyle(.plain)
         .id(m.id)
+        .scrollTransition(.interactive, axis: .vertical) { content, phase in
+            content.scaleEffect(phase.isIdentity ? 1 : 0.82).opacity(phase.isIdentity ? 1 : 0.5)
+        }
         .accessibilityLabel(Text(verbatim: m.title))
         .accessibilityValue(isDone ? Text("Feta") : isNext ? Text("Següent") : Text(""))
     }
@@ -186,6 +197,38 @@ private struct Trail: View {
                 .multilineTextAlignment(alignment == .leading ? .leading : .trailing).lineLimit(2)
             Text("\(m.minutes) min").font(Theme.text(13)).foregroundStyle(Theme.quiet)
         }
+        .accessibilityHidden(true)
+    }
+}
+
+/// A ring of light going round the stop that comes next.
+private struct TurningRing: View {
+    @State private var turned = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        Circle()
+            .stroke(AngularGradient(colors: [.white.opacity(0), .white.opacity(0.15), .white], center: .center), lineWidth: 2.5)
+            .rotationEffect(.degrees(turned ? 360 : 0))
+            .shadow(color: .white.opacity(0.6), radius: 7)
+            .onAppear {
+                guard !reduceMotion else { return }
+                withAnimation(.linear(duration: 3).repeatForever(autoreverses: false)) { turned = true }
+            }
+    }
+}
+
+/// A learnt lesson: a green cut stone with its tick.
+struct LessonStone: View {
+    var size: CGFloat = 60
+    var body: some View {
+        ZStack {
+            Image(uiImage: PieceImage.load("stone-best")).resizable().interpolation(.high)
+            Image(systemName: "checkmark").font(.system(size: size * 0.34, weight: .bold)).foregroundStyle(.white)
+                .shadow(color: .black.opacity(0.5), radius: size * 0.03)
+        }
+        .frame(width: size, height: size)
+        .shadow(color: Theme.good.opacity(0.7), radius: size * 0.18)
         .accessibilityHidden(true)
     }
 }

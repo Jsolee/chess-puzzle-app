@@ -115,7 +115,7 @@ struct GamesView: View {
             let start = g.startFEN.flatMap(Position.init(fen:)) ?? .start
             let end = g.moves.reduce(start) { $0.applying($1.move) }
             let name = Openings.shared.name(start: start, moves: g.moves.map(\.move))?.name
-            return Value(fen: end.fen, opening: name.map { OpeningNames.local(Atlas.family($0)) })
+            return Value(fen: end.fen, opening: name.map { OpeningNames.local(Repertoire.family($0)) })
         }.value
         cache[game.id] = value
         return value

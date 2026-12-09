@@ -35,7 +35,7 @@ struct GoldenRulesView: View {
                     SectionTitle(group.title).padding(.top, 34).padding(.bottom, 4)
                     ForEach(Array(group.rules.enumerated()), id: \.offset) { i, rule in
                         HStack(alignment: .firstTextBaseline, spacing: 14) {
-                            Text(verbatim: Roman.numeral(first + i + 1)).font(Theme.text(24, .semibold)).foregroundStyle(Theme.gold)
+                            Text(verbatim: "\(first + i + 1)").font(Theme.title(28)).foregroundStyle(Theme.gold)
                                 .frame(width: 44, alignment: .trailing)
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(rule.rule).font(Theme.text(19, .semibold)).foregroundStyle(Theme.tin)

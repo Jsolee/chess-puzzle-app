@@ -1,14 +1,14 @@
 import SwiftUI
 
-/// The boards you can play on. Crystal and enamel are yours from the start; wood and marble are earned by analysing your games.
+/// The boards you can play on. Crystal and ceramic are yours from the start; wood and marble are earned by analysing your games.
 enum PieceSet: String, CaseIterable, Identifiable {
-    case crystal, enamel, wood, marble
+    case crystal, ceramic, wood, marble
     var id: String { rawValue }
 
     /// The analysis streak that unlocks it; like every streak here, one day off doesn't break it. Once reached it stays yours, whatever the streak does next.
     var streakNeeded: Int {
         switch self {
-        case .crystal, .enamel: 0
+        case .crystal, .ceramic: 0
         case .wood: 3
         case .marble: 10
         }
@@ -17,7 +17,7 @@ enum PieceSet: String, CaseIterable, Identifiable {
     var name: String {
         switch self {
         case .crystal: String(localized: "Cristall")
-        case .enamel: String(localized: "Esmalt")
+        case .ceramic: String(localized: "Ceràmica")
         case .wood: String(localized: "Fusta")
         case .marble: String(localized: "Marbre")
         }
@@ -25,13 +25,13 @@ enum PieceSet: String, CaseIterable, Identifiable {
 
     func isUnlocked(bestStreak: Int) -> Bool { bestStreak >= streakNeeded }
 
-    /// The shader's number for it. Zero is the relit enamel; the others are rendered art.
-    var style: Float { switch self { case .enamel: 0; case .crystal: 1; case .wood: 2; case .marble: 3 } }
+    /// The shader's number for it.
+    var style: Float { switch self { case .crystal: 1; case .wood: 2; case .marble: 3; case .ceramic: 4 } }
 
     /// The colour of moves and marks on its squares, linear.
     var accent: SIMD3<Float> {
         switch self {
-        case .enamel: SIMD3(0.7991, 0.4851, 0.1500)
+        case .ceramic: SIMD3(0.16, 0.46, 0.95)
         case .crystal: SIMD3(0.05, 0.72, 0.36)
         case .wood: SIMD3(0.95, 0.70, 0.08)
         case .marble: SIMD3(0.95, 0.62, 0.05)
@@ -41,15 +41,15 @@ enum PieceSet: String, CaseIterable, Identifiable {
     /// Its light and dark squares, for what is drawn over or beside the board.
     var squares: (light: Color, dark: Color) {
         switch self {
-        case .enamel: (Color(hex: 0xECE6D6), Color(hex: 0x2C6F5E))
-        case .crystal: (Color(hex: 0x8F9AC4), Color(hex: 0x424A74))
+        case .ceramic: (Color(hex: 0xC5CAD5), Color(hex: 0x6A7386))
+        case .crystal: (Color(hex: 0x7A83B0), Color(hex: 0x313860))
         case .wood: (Color(hex: 0xA8814F), Color(hex: 0x66432E))
         case .marble: (Color(hex: 0xAAA6A0), Color(hex: 0x2F5F52))
         }
     }
 
     /// The image of one of its pieces, as named in the bundle. `code` is colour and piece, like "wn".
-    func image(_ code: String) -> String { self == .enamel ? code : "set-\(rawValue)-\(code)" }
+    func image(_ code: String) -> String { "set-\(rawValue)-\(code)" }
 
     static let changed = Notification.Name("PieceSet.changed")
     static func choose(_ set: PieceSet) {

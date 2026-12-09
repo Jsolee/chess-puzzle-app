@@ -8,16 +8,14 @@ struct TourOverlay: View {
 
     private struct Stop { let tab: Int; let title: LocalizedStringKey; let text: LocalizedStringKey }
     private static let stops: [Stop] = [
-        Stop(tab: 0, title: "Avui", text: "Cada dia, un moment de la teva última partida. Primer el busques tu, després te l'expliquem. A sota, el puzzle del dia."),
-        Stop(tab: 1, title: "Puzzles", text: "Problemes de partides reals, a la teva mida. Els que se t'escapen tornen més endavant."),
+        Stop(tab: 0, title: "Avui", text: "La teva gemma i una sola cosa a fer. Cada dia que entrenes s'omple una mica."),
+        Stop(tab: 1, title: "Entrena", text: "Puzzles a la teva mida, lliçons curtes, els temes, les teves obertures i el joc a cegues."),
         Stop(tab: 2, title: "Partides", text: "Escriu el teu usuari de chess.com o de Lichess i porta les teves partides. Stockfish les analitza aquí mateix, jugada a jugada."),
-        Stop(tab: 3, title: "Lliçons", text: "Un camí de lliçons curtes, les regles d'or per a qui comença, i l'arbre de les obertures."),
-        Stop(tab: 4, title: "Tu", text: "El teu escut: quina figura medieval ets segons com jugues. I els ajustos."),
     ]
-    /// Where each tab's icon sits across the bar, as a share of the width.
-    private static let iconX: [CGFloat] = [0.1, 0.3, 0.5, 0.7, 0.9]
+    /// Where each tab sits across the screen, as a share of the width.
+    private static let iconX: [CGFloat] = [0.38, 0.5, 0.64]
     /// Room left at the bottom for the tab bar, which stays bright and is what the caret points at.
-    private static let bar: CGFloat = 60
+    private static let bar: CGFloat = 66
 
     var body: some View {
         let stop = Self.stops[step]

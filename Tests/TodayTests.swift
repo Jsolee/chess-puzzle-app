@@ -140,15 +140,15 @@ final class TodayTests: XCTestCase {
         var games = (0..<3).map { _ in game(result: "0-1", pgn: sicilian) }
         games.append(game(result: "1-0", pgn: "1. d4 d5 2. c4 e6 3. Nc3 Nf6"))
         games.append(game(side: .black, result: "0-1", pgn: "1. e4 e6 2. d4 d5"))
-        let regions = Atlas.regions(games: games, side: .white)
+        let regions = Repertoire.records(games: games, side: .white)
         let found = regions.first { $0.name == "Sicilian Defense" }
         XCTAssertEqual(found?.games, 3)
-        XCTAssertEqual(found?.land, .kingPawn)
-        XCTAssertEqual(found?.isDragon, true)
+        XCTAssertEqual(found?.family, .kingPawn)
+        XCTAssertEqual(found?.struggles, true)
         XCTAssertEqual(regions.first { $0.name == "Queen's Gambit Declined" }?.wins, 1)
         XCTAssertEqual(regions.first { $0.name == "French Defense" }?.games, 0, "that one was played with Black")
-        XCTAssertEqual(Atlas.regions(games: games, side: .black).first { $0.name == "French Defense" }?.wins, 1)
-        XCTAssertEqual(Atlas.family("Sicilian Defense: Najdorf Variation"), "Sicilian Defense")
+        XCTAssertEqual(Repertoire.records(games: games, side: .black).first { $0.name == "French Defense" }?.wins, 1)
+        XCTAssertEqual(Repertoire.family("Sicilian Defense: Najdorf Variation"), "Sicilian Defense")
     }
 
     func testTemperamentReadsTheGames() {
@@ -163,23 +163,6 @@ final class TodayTests: XCTestCase {
         XCTAssertEqual(knight.figure, .knight)
         XCTAssertFalse(knight.evidence.isEmpty)
         XCTAssertEqual(Temperament(games: games(quiet, 10, .bullet)).figure, .messenger)
-    }
-
-    func testChartPutsEveryPlaceOnLandAndAnswersTaps() throws {
-        var regions = Atlas.regions(games: [], side: .white)
-        regions[0].wins = 30
-        regions[regions.count - 1].losses = 30
-        let chart = try XCTUnwrap(AtlasPainter.paint(regions: regions, size: CGSize(width: 402, height: 515), scale: 1))
-        XCTAssertEqual(chart.places.count, regions.count)
-        for place in chart.places {
-            XCTAssertEqual(chart.place(at: place.point)?.region, place.region, place.region.name)
-        }
-        XCTAssertNil(chart.place(at: CGPoint(x: 1, y: 1)))
-        XCTAssertNil(chart.place(at: CGPoint(x: -5, y: 900)))
-        XCTAssertNotNil(chart.highlight(chart.places[0].region))
-        XCTAssertEqual(chart.titles.count, Land.allCases.count)
-        let dragon = try XCTUnwrap(chart.places.first { $0.region.isDragon }?.dragon)
-        XCTAssertNil(chart.place(at: dragon), "the monster is out at sea")
     }
 
     func testSundayGamesAreLegalAndTheirMomentsAreTheMovesPlayed() throws {

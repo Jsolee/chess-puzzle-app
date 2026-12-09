@@ -5,8 +5,8 @@ B=/Applications/Blender.app/Contents/MacOS/Blender
 G="$(cd "$(dirname "$0")" && pwd)/gems.py"
 W="$1"; mkdir -p "$W/set" "$W/stone" "$W/tiles" "$W/hero" "$W/sway"
 all() { for p in p n b r q k; do printf '%s:%s,%s:%s,' $p $1 $p $2; done; }
-for pair in "pearl onyx" "maple walnut" "carrara marquina"; do
-  $B -b -P "$G" -- "$W/set" "$(all $pair | sed 's/,$//')" --res 384 --samples 128 --elev 16 --wide 1.28
+for pair in "pearl onyx" "maple walnut" "carrara marquina" "porcelain graphite"; do
+  $B -b -P "$G" -- "$W/set" "$(all $pair | sed 's/,$//')" --res 384 --samples 128 --elev 19 --wide 1.36 --board
   echo "SET $pair OK"
 done
 $B -b -P "$G" -- "$W/tiles" tiles:wood,tiles:marble --res 1536 --samples 64
@@ -23,3 +23,8 @@ for g in "aquamarine 0.10,0.70,0.95" "amethyst 0.50,0.15,0.95" "sapphire 0.08,0.
   $B -b -P "$(dirname "$G")/scene.py" -- "$W/scene/${g%% *}.png" "${g#* }" --res 1206 --samples 96
 done
 echo CAVES OK
+mkdir -p "$W/cluster"
+CLUSTERS=cluster:emerald-rough
+for c in ruby sapphire emerald topaz amethyst; do CLUSTERS="$CLUSTERS,cluster:$c-half,cluster:$c-lit"; done
+$B -b -P "$G" -- "$W/cluster" "$CLUSTERS" --res 360 --samples 128
+echo CLUSTERS OK

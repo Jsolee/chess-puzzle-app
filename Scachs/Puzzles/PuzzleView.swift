@@ -3,6 +3,8 @@ import SwiftUI
 struct PuzzleView: View {
     /// Set when opened as a short themed set from Avui, which also brings a way out.
     var focus: Set<String>?
+    /// Opened over another screen, so it needs a way out.
+    var closable = false
     @State private var session: PuzzleSession
     @Environment(\.dismiss) private var dismiss
     @State private var idea: String?
@@ -21,9 +23,14 @@ struct PuzzleView: View {
     @State private var openLesson: LessonMeta?
     @State private var showChart = false
 
-    init(focus: Set<String>? = nil) {
+    /// The mixed ten survives closing the screen, so leaving between puzzles doesn't start it over.
+    private static var unfinished: PuzzleSession?
+
+    init(focus: Set<String>? = nil, closable: Bool = false) {
         self.focus = focus
-        _session = State(initialValue: PuzzleSession(progress: .shared, store: .shared, focus: focus))
+        self.closable = closable
+        let kept = focus == nil ? Self.unfinished.flatMap { $0.results.contains(nil) ? $0 : nil } : nil
+        _session = State(initialValue: kept ?? PuzzleSession(progress: .shared, store: .shared, focus: focus))
     }
 
     enum Phase { case loading, yourMove, wrong, solved, revealed }
@@ -45,18 +52,19 @@ struct PuzzleView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) { if !over { dock } }
         .fieldBackground()
         .topBar(Text(verbatim: barTitle)) {
-            if focus != nil { BarButton(systemImage: "xmark", label: "Tanca") { dismiss() } }
+            if focus != nil || closable { BarButton(systemImage: "xmark", label: "Tanca") { dismiss() } }
         } trailing: {
             if focus == nil {
                 Button { showChart = true } label: {
-                    Image("icon.rose").renderingMode(.template).resizable().frame(width: 22, height: 22).foregroundStyle(Theme.gold).frame(width: 44, height: 44)
+                    Image(systemName: "diamond.fill").font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.tin).frame(width: 40, height: 40).glassEffect(.regular.interactive(), in: Circle()).frame(width: 44, height: 44)
                 }
-                .accessibilityLabel("La carta")
+                .accessibilityLabel("Els temes")
             }
         }
         .sheet(item: $openLesson) { l in LessonRunnerView(meta: l) }
-        .fullScreenCover(isPresented: $showChart) { ChartView() }
+        .fullScreenCover(isPresented: $showChart) { ThemesView() }
         .task { if run == nil && !over { load() } }
+        .onDisappear { replyTask?.cancel() }
     }
 
     private var title: String {
@@ -130,7 +138,7 @@ struct PuzzleView: View {
             if let r = recommended {
                 Button { openLesson = r.lesson } label: {
                     HStack(spacing: 12) {
-                        Medallion(image: Image("tab.lessons"), color: Theme.warn)
+                        Medallion(image: Image(systemName: "book.fill"), color: Theme.warn)
                         VStack(alignment: .leading, spacing: 3) {
                             Text(r.weak ? "Aquí se t'escapen" : "Següent al teu camí").font(Theme.text(13, .semibold)).foregroundStyle(Theme.muted)
                             Text(verbatim: r.lesson.title).font(Theme.title(18)).foregroundStyle(Theme.tin).multilineTextAlignment(.leading)
@@ -157,6 +165,7 @@ struct PuzzleView: View {
 
     private func load() {
         replyTask?.cancel()
+        if focus == nil { Self.unfinished = session }
         session.harderBias = UserDefaults.standard.integer(forKey: "difficulty")
         guard let (p, ctx) = session.next() else { endSession(); return }
         run = PuzzleRun(p); context = ctx; failed = false; hinted = false; hintLevel = 0; delta = 0; idea = nil

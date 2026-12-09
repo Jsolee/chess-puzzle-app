@@ -141,6 +141,9 @@ struct Attempt: Codable {
     /// Days on which you trained in any way: what the gems count.
     var trainedDays: Int { stored.trained?.count ?? 0 }
 
+    /// For training that logs nothing else, like the move of the first run.
+    func trainToday() { train(on: Date()); save() }
+
     private func train(on date: Date) { stored.trained = (stored.trained ?? []).union([PuzzleStore.dayNumber(date)]) }
 
     // MARK: Your own mistakes

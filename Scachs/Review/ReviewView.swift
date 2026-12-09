@@ -460,14 +460,15 @@ struct ReviewSummary: View {
     private static let order: [MoveClass] = [.brilliant, .great, .best, .excellent, .good, .book, .inaccuracy, .mistake, .miss, .blunder]
     private static let telling: Set<MoveClass> = [.brilliant, .great, .miss, .blunder, .mistake]
     @State private var allClasses = false
+    @State private var showDetails = false
     /// Rings and graph draw themselves once, on arrival.
     @State private var drawn = false
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                VStack(spacing: 4) {
-                    Text(verbatim: review.opening.map { OpeningNames.local($0.name) } ?? String(localized: "Revisió")).font(Theme.title(24)).foregroundStyle(Theme.tin)
+            VStack(alignment: .leading, spacing: 14) {
+                VStack(spacing: 2) {
+                    Text(verbatim: review.opening.map { OpeningNames.local($0.name) } ?? String(localized: "Revisió")).font(Theme.title(20)).foregroundStyle(Theme.tin)
                         .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.75)
                     Text(verbatim: "\(model.game.result) · \(model.game.date.formatted(.dateTime.day().month(.wide)))")
                         .font(Theme.text(14, .medium)).foregroundStyle(Theme.muted)
@@ -476,10 +477,34 @@ struct ReviewSummary: View {
                 duel
                 verdict
                 EvalGraph(values: review.graph, marks: keyMarks, onTap: { model.openMoment($0) })
-                    .frame(height: 118)
+                    .frame(height: 86)
                     .mask(alignment: .leading) { Rectangle().scaleEffect(x: drawn ? 1 : 0.001, anchor: .leading) }
                     .wireFrame()
                 if !moments.isEmpty { momentStrip }
+            }
+            .padding(16)
+            .background(alignment: .top) { Cave(gem: resultStone).opacity(0.75).padding(.top, -110) }
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .safeAreaBar(edge: .bottom, spacing: 0) {
+            HStack(spacing: 10) {
+                Button { showDetails = true } label: {
+                    Image(systemName: "chart.bar.fill").font(.system(size: 18, weight: .semibold)).foregroundStyle(Theme.tin)
+                        .frame(width: 54, height: 54).glassEffect(.regular.interactive(), in: Circle())
+                }
+                .accessibilityLabel("Detalls de la partida")
+                Button { model.beginWalk() } label: { Label("Revisa la partida", systemImage: "play.fill") }.buttonStyle(.plaque)
+            }
+            .padding(.horizontal, 16).padding(.vertical, 8)
+        }
+        .sheet(isPresented: $showDetails) { details }
+        .onAppear { withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 1.1).delay(0.15)) { drawn = true } }
+    }
+
+    /// Counts, phases and what you can do with the game: a page of its own, so the summary stays one screen.
+    private var details: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
                 VStack(alignment: .leading, spacing: 8) {
                     SectionTitle("Les jugades")
                     table.padding(.horizontal, 14).padding(.vertical, 6).glassCard()
@@ -490,7 +515,7 @@ struct ReviewSummary: View {
                     ShareLink(item: model.game.pgn, preview: SharePreview("\(model.game.white) – \(model.game.black)")) {
                         Label("Comparteix el PGN", systemImage: "square.and.arrow.up").frame(maxWidth: .infinity)
                     }
-                    Button { model.replayFrom = review.moves.first { $0.isKey && $0.side == model.game.mySide }?.ply ?? 0 } label: {
+                    Button { showDetails = false; model.replayFrom = review.moves.first { $0.isKey && $0.side == model.game.mySide }?.ply ?? 0 } label: {
                         Label("Torna-la a jugar", systemImage: "arrow.clockwise").frame(maxWidth: .infinity)
                     }
                 }
@@ -498,15 +523,10 @@ struct ReviewSummary: View {
                 Text("Etiquetes i precisió calculades per aquesta app amb \(review.engine.name). Poden no coincidir amb les d'altres serveis.")
                     .font(Theme.text(13)).foregroundStyle(Theme.muted)
             }
-            .padding(16)
-            .background(alignment: .top) { Cave(gem: resultStone).opacity(0.75).padding(.top, -110) }
+            .padding(16).padding(.top, 12)
         }
-        .safeAreaBar(edge: .bottom, spacing: 0) {
-            Button { model.beginWalk() } label: { Label("Revisa la partida", systemImage: "play.fill") }
-                .buttonStyle(.plaque)
-                .padding(.horizontal, 20).padding(.vertical, 8)
-        }
-        .onAppear { withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 1.1).delay(0.15)) { drawn = true } }
+        .fieldBackground()
+        .presentationDragIndicator(.visible)
     }
 
     private var keyMarks: [(ply: Int, cls: MoveClass)] {
@@ -544,7 +564,7 @@ struct ReviewSummary: View {
                     Text("Precisió").font(Theme.text(12)).foregroundStyle(Theme.muted)
                 }
             }
-            .frame(width: 128, height: 128)
+            .frame(width: 112, height: 112)
             HStack(spacing: 6) {
                 Circle().fill(white ? Color.white : Color(hex: 0x15132A)).frame(width: 11, height: 11)
                     .overlay(Circle().strokeBorder(.white.opacity(0.5), lineWidth: 1))
@@ -604,12 +624,12 @@ struct ReviewSummary: View {
                         let c = m.moveClass ?? .good
                         Button { model.openMoment(m.ply + 1) } label: {
                             VStack(spacing: 6) {
-                                MoveClassBadge(cls: c, size: 44)
+                                MoveClassBadge(cls: c, size: 36)
                                 SANText(san: m.san, size: 19).foregroundStyle(Theme.tin)
                                 Text(verbatim: "\(m.ply / 2 + 1)\(m.side == .white ? "." : "…") · \(m.side == model.game.mySide ? String(localized: "tu") : String(localized: "rival"))")
                                     .font(Theme.text(12)).foregroundStyle(Theme.muted).lineLimit(1).minimumScaleFactor(0.7)
                             }
-                            .frame(width: 96).padding(.vertical, 12)
+                            .frame(width: 96).padding(.vertical, 9)
                             .glassCard(tint: c.fill)
                         }
                         .buttonStyle(.plain)
@@ -948,9 +968,9 @@ struct WalkthroughView: View {
         let cls = m?.moveClass
         let canBest = m?.bestMove != nil && cls != .best && cls != .book && cls != .forced && model.branch.isEmpty && !model.retrying
         return Dock {
-            Button { model.toggleLines() } label: { Label("Motor", systemImage: "cpu") }.buttonStyle(.tool(on: model.showLines))
-            Button { model.showBest() } label: { Label("La millor", systemImage: "star.fill") }.buttonStyle(.tool).disabled(!canBest)
-            Button { model.beginRetry() } label: { Label("Reintenta", systemImage: "arrow.clockwise") }.buttonStyle(.tool).disabled(!model.canRetry)
+            Button { model.toggleLines() } label: { Label("Motor", systemImage: "cpu") }.buttonStyle(.tool(on: model.showLines, iconOnly: true))
+            Button { model.showBest() } label: { Label("La millor", systemImage: "star.fill") }.buttonStyle(.tool(iconOnly: true)).disabled(!canBest)
+            Button { model.beginRetry() } label: { Label("Reintenta", systemImage: "arrow.clockwise") }.buttonStyle(.tool(iconOnly: true)).disabled(!model.canRetry)
             Spacer(minLength: 0)
             Button { model.previous() } label: { Image(systemName: "chevron.left").font(.system(size: 18, weight: .semibold)).frame(width: 32, height: 46) }
                 .foregroundStyle(Theme.tin).accessibilityLabel("Jugada anterior")

@@ -346,42 +346,42 @@ final class PuzzleTests: XCTestCase {
     ]
 }
 
-final class SeaChartTests: XCTestCase {
+final class ThemeMapTests: XCTestCase {
     private func attempt(_ theme: String, solved: Bool, hinted: Bool = false, context: AttemptContext = .blind) -> Attempt {
         Attempt(puzzleID: "p", index: 0, date: Date(), solved: solved, hinted: hinted, context: context, puzzleRating: 1500, ratingBefore: 1500, themes: [theme, "short"])
     }
 
-    func testLandsMoveFromFogToChartedToHeld() {
-        XCTAssertEqual(SeaChart.Standing().state, .fog)
-        let charted = SeaChart.standings((0..<3).map { _ in attempt("fork", solved: false) })
-        XCTAssertEqual(charted["fork"]?.state, .charted)
-        let held = SeaChart.standings((0..<12).map { attempt("fork", solved: $0 < 9) })
-        XCTAssertEqual(held["fork"]?.state, .held)
-        let even = SeaChart.standings((0..<12).map { attempt("fork", solved: $0 < 6) })
-        XCTAssertEqual(even["fork"]?.state, .charted, "at your level is not yet above it")
+    func testThemesMoveFromUntriedToStartedToMastered() {
+        XCTAssertEqual(ThemeMap.Standing().state, .untried)
+        let started = ThemeMap.standings((0..<3).map { _ in attempt("fork", solved: false) })
+        XCTAssertEqual(started["fork"]?.state, .started)
+        let mastered = ThemeMap.standings((0..<12).map { attempt("fork", solved: $0 < 9) })
+        XCTAssertEqual(mastered["fork"]?.state, .mastered)
+        let even = ThemeMap.standings((0..<12).map { attempt("fork", solved: $0 < 6) })
+        XCTAssertEqual(even["fork"]?.state, .started, "at your level is not yet above it")
     }
 
-    func testHintsAndOtherContextsChartButDoNotHold() {
-        let hinted = SeaChart.standings((0..<20).map { _ in attempt("pin", solved: true, hinted: true) })
-        XCTAssertEqual(hinted["pin"]?.state, .charted)
-        XCTAssertNil(SeaChart.standings([attempt("short", solved: true)])["short"], "only themes on the chart count")
+    func testHintsAndOtherContextsStartButDoNotMaster() {
+        let hinted = ThemeMap.standings((0..<20).map { _ in attempt("pin", solved: true, hinted: true) })
+        XCTAssertEqual(hinted["pin"]?.state, .started)
+        XCTAssertNil(ThemeMap.standings([attempt("short", solved: true)])["short"], "only themes on the map count")
     }
 
-    func testFlagsStayAndRanksClimb() {
-        let states = SeaChart.states([:], held: ["fork"])
-        XCTAssertEqual(states["fork"], .held)
-        XCTAssertEqual(states.count, SeaChart.themes.count)
-        XCTAssertEqual(SeaChart.rank(held: 0), 0)
-        XCTAssertEqual(SeaChart.rank(held: 3), 1)
-        XCTAssertEqual(SeaChart.rank(held: 17), 2)
-        XCTAssertEqual(SeaChart.rank(held: 45), 4)
+    func testMasteryStaysAndLevelsClimb() {
+        let states = ThemeMap.states([:], mastered: ["fork"])
+        XCTAssertEqual(states["fork"], .mastered)
+        XCTAssertEqual(states.count, ThemeMap.themes.count)
+        XCTAssertEqual(ThemeMap.level(mastered: 0), 0)
+        XCTAssertEqual(ThemeMap.level(mastered: 3), 1)
+        XCTAssertEqual(ThemeMap.level(mastered: 17), 2)
+        XCTAssertEqual(ThemeMap.level(mastered: 45), 4)
     }
 
-    @MainActor func testEveryThemeHasItsOwnLand() {
-        let world = SeaChart.world
-        XCTAssertEqual(world.territories.count, SeaChart.themes.count)
-        XCTAssertEqual(Set(world.territories.map(\.id)).count, SeaChart.themes.count)
-        for t in world.territories { XCTAssertTrue(world.lands[t.land].contains(t.seed), t.id) }
-        XCTAssertEqual(world.territory(at: world.territories[0].seed)?.id, world.territories[0].id)
+    func testNextThemeIsTheStartedOneElseTheMostBasic() {
+        XCTAssertEqual(ThemeMap.themes.count, 45)
+        XCTAssertEqual(Set(ThemeMap.themes).count, 45)
+        XCTAssertEqual(ThemeMap.target(ThemeMap.states([:], mastered: []), [:]), "opening")
+        let standings = ThemeMap.standings((0..<3).map { _ in attempt("skewer", solved: true) })
+        XCTAssertEqual(ThemeMap.target(ThemeMap.states(standings, mastered: []), standings), "skewer")
     }
 }

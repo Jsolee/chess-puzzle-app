@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Which medieval figure your games look like. It's read from the games, never asked: how you open, how fast you play,
+/// What kind of player your games show. It's read from the games, never asked: how you open, how fast you play,
 /// how often you go for the king, how long you hold on. Each trait is scaled 0 to 1 against what club games usually show.
 struct Temperament: Equatable, Sendable {
     enum Figure: String, CaseIterable, Sendable { case knight, castellan, astrologer, messenger, smith, pilgrim, squire }
@@ -44,7 +44,7 @@ struct Temperament: Equatable, Sendable {
             default: break
             }
             if let name = openings.name(start: .start, moves: pgn.moves.map(\.move))?.name {
-                families.insert(Atlas.family(name))
+                families.insert(Repertoire.family(name))
                 if name.contains("Gambit") && !name.hasPrefix("Queen's Gambit") { c.gambits += 1 }
             }
             if let accuracy = game.myAccuracy { c.reviewed += 1; c.accuracy += accuracy }
@@ -101,143 +101,107 @@ struct Temperament: Equatable, Sendable {
 extension Temperament.Figure {
     var name: LocalizedStringKey {
         switch self {
-        case .knight: "El Cavaller"
-        case .castellan: "El Castellà"
-        case .astrologer: "L'Astròleg"
-        case .messenger: "El Missatger"
-        case .smith: "El Ferrer"
-        case .pilgrim: "El Pelegrí"
-        case .squire: "L'Escuder"
+        case .knight: "L'atacant"
+        case .castellan: "El mur"
+        case .astrologer: "El calculador"
+        case .messenger: "El llampec"
+        case .smith: "El tenaç"
+        case .pilgrim: "L'explorador"
+        case .squire: "L'aprenent"
         }
     }
 
     var portrait: LocalizedStringKey {
         switch self {
         case .knight: "Surts a buscar el rei des de les primeres jugades. Gambits, escacs i captures: prefereixes una posició viva a una de tranquil·la."
-        case .castellan: "Primer, les muralles. Poses el rei a recer aviat, no regales res i esperes que l'altre s'equivoqui."
+        case .castellan: "Primer la seguretat. Enroques aviat, no regales res i esperes que l'altre s'equivoqui."
         case .astrologer: "Calcules abans de moure. Les teves jugades s'acosten a les del motor més del que és habitual."
         case .messenger: "Jugues ràpid i amb instint. Per a tu, el rellotge és part del joc."
-        case .smith: "Forges les victòries a cops lents. Les teves partides s'allarguen, i als finals t'hi trobes bé."
-        case .pilgrim: "Fas molts camins. Canvies d'obertura sovint, i cada partida és un viatge diferent."
-        case .squire: "Encara t'estàs formant. Quan Scachs tingui unes quantes partides teves, el teu escut prendrà forma."
+        case .smith: "Guanyes a foc lent. Les teves partides s'allarguen, i als finals t'hi trobes bé."
+        case .pilgrim: "Ho proves tot. Canvies d'obertura sovint i cap partida s'assembla a l'anterior."
+        case .squire: "Encara t'estàs formant. Quan Scachs tingui unes quantes partides teves, sabrà com jugues."
         }
     }
 
-    /// The arms in words, the way heralds write them.
-    var blazon: LocalizedStringKey {
+    /// The stone that stands for the style: its piece is the one the style leans on.
+    var stone: Gem {
         switch self {
-        case .knight: "De gules, un cavall d'or."
-        case .castellan: "D'atzur, una torre d'argent."
-        case .astrologer: "De porpra, un alfil d'or."
-        case .messenger: "D'or, una dama de sable."
-        case .smith: "De sable, un rei d'or."
-        case .pilgrim: "De sinople, un peó d'argent."
-        case .squire: "Escut per pintar."
-        }
-    }
-
-    /// Enamel field and the metal of the charge. Metal on colour, colour on metal, as the rule of tincture asks.
-    var tinctures: (field: Color, charge: Color, piece: String?) {
-        switch self {
-        case .knight: (Color(hex: 0x9E2A1C), Theme.gold, "n")
-        case .castellan: (Color(hex: 0x24477E), Theme.tin, "r")
-        case .astrologer: (Color(hex: 0x5E2F62), Theme.gold, "b")
-        case .messenger: (Theme.gold, Theme.ink, "q")
-        case .smith: (Theme.ink, Theme.gold, "k")
-        case .pilgrim: (Color(hex: 0x1D6150), Theme.tin, "p")
-        case .squire: (Theme.fieldDeep, Theme.tin, nil)
+        case .knight: .emerald
+        case .castellan: .sapphire
+        case .astrologer: .amethyst
+        case .messenger: .ruby
+        case .smith: .topaz
+        case .pilgrim, .squire: .aquamarine
         }
     }
 }
 
-/// An enamelled heater shield in a gold wire, like the pieces, with the figure's piece as its charge.
-struct Crest: View {
-    let figure: Temperament.Figure
-    var width: CGFloat = 88
-
-    var body: some View {
-        let t = figure.tinctures, k = width / 88
-        ZStack {
-            Crest.shield.fill(t.field)
-            Crest.shield.fill(LinearGradient(colors: [Theme.tin.opacity(0.16), .clear, Theme.ink.opacity(0.18)], startPoint: .topLeading, endPoint: .bottomTrailing))
-            if let piece = t.piece {
-                Image(uiImage: PieceImage.load("fig" + piece)).renderingMode(.template).resizable().aspectRatio(contentMode: .fit)
-                    .foregroundStyle(t.charge).frame(height: 54 * k).offset(y: -4 * k)
-            } else {
-                Crest.shield.inset(by: 9 * k).stroke(Theme.tin.opacity(0.35), style: StrokeStyle(lineWidth: 1, dash: [3, 4]))
-            }
-            Crest.shield.stroke(Theme.gold, lineWidth: 2.5 * k.squareRoot())
-        }
-        .frame(width: width, height: width * 104 / 88)
-        .accessibilityHidden(true)
-    }
-
-    static let shield = HeaterShield()
-
-    struct HeaterShield: InsettableShape {
-        var inset: CGFloat = 0
-        func inset(by amount: CGFloat) -> HeaterShield { HeaterShield(inset: inset + amount) }
-        func path(in rect: CGRect) -> Path {
-            let r = rect.insetBy(dx: inset, dy: inset)
-            var p = Path()
-            p.move(to: CGPoint(x: r.minX, y: r.minY))
-            p.addLine(to: CGPoint(x: r.maxX, y: r.minY))
-            p.addLine(to: CGPoint(x: r.maxX, y: r.minY + r.height * 0.42))
-            p.addCurve(to: CGPoint(x: r.midX, y: r.maxY), control1: CGPoint(x: r.maxX, y: r.minY + r.height * 0.78), control2: CGPoint(x: r.midX + r.width * 0.22, y: r.maxY - r.height * 0.06))
-            p.addCurve(to: CGPoint(x: r.minX, y: r.minY + r.height * 0.42), control1: CGPoint(x: r.midX - r.width * 0.22, y: r.maxY - r.height * 0.06), control2: CGPoint(x: r.minX, y: r.minY + r.height * 0.78))
-            p.closeSubpath()
-            return p
-        }
-    }
-}
-
-/// The top of the profile: your arms, who that is, and what in your games says so.
+/// The top of the profile: your stone, what kind of player that is, the six traits behind it and the figures that show it.
 struct TemperamentBlock: View {
     @State private var temperament: Temperament?
+    @State private var drawn = false
 
-    /// The arms beside who that is, on a panel, then the portrait and the two figures it rests on.
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 14) {
             if let t = temperament {
+                let stone = t.figure.stone
                 HStack(alignment: .center, spacing: 14) {
-                    Crest(figure: t.figure, width: 64)
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text("El teu temperament").font(Theme.text(13, .semibold)).foregroundStyle(Theme.muted)
-                        Text(t.figure.name).font(Theme.title(23)).foregroundStyle(Theme.tin).lineLimit(1).minimumScaleFactor(0.7)
-                        Text(t.figure.blazon).font(Theme.text(14, .medium)).foregroundStyle(Theme.gold)
+                    // The piece fills only part of its square, so it is drawn larger, standing on the same line.
+                    GemView(gem: stone, forged: t.figure == .squire ? 0 : 1).frame(width: 92, height: 92)
+                        .scaleEffect(1.35, anchor: .bottom).padding(.top, 14)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("El teu estil").font(Theme.label(13)).foregroundStyle(Theme.muted)
+                        Text(t.figure.name).font(Theme.title(28)).foregroundStyle(Theme.tin).lineLimit(1).minimumScaleFactor(0.7)
                     }
                 }
                 Text(t.figure.portrait).font(Theme.text(15)).foregroundStyle(Theme.quiet).fixedSize(horizontal: false, vertical: true)
                 if t.figure == .squire {
                     Text("\(t.counts.games) de \(Temperament.gamesNeeded) partides.").font(Theme.text(15)).foregroundStyle(Theme.muted)
+                    BeadProgress(count: Temperament.gamesNeeded, current: t.counts.games)
                 } else {
-                    HStack(alignment: .top, spacing: 16) {
-                        figure("\(t.counts.families)", Text("obertures diferents en \(t.counts.games) partides"))
-                        if t.counts.reviewed > 0 {
-                            figure("\(Int(t.counts.accuracy.rounded()))", Text("de precisió mitjana a les partides analitzades"))
-                        }
+                    traits(t.traits, stone.light)
+                    ForEach(t.evidence, id: \.self) { line in
+                        Label { Text(verbatim: line) } icon: { Image(systemName: "checkmark.circle.fill").foregroundStyle(stone.light) }
+                            .font(Theme.text(14)).foregroundStyle(Theme.tin)
                     }
-                    .fixedSize(horizontal: false, vertical: true)
                 }
             } else {
                 Color.clear.frame(height: 120)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .panel(padding: 14)
+        .panel(padding: 16)
         .accessibilityElement(children: .combine)
         .task {
             let games = GameLibrary.shared.games
             let read = await Task.detached(priority: .utility) { Temperament(games: games) }.value
-            withAnimation(.easeOut(duration: 0.2)) { temperament = read }
+            withAnimation(Motion.state) { temperament = read }
+            withAnimation(Motion.reward.delay(0.2)) { drawn = true }
         }
     }
 
-    private func figure(_ number: String, _ label: Text) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(verbatim: number).font(Theme.text(24, .semibold)).foregroundStyle(Theme.tin)
-            label.font(Theme.text(13)).foregroundStyle(Theme.muted).frame(maxWidth: .infinity, alignment: .leading)
+    private func traits(_ t: Temperament.Traits, _ colour: Color) -> some View {
+        // Precision means nothing until a few games are analysed, so it stays out rather than read as zero.
+        let reviewed = temperament?.counts.reviewed ?? 0
+        var rows: [(LocalizedStringKey, Double)] = [("Atac", t.attack), ("Solidesa", t.solidity)]
+        if reviewed >= 3 { rows.append(("Precisió", t.precision)) }
+        rows += [("Velocitat", t.speed), ("Paciència", t.patience), ("Varietat", t.variety)]
+        return VStack(spacing: 9) {
+            ForEach(rows.indices, id: \.self) { i in
+                HStack(spacing: 10) {
+                    Text(rows[i].0).font(Theme.text(13)).foregroundStyle(Theme.muted).frame(width: 78, alignment: .leading)
+                    GeometryReader { g in
+                        ZStack(alignment: .leading) {
+                            Capsule().fill(.white.opacity(0.09))
+                            Capsule().fill(colour).frame(width: g.size.width * (drawn ? max(0.04, rows[i].1) : 0.04))
+                                .shadow(color: colour.opacity(0.8), radius: 4)
+                        }
+                    }
+                    .frame(height: 5)
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityValue(Text(verbatim: "\(Int(rows[i].1 * 100)) %"))
+            }
         }
-        .frame(maxWidth: .infinity)
     }
 }

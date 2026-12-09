@@ -518,13 +518,16 @@ struct LessonRunnerView: View {
         }
     }
 
-    /// The end of a lesson: a seal pressed into wax, and how it went.
+    /// The end of a lesson: its stone arriving, and how it went.
     private func seal(_ r: LessonRun) -> some View {
         let minutes = max(1, Int((Date().timeIntervalSince(r.started) / 60).rounded()))
         return VStack(spacing: 0) {
             Spacer()
-            WaxSeal(numeral: Roman.numeral(r.number), size: 176)
-                .scaleEffect(stamped ? 1 : 1.35).opacity(stamped ? 1 : 0)
+            ZStack {
+                if stamped { Glints(color: Theme.good, radius: 150) }
+                LessonStone(size: 164)
+                    .scaleEffect(stamped ? 1 : 0.7).blur(radius: stamped ? 0 : 10).opacity(stamped ? 1 : 0)
+            }
             Text("Lliçó apresa").font(Theme.title(30)).foregroundStyle(Theme.tin).padding(.top, 30)
             Text(verbatim: r.lesson.title.text).font(Theme.text(19)).foregroundStyle(Theme.quiet).multilineTextAlignment(.center).padding(.top, 2)
             if r.answered > 0 {
@@ -535,7 +538,7 @@ struct LessonRunnerView: View {
         }
         .padding(.horizontal, 20)
         .onAppear {
-            withAnimation(.easeOut(duration: 0.25)) { stamped = true }
+            withAnimation(Motion.reward) { stamped = true }
             Haptics.capture(); Sound.capture()
         }
     }

@@ -42,7 +42,7 @@ final class ModalSynth: @unchecked Sendable {
     static var enabled: Bool { UserDefaults.standard.object(forKey: "sound") as? Bool ?? true }
 
     static func start() {
-        guard synth == nil else { return }
+        guard synth == nil, enabled else { return }
         try? AVAudioSession.sharedInstance().setCategory(.ambient, options: [.mixWithOthers])
         try? AVAudioSession.sharedInstance().setActive(true)
         let rate = 44100.0

@@ -11,18 +11,17 @@ struct Uniforms {
     var headroom: Float = 1
     var reflexOrigin: SIMD2<Float> = .zero
     var reflexT: Float = -1
-    var warmth: Float = 0
+    var style: Float = 1
     var tilePixels: Float = 100
     var reduceFlash: Float = 0
-    var pad: SIMD2<Float> = .zero
 }
 struct TileState { var tint: SIMD4<Float>; var dot: Float; var wrong: Float; var pad0: Float; var pad1: Float }
 struct PieceInstance { var center: SIMD2<Float>; var scale: Float; var kind: Float; var side: Float; var alpha: Float; var lift: Float; var pad: Float }
 
-/// One shared GPU setup; the atlas and pipelines live once however many boards exist.
+/// One shared GPU setup; the textures and pipelines live once however many boards exist.
 final class BoardGPU {
     static let shared = BoardGPU()
-    let device: MTLDevice, queue: MTLCommandQueue, atlas: MTLTexture
+    let device: MTLDevice, queue: MTLCommandQueue
     let library: MTLLibrary
     private var cache: [MTLPixelFormat: (tile: MTLRenderPipelineState, piece: MTLRenderPipelineState, shadow: MTLRenderPipelineState)] = [:]
 
@@ -30,22 +29,12 @@ final class BoardGPU {
         device = MTLCreateSystemDefaultDevice()!
         queue = device.makeCommandQueue()!
         library = device.makeDefaultLibrary()!
-        let w = 384 * 6, h = 384
-        let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .rgba8Unorm, width: w, height: h, mipmapped: true)
-        d.usage = [.shaderRead]
-        atlas = device.makeTexture(descriptor: d)!
-        let url = Bundle.main.url(forResource: "pieces", withExtension: "rgba")!
-        let bytes = try! Data(contentsOf: url)
-        bytes.withUnsafeBytes { atlas.replace(region: MTLRegionMake2D(0, 0, w, h), mipmapLevel: 0, withBytes: $0.baseAddress!, bytesPerRow: w * 4) }
-        let cb = queue.makeCommandBuffer()!, blit = cb.makeBlitCommandEncoder()!
-        blit.generateMipmaps(for: atlas); blit.endEncoding(); cb.commit(); cb.waitUntilCompleted()
     }
 
     private var rendered: [PieceSet: (atlas: MTLTexture, board: MTLTexture)] = [:]
 
     /// What a set paints with: its pieces, white on the top row and black below, and its board if it has one.
     func art(_ set: PieceSet) -> (atlas: MTLTexture, board: MTLTexture) {
-        if set == .enamel { return (atlas, atlas) }
         if let a = rendered[set] { return a }
         let cell = 384, w = cell * 6, h = cell * 2
         let context = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
@@ -91,7 +80,7 @@ final class BoardGPU {
     func encode(_ enc: MTLRenderCommandEncoder, frame: BoardModel.Frame, uniforms: Uniforms, format: MTLPixelFormat, set: PieceSet) {
         let p = pipelines(format), art = art(set)
         var u = uniforms
-        u.pad.x = set.style
+        u.style = set.style
         enc.setRenderPipelineState(p.tile)
         enc.setFragmentBytes(&u, length: MemoryLayout<Uniforms>.stride, index: 0)
         frame.tiles.withUnsafeBytes { enc.setFragmentBytes($0.baseAddress!, length: $0.count, index: 1) }
@@ -241,26 +230,12 @@ final class BoardMetalView: UIView {
         u.time = Float(CACurrentMediaTime().truncatingRemainder(dividingBy: 1000))
         u.headroom = hdr ? Float(max(1, min(window?.screen.currentEDRHeadroom ?? 1, 3))) : 1
         u.reflexT = frame.reflexT; u.reflexOrigin = frame.reflexOrigin
-        u.warmth = Daylight.warmth
         u.tilePixels = Float(metal.drawableSize.width / 8)
         u.reduceFlash = UIAccessibility.isReduceMotionEnabled ? 1 : 0
         gpu.encode(enc, frame: frame, uniforms: u, format: metal.pixelFormat, set: .current)
         enc.endEncoding()
         cb.present(drawable)
         cb.commit()
-    }
-}
-
-/// "Pinta·l taulell... y fon lo Temps, partit per nits y dies." The room's light follows the hour.
-enum Daylight {
-    static var warmth: Float {
-        let h = Calendar.current.component(.hour, from: Date())
-        switch h {
-        case 7..<10: return 0.45
-        case 10..<17: return 0
-        case 17..<20: return 0.6
-        default: return 0.85
-        }
     }
 }
 

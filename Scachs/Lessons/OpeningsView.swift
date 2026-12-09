@@ -58,7 +58,7 @@ struct OpeningsView: View {
             HStack(alignment: .top, spacing: 16) {
                 MiniBoard(fen: e.fen, orientation: e.side).frame(width: 96, height: 96)
                     .overlay(alignment: .bottomTrailing) {
-                        if isDone { WaxSeal(numeral: "✓", size: 30).offset(x: 9, y: 9) }
+                        if isDone { LessonStone(size: 30).offset(x: 9, y: 9) }
                     }
                 VStack(alignment: .leading, spacing: 4) {
                     Text(verbatim: e.meta.title).font(Theme.title(20)).foregroundStyle(Theme.tin).lineLimit(1).minimumScaleFactor(0.7)
@@ -110,11 +110,17 @@ struct MiniBoard: View {
                     let x = orientation == .white ? file : 7 - file, y = orientation == .white ? 7 - rank : rank
                     let rect = CGRect(x: CGFloat(x) * s, y: CGFloat(y) * s, width: s, height: s)
                     context.fill(Path(rect), with: .color((rank + file) % 2 == 0 ? squares.dark : squares.light))
-                    if let piece = position?.piece(at: rank * 8 + file) {
-                        let letter = ["p", "n", "b", "r", "q", "k"][Int(piece.kind.rawValue)]
-                        // Thumbnails keep the enamel pieces: flat and bold, they still read at seven points.
-                        context.draw(Image(uiImage: PieceImage.load((piece.side == .white ? "w" : "b") + letter)), in: rect.insetBy(dx: s * 0.02, dy: s * 0.02))
-                    }
+                }
+            }
+            // Pieces after every square, from the top of the picture down, so no square paints over a head.
+            for y in 0..<8 {
+                for x in 0..<8 {
+                    let file = orientation == .white ? x : 7 - x, rank = orientation == .white ? 7 - y : y
+                    guard let piece = position?.piece(at: rank * 8 + file) else { continue }
+                    let letter = ["p", "n", "b", "r", "q", "k"][Int(piece.kind.rawValue)]
+                    // The matte set, a little larger than its square and standing on its foot, as on the real board.
+                    let big = CGRect(x: (CGFloat(x) + 0.5) * s - s * 0.57, y: (CGFloat(y) + 1.02) * s - s * 1.14, width: s * 1.14, height: s * 1.14)
+                    context.draw(Image(uiImage: PieceImage.load(PieceSet.ceramic.image((piece.side == .white ? "w" : "b") + letter))), in: big)
                 }
             }
         }

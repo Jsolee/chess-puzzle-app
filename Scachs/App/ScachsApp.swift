@@ -61,15 +61,14 @@ struct RootView: View {
     var body: some View {
         // The system bar is glass on iOS 26 and can't be made flat, so it's hidden and ours sits in its place.
         TabView(selection: $tab) {
-            Tab("Avui", image: "tab.today", value: 0) { tabContent(TodayView(openTab: { tab = $0 })) }
-            Tab("Puzzles", image: "tab.puzzles", value: 1) { tabContent(PuzzleView()) }
-            Tab("Partides", image: "tab.games", value: 2) { tabContent(GamesView()) }
-            Tab("Lliçons", image: "tab.lessons", value: 3) { tabContent(LessonsView()) }
-            Tab("Tu", image: "tab.you", value: 4) { tabContent(ProfileView()) }
+            Tab("Avui", systemImage: "house.fill", value: 0) { tabContent(TodayView(openTab: { tab = $0 })) }
+            Tab("Entrena", systemImage: "bolt.fill", value: 1) { tabContent(NavigationStack { TrainView().safeAreaPadding(.bottom, ScachsTabBar.height) }) }
+            Tab("Partides", systemImage: "flag.checkered", value: 2) { tabContent(GamesView()) }
         }
         .overlay(alignment: .bottom) {
             if !barHidden { ScachsTabBar(tab: $tab).transition(.move(edge: .bottom)) }
         }
+        .onChange(of: tab) { Haptics.step() }
         .onPreferenceChange(TabBarHidden.self) { hidden in withAnimation(.easeOut(duration: 0.2)) { barHidden = hidden } }
         // The board is a UIKit view, so the overlay alone doesn't keep its touches from it.
         .allowsHitTesting(toured)
@@ -92,11 +91,9 @@ struct RootView: View {
         #if DEBUG
         .onAppear {
             switch ScreenshotScene.value {
-            case "path", "openings", "exercises", "lesson": tab = 3
-            case "profile": tab = 4
+            case "train", "path", "openings", "exercises", "lesson", "atlas", "chart", "puzzles": tab = 1
             case "review", "walk", "unlock": share.game = GameLibrary.shared.games.first(where: \.reviewed)
             case "games": tab = 2
-            case "puzzles": tab = 1
             default: break
             }
         }
@@ -117,24 +114,26 @@ struct TabBarHidden: PreferenceKey {
     static func reduce(value: inout Bool, nextValue: () -> Bool) { value = value || nextValue() }
 }
 
-/// The five tabs floating on Liquid Glass; the chosen one lit.
+/// Three places in a small pill of Liquid Glass. Only where you are is named.
 private struct ScachsTabBar: View {
-    static let height: CGFloat = 68
+    static let height: CGFloat = 66
     @Binding var tab: Int
-    private let items: [(LocalizedStringKey, String)] = [("Avui", "tab.today"), ("Puzzles", "tab.puzzles"), ("Partides", "tab.games"), ("Lliçons", "tab.lessons"), ("Tu", "tab.you")]
+    @Namespace private var pill
+    private let items: [(LocalizedStringKey, String)] = [("Avui", "house.fill"), ("Entrena", "bolt.fill"), ("Partides", "flag.checkered")]
 
     var body: some View {
-        HStack(spacing: 0) {
+        HStack(spacing: 4) {
             ForEach(items.indices, id: \.self) { i in
                 let on = tab == i
                 Button { tab = i } label: {
-                    VStack(spacing: 3) {
-                        Image(items[i].1).renderingMode(.template).resizable().scaledToFit().frame(width: 22, height: 22)
-                        Text(items[i].0).font(Theme.label(11)).lineLimit(1).minimumScaleFactor(0.8)
+                    HStack(spacing: 8) {
+                        Image(systemName: items[i].1).font(.system(size: 18, weight: .semibold))
+                        if on { Text(items[i].0).font(Theme.text(15, .semibold)).lineLimit(1).fixedSize() }
                     }
-                    .foregroundStyle(on ? Theme.tin : Theme.muted)
-                    .frame(maxWidth: .infinity).frame(height: 50)
-                    .background(Capsule().fill(.white.opacity(on ? 0.14 : 0)))
+                    .foregroundStyle(on ? Theme.ink : Theme.muted)
+                    .padding(.horizontal, on ? 18 : 0)
+                    .frame(minWidth: 62).frame(height: 46)
+                    .background { if on { Capsule().fill(Color.white).matchedGeometryEffect(id: "on", in: pill) } }
                     .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
@@ -145,8 +144,9 @@ private struct ScachsTabBar: View {
         }
         .padding(5)
         .glassEffect(.regular, in: Capsule())
-        .padding(.horizontal, 12).padding(.top, 8)
-        .animation(.easeOut(duration: 0.2), value: tab)
+        .padding(.top, 8)
+        .frame(maxWidth: .infinity)
+        .animation(Motion.state, value: tab)
     }
 }
 

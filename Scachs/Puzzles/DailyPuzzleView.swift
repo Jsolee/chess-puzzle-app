@@ -255,7 +255,7 @@ struct DailyRow: View {
             let streak = DailyStreak(days: days, today: today)
             Button(action: open) {
                 HStack(spacing: 12) {
-                    Medallion(image: Image("tab.today"))
+                    Medallion(image: Image(systemName: "calendar"))
                     Text("Puzzle del dia").font(Theme.text(16, .semibold)).foregroundStyle(days.contains(today) ? Theme.muted : Theme.tin)
                     Spacer()
                     if showStreak {

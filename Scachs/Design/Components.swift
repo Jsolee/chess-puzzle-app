@@ -10,6 +10,81 @@ enum Motion {
     static let reward = Animation.spring(duration: 0.6, bounce: 0.22)
 }
 
+/// A press that has to be held: the fill crosses the capsule and the taps in your hand get harder until it gives.
+struct HoldButton: View {
+    let title: LocalizedStringKey
+    var colour: Color = Theme.gold
+    let done: () -> Void
+    @State private var progress: CGFloat = 0
+    @State private var task: Task<Void, Never>?
+    private static let seconds = 1.2
+
+    var body: some View {
+        Text(task == nil ? title : "Aguanta")
+            .font(Theme.text(17.5, .semibold)).foregroundStyle(Theme.tin)
+            .shadow(color: .black.opacity(0.6), radius: 3)
+            .frame(maxWidth: .infinity, minHeight: 56)
+            .background(alignment: .leading) {
+                GeometryReader { g in Rectangle().fill(colour).frame(width: g.size.width * progress) }
+            }
+            .background(Color.white.opacity(0.10))
+            .clipShape(Capsule())
+            .overlay(Capsule().strokeBorder(Theme.rule, lineWidth: 1))
+            .contentShape(Capsule())
+            .scaleEffect(task == nil ? 1 : 0.97)
+            .animation(Motion.press, value: task == nil)
+            .gesture(DragGesture(minimumDistance: 0).onChanged { _ in start() }.onEnded { _ in cancel() })
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(title))
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { done() }
+    }
+
+    private func start() {
+        guard task == nil else { return }
+        withAnimation(.linear(duration: Self.seconds)) { progress = 1 }
+        task = Task {
+            for beat in 0..<8 {
+                Haptics.tap(0.2 + Float(beat) * 0.1, sharpness: 0.25 + Float(beat) * 0.09)
+                try? await Task.sleep(for: .seconds(Self.seconds / 8))
+                if Task.isCancelled { return }
+            }
+            done()
+        }
+    }
+
+    private func cancel() {
+        task?.cancel()
+        task = nil
+        withAnimation(.easeOut(duration: 0.25)) { progress = 0 }
+    }
+}
+
+/// One sweep of light across a button as the screen arrives.
+struct Shine: ViewModifier {
+    @State private var across = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        content
+            .overlay {
+                GeometryReader { g in
+                    LinearGradient(colors: [.clear, Color(hex: 0x9FC4FF).opacity(0.55), .clear], startPoint: .leading, endPoint: .trailing)
+                        .frame(width: g.size.width * 0.3)
+                        .rotationEffect(.degrees(16))
+                        .offset(x: across ? g.size.width * 1.2 : -g.size.width * 0.45)
+                }
+                .clipShape(Capsule())
+                .allowsHitTesting(false)
+                .opacity(reduceMotion ? 0 : 1)
+            }
+            .onAppear {
+                across = false
+                withAnimation(.timingCurve(0.65, 0, 0.35, 1, duration: 1.0).delay(0.9)) { across = true }
+            }
+    }
+}
+
 /// The ground under every screen, with the light of whatever matters on it.
 struct FieldBackground: View {
     var light: Color = Color(hex: 0x55698F)
@@ -221,7 +296,7 @@ struct PlaqueButtonStyle: ButtonStyle {
         let pressed = configuration.isPressed && enabled
         let solid = enabled && !secondary
         return configuration.label
-            .font(Theme.text(compact ? 15.5 : 17.5, .semibold))
+            .font(Theme.text(compact ? 15 : 17.5, .semibold))
             .foregroundStyle(solid ? Theme.onGold : enabled ? Theme.tin : Theme.muted)
             .lineLimit(1).minimumScaleFactor(0.75)
             .padding(.horizontal, compact ? 16 : 20)
@@ -241,13 +316,15 @@ extension ButtonStyle where Self == PlaqueButtonStyle {
 /// A tool under the board: an icon over its name, lit when it's on.
 struct ToolButtonStyle: ButtonStyle {
     var on = false
+    /// A round button with the icon alone; VoiceOver still reads its name.
+    var iconOnly = false
     @Environment(\.isEnabled) private var enabled
     func makeBody(configuration: Configuration) -> some View {
         let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
         return configuration.label
-            .labelStyle(ToolLabelStyle(on: on))
-            .padding(.horizontal, 4)
-            .frame(minWidth: 50, minHeight: 50)
+            .labelStyle(ToolLabelStyle(on: on, iconOnly: iconOnly))
+            .padding(.horizontal, iconOnly ? 0 : 4)
+            .frame(minWidth: iconOnly ? 46 : 50, minHeight: iconOnly ? 46 : 50)
             .background(shape.fill(on ? Theme.gold.opacity(0.22) : .white.opacity(configuration.isPressed ? 0.16 : 0.07)))
             .overlay(shape.strokeBorder(on ? Theme.gold.opacity(0.8) : .white.opacity(0.08), lineWidth: 1))
             .opacity(enabled ? 1 : 0.38)
@@ -257,17 +334,18 @@ struct ToolButtonStyle: ButtonStyle {
 
 struct ToolLabelStyle: LabelStyle {
     var on = false
+    var iconOnly = false
     func makeBody(configuration: Configuration) -> some View {
         VStack(spacing: 4) {
             configuration.icon.font(.system(size: 16, weight: .semibold)).foregroundStyle(on ? Theme.gold : Theme.tin).frame(height: 18)
-            configuration.title.font(Theme.label(11)).foregroundStyle(on ? Theme.tin : Theme.muted).lineLimit(1)
+            if !iconOnly { configuration.title.font(Theme.label(11)).foregroundStyle(on ? Theme.tin : Theme.muted).lineLimit(1) }
         }
     }
 }
 
 extension ButtonStyle where Self == ToolButtonStyle {
     static var tool: ToolButtonStyle { ToolButtonStyle() }
-    static func tool(on: Bool) -> ToolButtonStyle { ToolButtonStyle(on: on) }
+    static func tool(on: Bool = false, iconOnly: Bool = false) -> ToolButtonStyle { ToolButtonStyle(on: on, iconOnly: iconOnly) }
 }
 
 /// The row of tools under a board, floating on glass, with the primary action on the right.

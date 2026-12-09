@@ -12,11 +12,13 @@ Un adult amb 5-15 minuts lliures, al sofà o al tren, sovint de nit, que no juga
 Tranquil, savi, sense pressa. Català de tu, frases curtes. Sense exclamacions.
 
 ## Design principles
-- El tauler és el producte: omple la pantalla, i cada fotograma s'ha de poder penjar a una paret.
-- Un sol moment espectacular: l'ona de llum en resoldre. La resta està quieta.
+- El tauler és el producte quan jugues; fora d'ell, la gemma.
+- El moment espectacular és guanyar: una gemma, un tauler, un nivell. Fora d'això, calma.
 - So, hàptica i moviment surten junts.
 - Tornar després de setmanes no castiga: cap comptador de deutes. Un dia saltat no trenca la ratxa, i si s'acaba no se'n parla.
 - Glass només a la navegació, mai sobre el tauler.
+- Cap temàtica d'època: res de medieval, mapes ni heràldica. El món és la cova, les gemmes i els cristalls.
+- Opal és la referència d'acabat.
 
 ## Anti-references
 Chess.com (cintes daurades, cercles de colors, mascotes), jocs de casino, camins de Duolingo, cream + serif + mono, negre i or «de luxe».

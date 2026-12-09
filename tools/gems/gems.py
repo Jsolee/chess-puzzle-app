@@ -8,6 +8,7 @@ import sys
 import bpy
 import bmesh
 from mathutils import Vector
+from mathutils import noise as noise_
 from mathutils.geometry import delaunay_2d_cdt
 
 argv = sys.argv[sys.argv.index('--') + 1:]
@@ -28,8 +29,9 @@ GEMS = {
 }
 
 SIDES = 10
-SMOOTH_SETS = ('maple', 'walnut', 'carrara', 'marquina')
+SMOOTH_SETS = ('maple', 'walnut', 'carrara', 'marquina', 'porcelain', 'graphite')
 SMOOTH = False   # turned wood and stone: round, not cut
+BOARDCUT = False  # --board: pieces for the squares, with bold silhouettes and few large facets
 
 
 def obj_from(bm, name):
@@ -47,6 +49,8 @@ def lathe(profile, sides=SIDES, twist=0.0, name='lathe'):
     of a side, which breaks the faces into triangles that catch light like a cut stone."""
     if SMOOTH:
         sides, twist = 72, 0.0
+    elif BOARDCUT and sides in (SIDES, 12):
+        sides, twist = 8, 0.0      # straight facets: cut glass, not static
     bm = bmesh.new()
     rings = []
     for i, (r, z) in enumerate(profile):
@@ -68,7 +72,7 @@ def lathe(profile, sides=SIDES, twist=0.0, name='lathe'):
 
 def gemball(r, z, name='ball', squash=1.0, x=0.0, y=0.0):
     bm = bmesh.new()
-    bmesh.ops.create_icosphere(bm, subdivisions=5 if SMOOTH else 2, radius=r)
+    bmesh.ops.create_icosphere(bm, subdivisions=5 if SMOOTH else 2, radius=r * (1.08 if BOARDCUT else 1.0))
     for v in bm.verts:
         v.co.z *= squash
         v.co += Vector((x, y, z))
@@ -184,7 +188,52 @@ def smooth_knight():
     return boolean(lathe(BASE + [(0.44, 0.36)]), [head], 'UNION')
 
 
+def apply(ob, modifier):
+    bpy.context.view_layer.objects.active = ob
+    bpy.ops.object.modifier_apply(modifier=modifier.name)
+
+
+def sculpted_knight():
+    """A horse's head with volume: thick neck, tapering muzzle, thin ears, a combed mane and carved eyes."""
+    outline = smooth_outline(KNIGHT)
+    bm = bmesh.new()
+    face = bm.faces.new([bm.verts.new((x, -0.30, z)) for x, z in outline])
+    ext = bmesh.ops.extrude_face_region(bm, geom=[face])
+    bmesh.ops.translate(bm, verts=[v for v in ext['geom'] if isinstance(v, bmesh.types.BMVert)], vec=(0, 0.60, 0))
+    head = obj_from(bm, 'head')
+    m = head.modifiers.new('remesh', 'REMESH')
+    m.mode, m.voxel_size = 'VOXEL', 0.028
+    apply(head, m)
+    step = lambda a, b, x: max(0.0, min(1.0, (x - a) / (b - a)))
+    for v in head.data.vertices:
+        x, y, z = v.co
+        thick = 1.0
+        thick *= 1.0 - 0.38 * step(-0.12, -0.55, x)                     # muzzle
+        thick *= 1.0 - 0.55 * step(1.68, 1.98, z)                       # ears
+        thick *= 1.0 - 0.30 * step(0.12, 0.44, x)                       # mane
+        thick *= 1.0 + 0.22 * step(1.0, 0.40, z)                        # chest
+        thick *= 1.0 - 0.16 * math.exp(-((x + 0.04) ** 2 + (z - 1.16) ** 2) / 0.02)   # under the jaw
+        v.co.y = y * thick
+    m = head.modifiers.new('smooth', 'SMOOTH')
+    m.factor, m.iterations = 0.9, 14
+    apply(head, m)
+    carve = []
+    for side in (-1, 1):
+        carve.append(gemball(0.085, 1.48, x=-0.13, y=side * 0.285))    # eyes
+        carve.append(gemball(0.045, 1.06, x=-0.47, y=side * 0.19))     # nostrils
+    for i, (x, z) in enumerate([(0.40, 1.58), (0.47, 1.36), (0.50, 1.12), (0.51, 0.88), (0.49, 0.66)]):
+        carve.append(box(0.20, 0.9, 0.045, (x, 0, z), (0, math.radians(-34 - i * 2), 0)))
+    boolean(head, carve, 'DIFFERENCE')
+    if not SMOOTH:
+        m = head.modifiers.new('cut', 'DECIMATE')
+        m.ratio = 0.028
+        apply(head, m)
+    return boolean(lathe(BASE + [(0.44, 0.36)]), [head], 'UNION')
+
+
 def knight():
+    if BOARDCUT:
+        return sculpted_knight()
     if SMOOTH:
         return smooth_knight()
     n = len(KNIGHT)
@@ -244,7 +293,8 @@ def gem_material(name):
 
 
 # Board pieces must read at 45 pt: same cut, but opaque enough to hold a silhouette.
-BOARD = {'pearl': ((0.93, 0.92, 0.98), 0.25, 0.16, 0.50), 'onyx': ((0.012, 0.010, 0.030), 0.55, 0.07, 0.12)}
+BOARD = {'pearl': ((0.93, 0.93, 0.99), 0.42, 0.09, 0.40), 'onyx': ((0.012, 0.010, 0.030), 0.55, 0.07, 0.10),
+         'porcelain': ((0.80, 0.80, 0.78), 0.0, 0.36, 0.0), 'graphite': ((0.028, 0.031, 0.038), 0.45, 0.33, 0.0)}
 
 
 def board_material(name):
@@ -262,7 +312,7 @@ def board_material(name):
     pr.inputs['Coat Weight'].default_value = 1.0
     if name == 'pearl':
         pr.inputs['Emission Color'].default_value = (0.75, 0.76, 0.9, 1)
-        pr.inputs['Emission Strength'].default_value = 0.14
+        pr.inputs['Emission Strength'].default_value = 0.09
     gl.inputs['IOR'].default_value = 1.7
     gl.inputs['Roughness'].default_value = 0.02
     mix.inputs[0].default_value = glass_mix
@@ -406,6 +456,54 @@ def tiles(kind):
             ob.data.materials.append(m)
 
 
+def crag(size, loc, seed, material, rough=0.34):
+    bm = bmesh.new()
+    bmesh.ops.create_icosphere(bm, subdivisions=5, radius=1.0)
+    off = Vector((seed * 1.7, seed * 3.1, seed * 0.9))
+    for v in bm.verts:
+        n = v.co.normalized()
+        cells = noise_.voronoi(n * 1.9 + off)[0]
+        push = (cells[1] - cells[0]) * rough * 1.4 + noise_.fractal(n * 2.6 + off, 0.9, 2.1, 4) * rough * 0.5
+        v.co = n * (1.0 + push - rough * 0.35)
+        v.co.x, v.co.y, v.co.z = v.co.x * size[0], v.co.y * size[1], v.co.z * size[2]
+    ob = obj_from(bm, 'crag')
+    ob.location = loc
+    ob.data.materials.append(material)
+    return ob
+
+
+def cluster(colour, state):
+    """A tactical theme as a crystal growth: bare rock until you've tried it, a first shard, then the whole cluster."""
+    rock = bpy.data.materials.new('rock')
+    rock.use_nodes = True
+    pr = rock.node_tree.nodes['Principled BSDF']
+    pr.inputs['Base Color'].default_value = (0.060, 0.064, 0.076, 1)
+    pr.inputs['Roughness'].default_value = 0.5
+    crag((0.98, 0.78, 0.36), (0, 0, 0.1), 3, rock, 0.26)
+    crag((0.40, 0.36, 0.24), (-0.74, -0.32, 0.03), 9, rock, 0.26)
+    crag((0.34, 0.32, 0.20), (0.76, -0.2, 0.03), 14, rock, 0.26)
+    if state == 'rough':
+        return
+    shards = [(0.00, 0.05, 0.30, 1.75, 0, 0), (-0.46, -0.05, 0.22, 1.15, -4, -24), (0.50, 0.00, 0.23, 1.30, -3, 22),
+              (-0.18, -0.38, 0.17, 0.80, 22, -10), (0.28, -0.36, 0.15, 0.68, 20, 16), (-0.70, -0.20, 0.13, 0.60, 6, -42),
+              (0.76, -0.12, 0.12, 0.55, 4, 44)]
+    if state == 'half':
+        shards = [(-0.05, -0.1, 0.24, 1.15, 0, -6), (0.40, -0.2, 0.14, 0.66, 8, 24)]
+    glow = gem_material(colour)
+    next(n for n in glow.node_tree.nodes if n.type == 'EMISSION').inputs['Strength'].default_value = 0.75
+    lamp = bpy.data.lights.new('under', 'POINT')
+    lamp.color, lamp.energy, lamp.shadow_soft_size = GEMS[colour][2], 22, 0.4
+    under = bpy.data.objects.new('under', lamp)
+    bpy.context.collection.objects.link(under)
+    under.location = (0, -0.75, 0.75)
+    for i, (x, y, r, h, rx, ry) in enumerate(shards):
+        x, r, h = x * 1.12, r * 1.15, h * 1.12
+        ob = lathe([(r * 0.8, -0.1), (r, h * 0.12), (r * 0.94, h * 0.68), (0.012, h)], sides=6, name=f'shard{i}')
+        ob.location = (x, y, 0.34)
+        ob.rotation_euler = (math.radians(rx), math.radians(ry), math.radians(i * 23))
+        ob.data.materials.append(glow)
+
+
 def top_camera(width, res):
     sc = bpy.context.scene
     cam = sc.camera.data
@@ -512,6 +610,17 @@ for kind, name in JOBS:
         bpy.ops.render.render(write_still=True)
         print('DONE stone', name)
         continue
+    if kind == 'cluster':
+        studio()
+        colour, state = name.split('-')
+        cluster(colour, state)
+        target, dist, e = Vector((0, 0, 0.88)), 11.0, math.radians(20)
+        cam.location = target + Vector((0, -math.cos(e) * dist, math.sin(e) * dist))
+        cam.rotation_euler = (target - cam.location).to_track_quat('-Z', 'Y').to_euler()
+        bpy.context.scene.render.filepath = f'{OUT}/cluster-{name}.png'
+        bpy.ops.render.render(write_still=True)
+        print('DONE cluster', name)
+        continue
     if kind == 'tiles':
         w = bpy.data.worlds.new('even')
         bpy.context.scene.world = w
@@ -529,14 +638,21 @@ for kind, name in JOBS:
         continue
     piece, gem = kind, name
     SMOOTH = gem in SMOOTH_SETS
+    BOARDCUT = '--board' in argv
     calm_studio() if SMOOTH else studio()
+    if BOARDCUT:
+        # A hard light from behind draws every silhouette against whatever square it stands on.
+        softbox(0.5, 3.0, 11.0, (0.85, 0.92, 1.0), (2.2, 2.8, 2.4))
+        softbox(0.4, 3.0, 7.0, (1.0, 0.95, 0.90), (-2.6, 2.4, 2.0))
     ob = PIECES[piece]()
     bev = ob.modifiers.new('bevel', 'BEVEL')
     bev.width, bev.segments, bev.limit_method, bev.angle_limit = 0.016, 3 if SMOOTH else 1, 'ANGLE', math.radians(25 if SMOOTH else 12)
     ob.data.materials.clear()
     ob.data.materials.append(any_material(gem, 'pnbrqk'.index(piece) + 1))
     wide = opt('--wide', 1.0)
-    ob.scale = (wide, wide, 1)
+    # On the board the small pieces are drawn up so they don't vanish into their squares.
+    tall = {'p': 1.17, 'n': 1.13, 'b': 1.04, 'r': 1.14, 'q': 1.0, 'k': 1.0}[piece] if BOARDCUT else 1.0
+    ob.scale = (wide * (1 + (tall - 1) * 0.5), wide * (1 + (tall - 1) * 0.5), tall)
     for p in ob.data.polygons:
         p.use_smooth = SMOOTH
     if SMOOTH:
@@ -544,6 +660,8 @@ for kind, name in JOBS:
     ob.rotation_euler.z = math.radians(AZ if piece != 'n' else AZ * 0.5 - 8)
     # One framing for every piece (tallest is 2.7), so their sizes stay true to each other.
     target, dist, e = Vector((0, 0, 1.36)), 11.4, math.radians(ELEV)
+    if BOARDCUT:   # wider, deeper bases seen from higher need more room under them
+        target, dist = Vector((0, 0, 1.28)), 12.6
     cam.location = target + Vector((0, -math.cos(e) * dist, math.sin(e) * dist))
     cam.rotation_euler = (target - cam.location).to_track_quat('-Z', 'Y').to_euler()
     sway, base_z = opt('--sway', 0), ob.rotation_euler.z

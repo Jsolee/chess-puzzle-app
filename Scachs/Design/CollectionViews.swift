@@ -217,6 +217,8 @@ private struct Celebration<Prize: View, Actions: View>: View {
     let line: Text
     @ViewBuilder var prize: (CGFloat) -> Prize
     @ViewBuilder var actions: Actions
+    /// Still in its rock: it has to be held to be cut out.
+    @State private var sealed = true
     @State private var arrived = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -227,6 +229,15 @@ private struct Celebration<Prize: View, Actions: View>: View {
                 Cave(gem: cave)
                     .overlay {
                         ZStack {
+                            if sealed {
+                                // The uncut stone, with its colour already leaking out.
+                                Crystal(stone: cave, state: .untried).frame(width: side * 0.92)
+                                    .shadow(color: cave.light.opacity(0.85), radius: 26)
+                                    .frame(width: side, height: side, alignment: .bottom)
+                                    // The render leaves a tenth of air under the rock.
+                                    .offset(y: side * 0.09)
+                                    .transition(.scale(scale: 1.5).combined(with: .opacity))
+                            }
                             if arrived { Glints(color: cave.light, radius: g.size.width * 0.46) }
                             prize(g.size.width)
                                 // Whatever the prize, it stands on the foot of this square.
@@ -237,21 +248,31 @@ private struct Celebration<Prize: View, Actions: View>: View {
                         .position(x: g.size.width / 2, y: height * Cave.foot - side * (0.5 - 0.052))
                     }
                 VStack(spacing: 8) {
-                    Text(verbatim: title).font(Theme.title(44)).foregroundStyle(Theme.tin)
+                    Text(verbatim: title).font(Theme.title(40)).fontWidth(.expanded).foregroundStyle(Theme.tin).lineLimit(1).minimumScaleFactor(0.6)
                     line.font(Theme.text(17)).foregroundStyle(Theme.quiet).multilineTextAlignment(.center).padding(.horizontal, 32)
                 }
                 .padding(.top, -30)
                 .opacity(arrived ? 1 : 0)
                 Spacer(minLength: 12)
-                VStack(spacing: 4) { actions }.padding(.horizontal, 20).padding(.bottom, 8)
+                ZStack(alignment: .bottom) {
+                    if sealed {
+                        HoldButton(title: "Mantén per tallar-la", colour: cave.light, done: reveal)
+                            .padding(.bottom, 48).transition(.opacity)
+                    }
+                    VStack(spacing: 4) { actions }.opacity(arrived ? 1 : 0).allowsHitTesting(arrived).accessibilityHidden(!arrived)
+                }
+                .padding(.horizontal, 20).padding(.bottom, 8)
             }
         }
         .background(Theme.field.ignoresSafeArea())
         .accessibilityAddTraits(.isModal)
-        .onAppear {
-            withAnimation(Motion.reward.delay(0.25)) { arrived = true }
-            Task { try? await Task.sleep(for: .milliseconds(380)); Haptics.reflex(); Sound.reflex() }
-        }
+    }
+
+    private func reveal() {
+        withAnimation(Motion.state) { sealed = false }
+        withAnimation(Motion.reward.delay(0.1)) { arrived = true }
+        Haptics.reflex()
+        Sound.reflex()
     }
 }
 

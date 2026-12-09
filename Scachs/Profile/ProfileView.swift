@@ -2,6 +2,8 @@ import SwiftUI
 import Charts
 
 struct ProfileView: View {
+    var closable = false
+    @Environment(\.dismiss) private var dismiss
     private var progress: Progress { .shared }
     @AppStorage("showStreak") private var showStreak = true
     @State private var showSettings = false
@@ -20,7 +22,9 @@ struct ProfileView: View {
                 .padding(.horizontal, 14).padding(.top, 14).padding(.bottom, 40)
             }
             .fieldBackground()
-            .headlineBar("Tu") { EmptyView() } trailing: {
+            .headlineBar("Tu") {
+                if closable { BarButton(systemImage: "xmark", label: "Tanca") { dismiss() } }
+            } trailing: {
                 BarButton(systemImage: "gearshape.fill", label: "Ajustos") { showSettings = true }
             }
             .sheet(isPresented: $showSettings) { SettingsView() }
@@ -211,9 +215,8 @@ struct AboutView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     Text(verbatim: "Scachs").font(Theme.title(44)).foregroundStyle(Theme.tin)
-                    Text("«Scachs» és la paraula del poema *Scachs d'amor* (València, c.1475), el registre més antic que es coneix de la dama i l'alfil moderns. Es pronuncia «skaks». El manuscrit conegut era una còpia, i avui se'n desconeix el parador.")
+                    Text("Escacs al teu ritme: les teves partides analitzades al telèfon, puzzles a la teva mida i lliçons curtes.")
                         .font(Theme.text(17)).foregroundStyle(Theme.tin)
-                    Text("Per Dama pres Bellea.").font(Theme.title(30)).foregroundStyle(Theme.gold)
                     Divider().overlay(Theme.hairline)
                     Text("Programari lliure").font(Theme.text(17, .semibold)).foregroundStyle(Theme.tin)
                     Text("Scachs es distribueix sota la llicència GNU GPL versió 3 o posterior, sense cap garantia. Pots veure'n el text aquí i obtenir el codi font complet d'aquesta versió.").font(Theme.text(16)).foregroundStyle(Theme.quiet)
@@ -221,7 +224,7 @@ struct AboutView: View {
                     NavigationLink("Llegeix la llicència") { LicenceView() }.font(Theme.text(17, .semibold))
                     Divider().overlay(Theme.hairline)
                     Text("Crèdits").font(Theme.text(17, .semibold)).foregroundStyle(Theme.tin)
-                    Text("Motor: Stockfish 19 i els seus autors (GPLv3), xarxa nn-1a298aa575a0 (CC0). Puzzles i noms d'obertures: Lichess (CC0). Lletres de la carta: Grenze Gotisch i Ysabeau Office (SIL OFL). Peces, tauler, logotip i lliçons: Scachs.").font(Theme.text(16)).foregroundStyle(Theme.quiet)
+                    Text("Motor: Stockfish 19 i els seus autors (GPLv3), xarxa nn-1a298aa575a0 (CC0). Puzzles i noms d'obertures: Lichess (CC0). Peces, tauler, logotip i lliçons: Scachs.").font(Theme.text(16)).foregroundStyle(Theme.quiet)
                     Text("Scachs no està afiliada a chess.com ni a Lichess. Les etiquetes de les jugades les calcula aquesta app amb un model propi i poden no coincidir amb les d'altres serveis.").font(Theme.text(16)).foregroundStyle(Theme.quiet)
                 }
                 .padding(20)

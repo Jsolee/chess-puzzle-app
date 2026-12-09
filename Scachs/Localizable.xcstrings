@@ -528,23 +528,6 @@
         }
       }
     },
-    "%@ · %lld de %lld terres dominades": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ · %lld of %lld lands held"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ · %lld de %lld tierras dominadas"
-          }
-        }
-      }
-    },
     "%@ és un atac a la descoberta: %@ ataca %@.": {
       "extractionState": "manual",
       "localizations": {
@@ -769,6 +752,23 @@
         }
       }
     },
+    "%lld de %lld dominats": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld of %lld mastered"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld de %lld dominados"
+          }
+        }
+      }
+    },
     "%lld de %lld partides obren amb un gambit.": {
       "extractionState": "manual",
       "localizations": {
@@ -837,40 +837,6 @@
         }
       }
     },
-    "%lld de %lld terres": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld of %lld lands"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld de %lld tierras"
-          }
-        }
-      }
-    },
-    "%lld de %lld terres dominades": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld of %lld lands held"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld de %lld tierras dominadas"
-          }
-        }
-      }
-    },
     "%lld de %lld. Ho tens. Ho tornaràs a veure d'aquí a uns dies.": {
       "extractionState": "manual",
       "localizations": {
@@ -922,19 +888,36 @@
         }
       }
     },
-    "%lld de 3 per cartografiar-la": {
+    "%lld de 10 cap a dominar-lo": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld of 3 to chart it"
+            "value": "%lld of 10 towards mastering it"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld de 3 para cartografiarla"
+            "value": "%lld de 10 hacia dominarlo"
+          }
+        }
+      }
+    },
+    "%lld de 3 per fer créixer el primer cristall": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld of 3 to grow the first crystal"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld de 3 para que crezca el primer cristal"
           }
         }
       }
@@ -1109,19 +1092,19 @@
         }
       }
     },
-    "%lld resolts, per sobre del teu nivell. La bandera ja hi és, i no se'n va.": {
+    "%lld resolts, per sobre del teu nivell. És teu.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld solved, above your level. The flag is planted, and it stays."
+            "value": "%lld solved, above your level. It's yours."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld resueltos, por encima de tu nivel. La bandera ya está puesta, y no se va."
+            "value": "%lld resueltos, por encima de tu nivel. Es tuyo."
           }
         }
       }
@@ -1139,6 +1122,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld resueltos. Para dominarla, un poco más por encima de lo que toca a tu nivel."
+          }
+        }
+      }
+    },
+    "%lld resolts. Per dominar-lo, una mica per sobre del que toca al teu nivell.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld solved. To master it, do a little better than your level predicts."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld resueltos. Para dominarlo, un poco por encima de lo que toca a tu nivel."
           }
         }
       }
@@ -1245,6 +1245,23 @@
         }
       }
     },
+    "A la teva mida": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sized to you"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A tu medida"
+          }
+        }
+      }
+    },
     "A la vitrina": {
       "extractionState": "manual",
       "localizations": {
@@ -1258,23 +1275,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "A la vitrina"
-          }
-        }
-      }
-    },
-    "A mitges": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Even"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A medias"
           }
         }
       }
@@ -1360,6 +1360,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Añadido a Scachs. Abre la app para verlo."
+          }
+        }
+      }
+    },
+    "Aguanta": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hold"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aguanta"
           }
         }
       }
@@ -1840,6 +1857,23 @@
         }
       }
     },
+    "Amb auriculars": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With headphones"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con auriculares"
+          }
+        }
+      }
+    },
     "Amb blanques": {
       "extractionState": "manual",
       "localizations": {
@@ -2316,57 +2350,6 @@
         }
       }
     },
-    "Aquí encara no hi has estat.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "You haven't been here yet."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aquí aún no has estado."
-          }
-        }
-      }
-    },
-    "Aquí hi ha dracs": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Here be dragons"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aquí hay dragones"
-          }
-        }
-      }
-    },
-    "Aquí hi ha dracs.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Here be dragons."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aquí hay dragones."
-          }
-        }
-      }
-    },
     "Aquí hi havia més": {
       "extractionState": "manual",
       "localizations": {
@@ -2503,19 +2486,19 @@
         }
       }
     },
-    "Arxipèlag dels Finals": {
+    "Atac": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Endgame Archipelago"
+            "value": "Attack"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Archipiélago de los Finales"
+            "value": "Ataque"
           }
         }
       }
@@ -2809,23 +2792,6 @@
         }
       }
     },
-    "Boscos del Mig Joc": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Middlegame Woods"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bosques del Medio Juego"
-          }
-        }
-      }
-    },
     "Brillant": {
       "extractionState": "manual",
       "localizations": {
@@ -2839,6 +2805,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Brillante"
+          }
+        }
+      }
+    },
+    "Cada dia que entrenes l'omple una mica. Les sis són les sis peces.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every day you train fills it a little more. The six stones are the six pieces."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cada día que entrenas la llena un poco. Las seis son las seis piezas."
           }
         }
       }
@@ -2979,6 +2962,23 @@
         }
       }
     },
+    "Cap moment més per avui": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No more moments today"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay más momentos hoy"
+          }
+        }
+      }
+    },
     "Captura al pas": {
       "extractionState": "manual",
       "localizations": {
@@ -3064,23 +3064,6 @@
         }
       }
     },
-    "Cartografiada": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Charted"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cartografiada"
-          }
-        }
-      }
-    },
     "Casella": {
       "extractionState": "manual",
       "localizations": {
@@ -3094,6 +3077,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Casilla"
+          }
+        }
+      }
+    },
+    "Ceràmica": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ceramic"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cerámica"
           }
         }
       }
@@ -3179,6 +3179,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Empieza"
+          }
+        }
+      }
+    },
+    "Començat": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Started"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empezado"
           }
         }
       }
@@ -3404,40 +3421,6 @@
         }
       }
     },
-    "D'atzur, una torre d'argent.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Azure, a rook argent."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "De azur, una torre de plata."
-          }
-        }
-      }
-    },
-    "D'or, una dama de sable.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Or, a queen sable."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "De oro, una dama de sable."
-          }
-        }
-      }
-    },
     "Darrere dels teus peons, una torre no fa res. En una columna sense peons arriba fins a la setena fila.": {
       "extractionState": "manual",
       "localizations": {
@@ -3455,23 +3438,6 @@
         }
       }
     },
-    "De gules, un cavall d'or.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gules, a knight Or."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "De gules, un caballo de oro."
-          }
-        }
-      }
-    },
     "De la teva partida": {
       "extractionState": "manual",
       "localizations": {
@@ -3485,57 +3451,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "De tu partida"
-          }
-        }
-      }
-    },
-    "De porpra, un alfil d'or.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Purpure, a bishop Or."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "De púrpura, un alfil de oro."
-          }
-        }
-      }
-    },
-    "De sable, un rei d'or.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sable, a king Or."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "De sable, un rey de oro."
-          }
-        }
-      }
-    },
-    "De sinople, un peó d'argent.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vert, a pawn argent."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "De sinople, un peón de plata."
           }
         }
       }
@@ -3570,6 +3485,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Desviación"
+          }
+        }
+      }
+    },
+    "Detalls de la partida": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Game details"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detalles de la partida"
           }
         }
       }
@@ -3676,6 +3608,23 @@
         }
       }
     },
+    "Diumenge": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sunday"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Domingo"
+          }
+        }
+      }
+    },
     "Dominada": {
       "extractionState": "manual",
       "localizations": {
@@ -3693,36 +3642,36 @@
         }
       }
     },
-    "Domines %lld terres de la carta.": {
+    "Dominat": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "You hold %lld lands on the chart."
+            "value": "Mastered"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dominas %lld tierras del mapa."
+            "value": "Dominado"
           }
         }
       }
     },
-    "Domines %lld terres de la carta. El rang següent, %@, arriba a les %lld.": {
+    "Domines %lld temes.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "You hold %lld lands on the chart. The next rank, %@, comes at %lld."
+            "value": "You have mastered %lld themes."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dominas %lld tierras del mapa. El rango siguiente, %@, llega a las %lld."
+            "value": "Dominas %lld temas."
           }
         }
       }
@@ -3744,87 +3693,19 @@
         }
       }
     },
-    "El Castellà": {
+    "El calculador": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The Castellan"
+            "value": "The calculator"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El Alcaide"
-          }
-        }
-      }
-    },
-    "El Cavaller": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The Knight"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El Caballero"
-          }
-        }
-      }
-    },
-    "El Ferrer": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The Smith"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El Herrero"
-          }
-        }
-      }
-    },
-    "El Missatger": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The Messenger"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El Mensajero"
-          }
-        }
-      }
-    },
-    "El Pelegrí": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The Pilgrim"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El Peregrino"
+            "value": "El calculador"
           }
         }
       }
@@ -3842,6 +3723,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "El caballo de esmeralda"
+          }
+        }
+      }
+    },
+    "El llampec": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The lightning"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El relámpago"
           }
         }
       }
@@ -3927,6 +3825,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "El motor elige esta misma jugada."
+          }
+        }
+      }
+    },
+    "El mur": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The wall"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El muro"
           }
         }
       }
@@ -4135,36 +4050,36 @@
         }
       }
     },
-    "El teu escut: quina figura medieval ets segons com jugues. I els ajustos.": {
+    "El tenaç": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your arms: which medieval figure you are, from the way you play. And the settings."
+            "value": "The grinder"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tu escudo: qué figura medieval eres según cómo juegas. Y los ajustes."
+            "value": "El tenaz"
           }
         }
       }
     },
-    "El teu temperament": {
+    "El teu estil": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your temperament"
+            "value": "Your style"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tu temperamento"
+            "value": "Tu estilo"
           }
         }
       }
@@ -4216,6 +4131,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Los tableros"
+          }
+        }
+      }
+    },
+    "Els temes": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Themes"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los temas"
+          }
+        }
+      }
+    },
+    "Els temes: %lld de %lld dominats": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Themes: %lld of %lld mastered"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los temas: %lld de %lld dominados"
           }
         }
       }
@@ -4390,36 +4339,36 @@
         }
       }
     },
-    "Encara no hi has entrat. Tres puzzles d'aquest tema a la teva mida la treuen de la boira.": {
+    "Encara no l'has provat.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "You haven't been here yet. Three puzzles of this theme at your level bring it out of the fog."
+            "value": "You haven't tried it yet."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aún no has entrado. Tres puzzles de este tema a tu medida la sacan de la niebla."
+            "value": "Todavía no lo has probado."
           }
         }
       }
     },
-    "Encara t'estàs formant. Quan Scachs tingui unes quantes partides teves, el teu escut prendrà forma.": {
+    "Encara t'estàs formant. Quan Scachs tingui unes quantes partides teves, sabrà com jugues.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "You're still in training. Once Scachs has a few of your games, your arms will take shape."
+            "value": "You're still taking shape. Once Scachs has a few of your games, it will know how you play."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Todavía te estás formando. Cuando Scachs tenga unas cuantas partidas tuyas, tu escudo tomará forma."
+            "value": "Todavía te estás formando. Cuando Scachs tenga unas cuantas partidas tuyas, sabrá cómo juegas."
           }
         }
       }
@@ -4539,6 +4488,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Enrocas antes de la jugada 10 en %1$lld de %2$lld partidas."
+          }
+        }
+      }
+    },
+    "Entrena": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Train"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entrena"
           }
         }
       }
@@ -4730,6 +4696,23 @@
         }
       }
     },
+    "Escacs al teu ritme: les teves partides analitzades al telèfon, puzzles a la teva mida i lliçons curtes.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chess at your pace: your games analysed on your phone, puzzles that fit you and short lessons."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajedrez a tu ritmo: tus partidas analizadas en el teléfono, puzles a tu medida y lecciones cortas."
+          }
+        }
+      }
+    },
     "Escacs, captures i amenaces: primer les seves, després les teves. És la regla que més partides salva.": {
       "extractionState": "manual",
       "localizations": {
@@ -4781,23 +4764,6 @@
         }
       }
     },
-    "Escut per pintar.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A shield still to be painted."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Escudo por pintar."
-          }
-        }
-      }
-    },
     "Esmalt": {
       "extractionState": "manual",
       "localizations": {
@@ -4828,23 +4794,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Estabas perdiendo y esta jugada te devuelve la igualdad."
-          }
-        }
-      }
-    },
-    "Et costa": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hard"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Te cuesta"
           }
         }
       }
@@ -4913,23 +4862,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Te toca"
-          }
-        }
-      }
-    },
-    "Et va bé": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Going well"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Te va bien"
           }
         }
       }
@@ -5019,23 +4951,6 @@
         }
       }
     },
-    "Explora: tres puzzles": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Explore: three puzzles"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Explora: tres puzzles"
-          }
-        }
-      }
-    },
     "Falta un rei a cada bàndol": {
       "extractionState": "manual",
       "localizations": {
@@ -5083,6 +4998,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Haces muchos caminos. Cambias de apertura a menudo, y cada partida es un viaje distinto."
+          }
+        }
+      }
+    },
+    "Fes mat en una": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mate in one"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haz mate en una"
           }
         }
       }
@@ -5427,23 +5359,6 @@
         }
       }
     },
-    "Grumet": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ship's Boy"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Grumete"
-          }
-        }
-      }
-    },
     "Gràfic d'avaluació": {
       "extractionState": "manual",
       "localizations": {
@@ -5525,6 +5440,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ganas %@."
+          }
+        }
+      }
+    },
+    "Guanyes a foc lent. Les teves partides s'allarguen, i als finals t'hi trobes bé.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You win on a slow burn. Your games run long and you're at home in endgames."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ganas a fuego lento. Tus partidas se alargan y en los finales estás a gusto."
           }
         }
       }
@@ -5729,6 +5661,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Había una opción más precisa."
+          }
+        }
+      }
+    },
+    "Ho proves tot. Canvies d'obertura sovint i cap partida s'assembla a l'anterior.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You try everything. You change openings often and no game looks like the last one."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo pruebas todo. Cambias de apertura a menudo y ninguna partida se parece a la anterior."
           }
         }
       }
@@ -6039,6 +5988,23 @@
         }
       }
     },
+    "Juguen les blanques. Mou la peça al tauler.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "White to play. Move a piece on the board."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Juegan las blancas. Mueve la pieza en el tablero."
+          }
+        }
+      }
+    },
     "Juguen les blanques. Troba el mat.": {
       "extractionState": "manual",
       "localizations": {
@@ -6107,74 +6073,6 @@
         }
       }
     },
-    "L'Astròleg": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The Astrologer"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El Astrólogo"
-          }
-        }
-      }
-    },
-    "L'Atles": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The Atlas"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El Atlas"
-          }
-        }
-      }
-    },
-    "L'Atles de les teves obertures": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The Atlas of your openings"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El Atlas de tus aperturas"
-          }
-        }
-      }
-    },
-    "L'Escuder": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The Squire"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El Escudero"
-          }
-        }
-      }
-    },
     "L'alfil d'ametista": {
       "extractionState": "manual",
       "localizations": {
@@ -6222,6 +6120,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "El análisis se ha detenido. Vuelve a intentarlo."
+          }
+        }
+      }
+    },
+    "L'aprenent": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The apprentice"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El aprendiz"
+          }
+        }
+      }
+    },
+    "L'atacant": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The attacker"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El atacante"
+          }
+        }
+      }
+    },
+    "L'explorador": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The explorer"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El explorador"
           }
         }
       }
@@ -6290,40 +6239,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "El mapa"
-          }
-        }
-      }
-    },
-    "La carta dels temes": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The chart of themes"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El mapa de los temas"
-          }
-        }
-      }
-    },
-    "La carta dels temes: %lld de %lld terres": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The chart of themes: %lld of %lld lands"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El mapa de los temas: %lld de %lld tierras"
           }
         }
       }
@@ -6515,6 +6430,40 @@
         }
       }
     },
+    "La que millor et va": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your best"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La que mejor te va"
+          }
+        }
+      }
+    },
+    "La que més et costa": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your hardest"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La que más te cuesta"
+          }
+        }
+      }
+    },
     "La seqüència més probable és %@.": {
       "extractionState": "manual",
       "localizations": {
@@ -6532,6 +6481,40 @@
         }
       }
     },
+    "La teva gemma i una sola cosa a fer. Cada dia que entrenes s'omple una mica.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your gem and one thing to do. Every day you train fills it a little."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu gema y una sola cosa por hacer. Cada día que entrenas se llena un poco."
+          }
+        }
+      }
+    },
+    "La teva gemma s'omple cada dia que entrenes. A sota, un moment de la teva última partida: primer el busques tu.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your gem fills every day you train. Below it, a moment from your last game: you find it first."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu gema se llena cada día que entrenas. Debajo, un momento de tu última partida: primero lo buscas tú."
+          }
+        }
+      }
+    },
     "La teva millor: %lld.": {
       "extractionState": "manual",
       "localizations": {
@@ -6545,6 +6528,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tu mejor: %lld."
+          }
+        }
+      }
+    },
+    "La teva primera gemma": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your first gem"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu primera gema"
           }
         }
       }
@@ -6698,6 +6698,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Las seis gemas son tuyas"
+          }
+        }
+      }
+    },
+    "Les teves": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yours"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las tuyas"
+          }
+        }
+      }
+    },
+    "Les teves obertures": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your openings"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus aperturas"
           }
         }
       }
@@ -6872,6 +6906,23 @@
         }
       }
     },
+    "Mantén per tallar-la": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hold to cut it"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantén para tallarla"
+          }
+        }
+      }
+    },
     "Maragda": {
       "extractionState": "manual",
       "localizations": {
@@ -6902,23 +6953,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mármol"
-          }
-        }
-      }
-    },
-    "Mariner": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sailor"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Marinero"
           }
         }
       }
@@ -7518,23 +7552,6 @@
         }
       }
     },
-    "Mestre de cartes": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Master Chartmaker"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Maestro cartógrafo"
-          }
-        }
-      }
-    },
     "Mig joc": {
       "extractionState": "manual",
       "localizations": {
@@ -7790,6 +7807,23 @@
         }
       }
     },
+    "Motor: Stockfish 19 i els seus autors (GPLv3), xarxa nn-1a298aa575a0 (CC0). Puzzles i noms d'obertures: Lichess (CC0). Peces, tauler, logotip i lliçons: Scachs.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Engine: Stockfish 19 and its authors (GPLv3), network nn-1a298aa575a0 (CC0). Puzzles and opening names: Lichess (CC0). Pieces, board, logo and lessons: Scachs."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Motor: Stockfish 19 y sus autores (GPLv3), red nn-1a298aa575a0 (CC0). Puzles y nombres de aperturas: Lichess (CC0). Piezas, tablero, logotipo y lecciones: Scachs."
+          }
+        }
+      }
+    },
     "Mou qualsevol peça per explorar una altra jugada.": {
       "extractionState": "manual",
       "localizations": {
@@ -7922,6 +7956,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Neutralizas la amenaza de mate: %@."
+          }
+        }
+      }
+    },
+    "Nivell %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Level %lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nivel %lld"
+          }
+        }
+      }
+    },
+    "Nivell %lld. El següent, amb %lld.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Level %lld. Next one at %lld."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nivel %lld. El siguiente, con %lld."
           }
         }
       }
@@ -8402,6 +8470,23 @@
         }
       }
     },
+    "Paciència": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Patience"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paciencia"
+          }
+        }
+      }
+    },
     "Partida de mestre": {
       "extractionState": "manual",
       "localizations": {
@@ -8470,23 +8555,6 @@
         }
       }
     },
-    "Patró": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Skipper"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Patrón"
-          }
-        }
-      }
-    },
     "Pensa": {
       "extractionState": "manual",
       "localizations": {
@@ -8538,23 +8606,6 @@
         }
       }
     },
-    "Per Dama pres Bellea.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "As her queen she took Beauty."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Por Dama tomó a Belleza."
-          }
-        }
-      }
-    },
     "Per avui": {
       "extractionState": "manual",
       "localizations": {
@@ -8572,19 +8623,19 @@
         }
       }
     },
-    "Per explorar": {
+    "Per provar": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Unexplored"
+            "value": "To try"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Por explorar"
+            "value": "Por probar"
           }
         }
       }
@@ -8810,23 +8861,6 @@
         }
       }
     },
-    "Pilot": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pilot"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Piloto"
-          }
-        }
-      }
-    },
     "Pista": {
       "extractionState": "manual",
       "localizations": {
@@ -8908,23 +8942,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Podías ganar %@ con %@."
-          }
-        }
-      }
-    },
-    "Port de l'Obertura": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Opening Harbour"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Puerto de la Apertura"
           }
         }
       }
@@ -9099,19 +9116,19 @@
         }
       }
     },
-    "Primer, les muralles. Poses el rei a recer aviat, no regales res i esperes que l'altre s'equivoqui.": {
+    "Primer la seguretat. Enroques aviat, no regales res i esperes que l'altre s'equivoqui.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Walls first. You tuck your king away early, give nothing away and wait for the other side to slip."
+            "value": "Safety first. You castle early, give nothing away and wait for the mistake."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Primero, las murallas. Pones al rey a salvo pronto, no regalas nada y esperas a que el otro se equivoque."
+            "value": "Primero la seguridad. Enrocas pronto, no regalas nada y esperas a que el otro se equivoque."
           }
         }
       }
@@ -9371,6 +9388,23 @@
         }
       }
     },
+    "Puzzles a la teva mida, lliçons curtes, els temes, les teves obertures i el joc a cegues.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puzzles sized to you, short lessons, themes, your openings and blindfold play."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puzles a tu medida, lecciones cortas, los temas, tus aperturas y el juego a ciegas."
+          }
+        }
+      }
+    },
     "Puzzles resolts": {
       "extractionState": "manual",
       "localizations": {
@@ -9520,6 +9554,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cuatro jugadas o más"
+          }
+        }
+      }
+    },
+    "Quin tipus de jugador ets segons les teves partides, la vitrina amb les gemmes i els ajustos.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What kind of player your games show, the showcase with your gems, and settings."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qué tipo de jugador eres según tus partidas, la vitrina con las gemas y los ajustes."
           }
         }
       }
@@ -9690,23 +9741,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Recuperas la igualdad en una posición que iba mal."
-          }
-        }
-      }
-    },
-    "Regne de la Tàctica": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kingdom of Tactics"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reino de la Táctica"
           }
         }
       }
@@ -10153,6 +10187,40 @@
         }
       }
     },
+    "Següent lliçó": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next lesson"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siguiente lección"
+          }
+        }
+      }
+    },
+    "Següent: %@ · 3 puzzles": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next: %@ · 3 puzzles"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siguiente: %@ · 3 puzles"
+          }
+        }
+      }
+    },
     "Sense acabar": {
       "extractionState": "manual",
       "localizations": {
@@ -10183,23 +10251,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sin conexión"
-          }
-        }
-      }
-    },
-    "Serralada dels Mats": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The Mate Mountains"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cordillera de los Mates"
           }
         }
       }
@@ -10268,6 +10319,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sobre Scachs"
+          }
+        }
+      }
+    },
+    "Solidesa": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solidity"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solidez"
           }
         }
       }
@@ -10935,6 +11003,23 @@
         }
       }
     },
+    "Un moment de la teva partida": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A moment from your game"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un momento de tu partida"
+          }
+        }
+      }
+    },
     "Un peó sense peons contraris al davant vol arribar a dama. Cada pas que fa obliga el rival a vigilar-lo.": {
       "extractionState": "manual",
       "localizations": {
@@ -11071,23 +11156,6 @@
         }
       }
     },
-    "València, c.1475. El registre més antic que es coneix de la dama moderna acaba amb aquesta jugada.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Valencia, c.1475. The oldest known record of the modern queen ends with this move."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Valencia, c.1475. El registro más antiguo que se conoce de la dama moderna termina con esta jugada."
-          }
-        }
-      }
-    },
     "Variant": {
       "extractionState": "manual",
       "localizations": {
@@ -11105,6 +11173,40 @@
         }
       }
     },
+    "Varietat": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Variety"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Variedad"
+          }
+        }
+      }
+    },
+    "Velocitat": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speed"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Velocidad"
+          }
+        }
+      }
+    },
     "Vibració": {
       "extractionState": "manual",
       "localizations": {
@@ -11118,6 +11220,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vibración"
+          }
+        }
+      }
+    },
+    "Vincula el teu compte": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Link your account"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vincula tu cuenta"
           }
         }
       }
@@ -11577,6 +11696,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "de %@"
+          }
+        }
+      }
+    },
+    "de %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "of %lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "de %lld"
           }
         }
       }
@@ -12091,6 +12227,23 @@
         }
       }
     },
+    "temes dominats": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "themes mastered"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "temas dominados"
+          }
+        }
+      }
+    },
     "torre": {
       "extractionState": "manual",
       "localizations": {
@@ -12240,23 +12393,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "una torre"
-          }
-        }
-      }
-    },
-    "«Scachs» és la paraula del poema *Scachs d'amor* (València, c.1475), el registre més antic que es coneix de la dama i l'alfil moderns. Es pronuncia «skaks». El manuscrit conegut era una còpia, i avui se'n desconeix el parador.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "“Scachs” is the word from the poem *Scachs d'amor* (Valencia, c.1475), the oldest known record of the modern queen and bishop. It's pronounced “skaks”. The known manuscript was a copy, and its whereabouts are unknown today."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "«Scachs» es la palabra del poema *Scachs d'amor* (Valencia, c.1475), el registro más antiguo que se conoce de la dama y el alfil modernos. Se pronuncia «skaks». El manuscrito conocido era una copia, y hoy se desconoce su paradero."
           }
         }
       }
