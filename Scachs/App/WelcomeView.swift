@@ -10,9 +10,8 @@ struct WelcomeView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                Image("Wordmark").renderingMode(.template).resizable().aspectRatio(contentMode: .fit)
-                    .frame(width: 236).foregroundStyle(Theme.tin)
-                    .padding(.top, 28).accessibilityLabel("Scachs")
+                Text(verbatim: "Scachs").font(Theme.title(64)).foregroundStyle(Theme.tin)
+                    .padding(.top, 20).accessibilityAddTraits(.isHeader)
                 Text(solved ? "Mat de dama a casa de l'altra dama." : "València, c.1475. El registre més antic que es coneix de la dama moderna acaba amb aquesta jugada.")
                     .font(solved ? Theme.title(24) : Theme.text(18))
                     .foregroundStyle(Theme.tin).fixedSize(horizontal: false, vertical: true)

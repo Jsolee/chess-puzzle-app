@@ -3,13 +3,14 @@ import SwiftUI
 import AppIntents
 import ActivityKit
 
-private let field = Color(red: 0.059, green: 0.227, blue: 0.2)
-private let tin = Color(red: 0.965, green: 0.945, blue: 0.902)
-private let gold = Color(red: 0.906, green: 0.725, blue: 0.424)
-private let lightTile = Color(red: 0.925, green: 0.902, blue: 0.839)
-private let darkTile = Color(red: 0.173, green: 0.435, blue: 0.369)
+private let field = Color(red: 0.063, green: 0.055, blue: 0.141)
+private let tin = Color(red: 0.949, green: 0.945, blue: 0.980)
+/// The accent, a pale violet.
+private let gold = Color(red: 0.788, green: 0.757, blue: 1.0)
+private let lightTile = Color(red: 0.561, green: 0.604, blue: 0.769)
+private let darkTile = Color(red: 0.259, green: 0.290, blue: 0.455)
 
-private func display(_ size: CGFloat) -> Font { .custom("GrenzeGotisch-Medium", fixedSize: size) }
+private func display(_ size: CGFloat) -> Font { .custom("Marcellus-Regular", fixedSize: size) }
 
 private func dayNumber(_ date: Date) -> Int { Calendar(identifier: .gregorian).ordinality(of: .day, in: .era, for: date) ?? 0 }
 
@@ -135,7 +136,7 @@ struct MateWidgetView: View {
                         Button(intent: TapSquareIntent(square: square)) {
                             ZStack {
                                 tileColor(square)
-                                if let name = pieces[square], let url = Bundle.main.url(forResource: name, withExtension: "png", subdirectory: "Pieces"),
+                                if let name = pieces[square], let url = Bundle.main.url(forResource: "set-crystal-\(name)", withExtension: "png"),
                                    let image = UIImage(contentsOfFile: url.path) {
                                     Image(uiImage: image).resizable().scaledToFit()
                                 }

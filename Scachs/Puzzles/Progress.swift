@@ -31,6 +31,10 @@ struct Attempt: Codable {
         var harvestedGames: Set<String>?
         var mistakeDay: Int?
         var mistakeCount: Int?
+        /// Days on which you went through one of your games.
+        var analysisDays: Set<Int>?
+        /// Days on which you did anything at all. Kept so counting them doesn't walk the whole attempt log.
+        var trained: Set<Int>?
     }
 
     private var stored: Stored
@@ -52,6 +56,10 @@ struct Attempt: Codable {
         self.url = url
         stored = Self.load(url)
         for a in stored.attempts { absorb(a) }
+        if stored.trained == nil {
+            stored.trained = Set(stored.attempts.map { PuzzleStore.dayNumber($0.date) })
+                .union(stored.dailyDays ?? []).union(stored.analysisDays ?? [])
+        }
     }
 
     private static func load(_ url: URL) -> Stored {
@@ -96,6 +104,7 @@ struct Attempt: Codable {
                               puzzleRating: p.rating, ratingBefore: before, themes: p.themes)
         stored.attempts.append(attempt)
         absorb(attempt)
+        train(on: date)
         save()
         return rating - before
     }
@@ -106,8 +115,33 @@ struct Attempt: Codable {
 
     func recordDaily(on date: Date = Date()) {
         stored.dailyDays = dailyDays.union([PuzzleStore.dayNumber(date)])
+        train(on: date)
         save()
     }
+
+    // MARK: Analysis and what it earns
+
+    var analysisDays: Set<Int> { stored.analysisDays ?? [] }
+
+    func analysisStreak(on date: Date = Date()) -> DailyStreak { DailyStreak(days: analysisDays, today: PuzzleStore.dayNumber(date)) }
+
+    /// Marks today as a day of analysis and returns the board it has just unlocked, if any.
+    @discardableResult
+    func recordAnalysis(on date: Date = Date()) -> PieceSet? {
+        let day = PuzzleStore.dayNumber(date)
+        guard !analysisDays.contains(day) else { return nil }
+        let before = analysisStreak(on: date).best
+        stored.analysisDays = analysisDays.union([day])
+        train(on: date)
+        save()
+        let after = analysisStreak(on: date).best
+        return PieceSet.allCases.first { !$0.isUnlocked(bestStreak: before) && $0.isUnlocked(bestStreak: after) }
+    }
+
+    /// Days on which you trained in any way: what the gems count.
+    var trainedDays: Int { stored.trained?.count ?? 0 }
+
+    private func train(on date: Date) { stored.trained = (stored.trained ?? []).union([PuzzleStore.dayNumber(date)]) }
 
     // MARK: Your own mistakes
 
@@ -134,6 +168,7 @@ struct Attempt: Codable {
     func answerMistake(_ card: MistakeCard, solved: Bool, at date: Date = Date()) {
         stored.mistakeCount = answeredToday(at: date) + 1
         stored.mistakeDay = PuzzleStore.dayNumber(date)
+        train(on: date)
         var all = mistakes
         if let i = all.firstIndex(where: { $0.id == card.id }) {
             let box = solved ? all[i].box + 1 : 0

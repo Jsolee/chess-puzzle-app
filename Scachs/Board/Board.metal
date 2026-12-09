@@ -1,4 +1,5 @@
-// The board: enamel fields held in metal wire, and pieces baked as normal + metal + alpha so they relight live.
+// The board. Style 0 is enamel fields held in metal wire, with pieces baked as normal + metal + alpha so they relight live.
+// Styles 1 to 3 (crystal, wood, marble) paint rendered art; tilting the phone drags a band of light across it.
 #include <metal_stdlib>
 using namespace metal;
 
@@ -66,7 +67,15 @@ static float quatrefoil(float2 u) {
     return (1.0 - sstep(0.012, 0.03, q)) * outside;
 }
 
-fragment float4 tileFragment(VOut in [[stage_in]], constant Uniforms &U [[buffer(0)]], constant TileState *T [[buffer(1)]]) {
+static inline float sweepAt(float2 uv, float2 tilt, float width) {
+    return exp(-pow((uv.x + uv.y - 1.35 - (tilt.x - tilt.y) * 1.4) / width, 2.0));
+}
+
+fragment float4 tileFragment(VOut in [[stage_in]], constant Uniforms &U [[buffer(0)]], constant TileState *T [[buffer(1)]], texture2d<float> boardTex [[texture(1)]]) {
+    constexpr sampler bs(filter::linear, mip_filter::linear, address::clamp_to_edge);
+    float style = U.pad.x;
+    bool enamel = style < 0.5;
+    float3 accent = enamel ? gold : style < 1.5 ? float3(0.05, 0.72, 0.36) : style < 2.5 ? float3(0.95, 0.70, 0.08) : float3(0.95, 0.62, 0.05);
     float2 p = in.uv * 8.0;
     float2 cell = min(floor(p), float2(7.0));
     float2 u = p - cell;
@@ -81,6 +90,18 @@ fragment float4 tileFragment(VOut in [[stage_in]], constant Uniforms &U [[buffer
     float F = 0.04 + 0.96 * pow(1.0 - saturate(dot(n, v)), 5.0);
     float3 alb = dark ? tileDark * (1.0 + (tone - 0.5) * 0.12) : tileLight * (1.0 + (tone - 0.5) * 0.03);
     float3 col = alb * 0.94 + E * F * 0.75;
+    if (!enamel) {
+        if (style < 1.5) {                       // slabs of indigo glass with a lit bevel
+            float g = saturate((u.x + u.y) * 0.5);
+            col = dark ? mix(float3(0.068, 0.084, 0.216), float3(0.040, 0.050, 0.133), g)
+                       : mix(float3(0.275, 0.323, 0.552), float3(0.195, 0.235, 0.434), g);
+            col += (1.0 - sstep(0.0, 0.035, min(u.x, u.y))) * 0.045;
+        } else {
+            col = boardTex.sample(bs, in.uv).rgb;
+        }
+        float sweep = sweepAt(in.uv, U.tilt, 0.17);
+        col = col * (1.0 + sweep * 0.20) + sweep * 0.010;
+    }
 
     constant TileState &S = T[iy * 8 + ix];
     col = mix(col, S.tint.rgb, S.tint.a);
@@ -94,27 +115,29 @@ fragment float4 tileFragment(VOut in [[stage_in]], constant Uniforms &U [[buffer
         wake = step(d, front) * exp(-max(U.reflexT - d / 1.15, 0.0) * 2.6);
     }
     float sheen = max(dot(E, float3(0.333)) * 0.55 - 0.32, 0.0);
-    if (dark) {
+    if (dark && enamel) {
         float motif = quatrefoil(u);
         float3 lustre = mix(float3(0.80, 0.40, 0.12), float3(0.95, 0.72, 0.36), saturate(R.x * 0.8 + U.tilt.x + 0.5));
         col += motif * lustre * (sheen * 1.6 + band * 2.6 + wake * 1.1 + 0.004);
     }
-    col += gold * band * (dark ? 0.55 : 0.22) * (1.0 - U.reduceFlash * 0.7);
+    col += accent * (band * (dark ? 0.55 : 0.22) + (enamel ? 0.0 : wake * 0.06)) * (1.0 - U.reduceFlash * 0.7);
 
     // Legal moves: a bead of gold, or a ring of wire around what can be captured.
     if (S.dot > 1.5) {
         float d = length(u - 0.5);
         float ring = 1.0 - sstep(0.018, 0.03, abs(d - 0.455));
-        col = mix(col, gold * 1.05, ring);
+        col = mix(col, accent * 1.05, ring);
     } else if (S.dot > 0.5) {
         float d = length(u - 0.5);
         float bead = 1.0 - sstep(0.122, 0.135, d);
         float rim = sstep(0.09, 0.128, d);
         float3 nb = normalize(float3(u - 0.5, 0.18));
         float spec = pow(saturate(dot(nb, normalize(float3(-0.42, 0.7, 0.66)))), 24.0);
-        col = mix(col, gold * (0.82 + 0.3 * rim) + spec * 1.2, bead);
+        col = mix(col, accent * (0.82 + 0.3 * rim) + spec * 1.2, bead);
     }
     col += float3(0.9, 0.08, 0.04) * S.wrong * (dark ? 0.55 : 0.32);
+
+    if (!enamel) return float4(min(col, U.headroom), 1.0);
 
     // Wire between the squares.
     float edge = min(min(u.x, 1.0 - u.x), min(u.y, 1.0 - u.y));
@@ -129,11 +152,14 @@ fragment float4 tileFragment(VOut in [[stage_in]], constant Uniforms &U [[buffer
 vertex POut pieceVertex(uint vid [[vertex_id]], uint iid [[instance_id]], constant PieceInstance *I [[buffer(0)]], constant Uniforms &U [[buffer(1)]]) {
     constant PieceInstance &P = I[iid];
     float2 q = float2(vid & 1, (vid >> 1) & 1);        // 0..1, y down
-    float size = 1.04 * P.scale;
-    float2 b = P.center + (q - 0.5) * size + float2(0, -0.015);
+    bool art = U.pad.x > 0.5;
+    float size = (art ? 1.11 : 1.04) * P.scale;
+    // Rendered pieces stand on the foot of their square. The art's tallest tip sits 8% under its top edge,
+    // so at 1.11 even a king on the far rank stays on the board.
+    float2 b = P.center + (q - 0.5) * size + float2(0, art ? 0.52 - size * 0.5 : -0.015);
     POut o;
     o.position = float4(b.x / 4.0 - 1.0, 1.0 - b.y / 4.0, 0, 1);
-    o.uv = float2((P.kind + q.x) / 6.0, q.y);
+    o.uv = float2((P.kind + q.x) / 6.0, art ? (P.side + q.y) / 2.0 : q.y);
     o.boardUV = b / 8.0;
     o.side = P.side; o.alpha = P.alpha; o.lift = P.lift;
     return o;
@@ -144,6 +170,11 @@ fragment float4 pieceFragment(POut in [[stage_in]], constant Uniforms &U [[buffe
     float4 t = atlas.sample(s, in.uv, bias(-0.3));
     float a = t.a * in.alpha;
     if (a < 0.002) discard_fragment();
+    if (U.pad.x > 0.5) {
+        float lum = dot(t.rgb, float3(0.333)) / max(t.a, 0.001);
+        float3 rgb = t.rgb * in.alpha + sweepAt(in.boardUV, U.tilt, 0.09) * lum * lum * 0.6 * a;
+        return float4(min(rgb, U.headroom), a);
+    }
     float2 nxy = t.rg * 2.0 - 1.0;
     float3 n = float3(nxy, sqrt(saturate(1.0 - dot(nxy, nxy))));
     float3 v = normalize(float3((in.boardUV.x - 0.5) * 0.18, -(in.boardUV.y - 0.5) * 0.18, 1.0));
@@ -172,12 +203,13 @@ fragment float4 pieceFragment(POut in [[stage_in]], constant Uniforms &U [[buffe
 vertex POut shadowVertex(uint vid [[vertex_id]], uint iid [[instance_id]], constant PieceInstance *I [[buffer(0)]], constant Uniforms &U [[buffer(1)]]) {
     constant PieceInstance &P = I[iid];
     float2 q = float2(vid & 1, (vid >> 1) & 1);
-    float size = 1.04 * P.scale * (1.0 + P.lift * 0.05);
-    float2 off = float2(0.018 - U.tilt.x * 0.03, 0.024 + U.tilt.y * 0.03) * (1.0 + P.lift * 4.0);
-    float2 b = P.center + (q - 0.5) * size + float2(0, -0.015) + off;
+    bool art = U.pad.x > 0.5;
+    float size = (art ? 1.11 : 1.04) * P.scale * (1.0 + P.lift * 0.05);
+    float2 off = float2(0.018 - U.tilt.x * 0.03, art ? 0.018 : 0.024 + U.tilt.y * 0.03) * (1.0 + P.lift * 4.0);
+    float2 b = P.center + (q - 0.5) * size + float2(0, art ? 0.52 - size * 0.5 : -0.015) + off;
     POut o;
     o.position = float4(b.x / 4.0 - 1.0, 1.0 - b.y / 4.0, 0, 1);
-    o.uv = float2((P.kind + q.x) / 6.0, q.y);
+    o.uv = float2((P.kind + q.x) / 6.0, art ? (P.side + q.y) / 2.0 : q.y);
     o.boardUV = b / 8.0;
     o.side = P.side; o.alpha = P.alpha; o.lift = P.lift;
     return o;

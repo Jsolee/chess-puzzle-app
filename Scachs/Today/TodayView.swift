@@ -88,24 +88,23 @@ struct TodayView: View {
     private var library: GameLibrary { .shared }
     private var auto: AutoReview { .shared }
 
-    private enum Cover: Int, Identifiable { case daily, blindfold, sunday, atlas, chart; var id: Int { rawValue } }
+    private enum Cover: Int, Identifiable { case daily, blindfold, sunday, atlas, chart, vitrine; var id: Int { rawValue } }
     private struct FocusedPuzzles: Identifiable { let themes: Set<String>; var id: String { themes.sorted().joined() } }
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    BigTitle(verbatim: "Scachs", size: 88).padding(.horizontal, 12).padding(.top, 4)
+                    forge
                     hero
                     rows.padding(.horizontal, 14).padding(.top, 22).padding(.bottom, 28)
                 }
             }
-            .fieldBackground()
-            // The day as a rubric and the streak and rating on one slim line; the name of the app is the headline.
-            .safeAreaInset(edge: .top, spacing: 0) {
+            .fieldBackground(light: stone.light)
+            // The day and, beside it, the streak and rating on one slim line.
+            .safeAreaBar(edge: .top, spacing: 0) {
                 HStack { RubricLabel(text: rubric); Spacer(minLength: 8); hud }
-                    .padding(.horizontal, 16).frame(height: 40)
-                    .background(Theme.field.ignoresSafeArea(edges: .top))
+                    .padding(.horizontal, 20).frame(height: 40)
             }
             .toolbar(.hidden, for: .navigationBar)
             .sheet(item: $openLesson) { LessonRunnerView(meta: $0) }
@@ -117,12 +116,13 @@ struct TodayView: View {
                 case .sunday: SundayGameView()
                 case .atlas: AtlasView()
                 case .chart: ChartView()
+                case .vitrine: VitrineView()
                 }
             }
             .onChange(of: cover) { _, now in if now == nil { showDaily() } }
             .task { await refresh() }
             #if DEBUG
-            .onAppear { if ScreenshotScene.is("atlas") { cover = .atlas }; if ScreenshotScene.is("chart") { cover = .chart } }
+            .onAppear { if ScreenshotScene.is("atlas") { cover = .atlas }; if ScreenshotScene.is("chart") { cover = .chart }; if ScreenshotScene.is("vitrine") { cover = .vitrine } }
             #endif
             .onChange(of: scenePhase) { _, phase in if phase == .active { Task { await refresh() } } }
             .onChange(of: auto.finished) { _, _ in model.load() }
@@ -163,6 +163,51 @@ struct TodayView: View {
     /// "Avui · dimecres, 11 de novembre": the screen's name and the date in one line, so the board comes up.
     private var rubric: Text {
         Text(verbatim: String(localized: "Avui") + " · " + Date().formatted(.dateTime.weekday(.wide).day().month(.wide)))
+    }
+
+    // MARK: The stone
+
+    /// The one being forged, or the last once the six are yours.
+    private var stone: Gem { Gem.next(days: Progress.shared.trainedDays) ?? .topaz }
+
+    /// The stone you are forging, filling with its colour a day at a time. It leads to everything you've earned.
+    private var forge: some View {
+        let days = Progress.shared.trainedDays, next = Gem.next(days: days), gem = stone
+        let solved = Progress.shared.dailyDays.contains(PuzzleStore.dayNumber(Date()))
+        return VStack(spacing: 6) {
+            Button { cover = .vitrine } label: {
+                VStack(spacing: 4) {
+                    Text(verbatim: gem.title).font(Theme.title(28)).foregroundStyle(Theme.tin).multilineTextAlignment(.center)
+                    GemView(gem: gem, moving: true, forged: Gem.forge(days: days))
+                        .frame(height: 250)
+                        .background(alignment: .bottom) {
+                            Ellipse().fill(RadialGradient(colors: [gem.light.opacity(0.7), .clear], center: .center, startRadius: 0, endRadius: 90))
+                                .frame(width: 190, height: 34).offset(y: 2)
+                        }
+                    if let next {
+                        let from = Gem.allCases.last { $0.day <= days }?.day ?? 0
+                        (next.day - days == 1 ? Text("Et falta un dia") : Text("Et falten \(next.day - days) dies")).font(Theme.text(15)).foregroundStyle(Theme.quiet).padding(.top, 6)
+                        HStack(spacing: 3) {
+                            ForEach(0..<(next.day - from), id: \.self) { i in
+                                Capsule().fill(i < days - from ? gem.light : .white.opacity(0.14)).frame(maxWidth: 12).frame(height: 5)
+                                    .shadow(color: gem.light.opacity(i < days - from ? 0.9 : 0), radius: 3)
+                            }
+                        }
+                        .padding(.horizontal, 40)
+                    } else {
+                        Text("Les sis gemmes són teves").font(Theme.text(15)).foregroundStyle(Theme.quiet).padding(.top, 6)
+                    }
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .combine)
+            .accessibilityHint(Text("Obre la vitrina"))
+            if !solved, model.card != nil {
+                Button { cover = .daily } label: { Text("El puzzle d'avui") }.buttonStyle(.plaque).padding(.horizontal, 20).padding(.top, 10)
+            }
+        }
+        .padding(.top, 6).padding(.bottom, 10)
     }
 
     // MARK: The board

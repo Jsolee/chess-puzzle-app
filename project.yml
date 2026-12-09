@@ -10,7 +10,7 @@ settings:
     DEVELOPMENT_TEAM: MUY564KAW3
     SWIFT_VERSION: "5.0"
     CODE_SIGN_STYLE: Automatic
-    MARKETING_VERSION: "1.3"
+    MARKETING_VERSION: "1.4"
     CURRENT_PROJECT_VERSION: "1"
     SWIFT_EMIT_LOC_STRINGS: YES
     LOCALIZATION_PREFERS_STRING_CATALOGS: YES
@@ -81,7 +81,7 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         CADisableMinimumFrameDurationOnPhone: true
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
-        UIAppFonts: [GrenzeGotisch-Medium.ttf, GrenzeGotisch-Black.ttf, MarcellusSC-Regular.ttf, YsabeauOffice-Regular.ttf, YsabeauOffice-Medium.ttf, YsabeauOffice-SemiBold.ttf]
+        UIAppFonts: [GrenzeGotisch-Medium.ttf, GrenzeGotisch-Black.ttf, MarcellusSC-Regular.ttf, Marcellus-Regular.ttf, YsabeauOffice-Regular.ttf, YsabeauOffice-Medium.ttf, YsabeauOffice-SemiBold.ttf]
         UTExportedTypeDeclarations: []
         NSSupportsLiveActivities: true
         BGTaskSchedulerPermittedIdentifiers: [com.jsolee.scachs.review]
@@ -93,10 +93,10 @@ targets:
       - path: ScachsWidgets
       - path: Shared
       - path: Scachs/Localizable.xcstrings
-      - path: Scachs/Resources/Pieces
-        type: folder
+      - path: Scachs/Resources/Art
+        includes: ["set-crystal-*.png"]
         buildPhase: resources
-      - path: Scachs/Resources/Fonts/GrenzeGotisch-Medium.ttf
+      - path: Scachs/Resources/Fonts/Marcellus-Regular.ttf
         buildPhase: resources
       - path: Scachs/Resources/Fonts/YsabeauOffice-SemiBold.ttf
         buildPhase: resources
@@ -117,7 +117,7 @@ targets:
         CFBundleDisplayName: Scachs
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
-        UIAppFonts: [GrenzeGotisch-Medium.ttf, YsabeauOffice-SemiBold.ttf, YsabeauOffice-Medium.ttf]
+        UIAppFonts: [Marcellus-Regular.ttf, YsabeauOffice-SemiBold.ttf, YsabeauOffice-Medium.ttf]
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
   ScachsShare:

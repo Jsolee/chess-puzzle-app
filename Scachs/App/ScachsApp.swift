@@ -9,12 +9,12 @@ struct ScachsApp: App {
 
     init() {
         AutoReview.shared.registerBackgroundTask()
-        // Sheets keep the system bar; this gives it the same dark bar, engraved title and gold wire as ours.
+        // Sheets keep the system bar; this gives it the same night ground and title as ours.
         let bar = UINavigationBarAppearance()
         bar.configureWithOpaqueBackground()
         bar.backgroundColor = UIColor(Theme.field)
-        bar.shadowColor = UIColor(Theme.hairline)
-        bar.titleTextAttributes = [.font: UIFont(name: "MarcellusSC-Regular", size: 15) ?? .systemFont(ofSize: 15), .kern: 2.4, .foregroundColor: UIColor(Theme.tin)]
+        bar.shadowColor = .clear
+        bar.titleTextAttributes = [.font: UIFont(name: "Marcellus-Regular", size: 19) ?? .systemFont(ofSize: 17), .foregroundColor: UIColor(Theme.tin)]
         UINavigationBar.appearance().standardAppearance = bar
         UINavigationBar.appearance().scrollEdgeAppearance = bar
         UINavigationBar.appearance().compactAppearance = bar
@@ -94,7 +94,9 @@ struct RootView: View {
             switch ScreenshotScene.value {
             case "path", "openings", "exercises", "lesson": tab = 3
             case "profile": tab = 4
-            case "review": share.game = GameLibrary.shared.games.first(where: \.reviewed)
+            case "review", "walk", "unlock": share.game = GameLibrary.shared.games.first(where: \.reviewed)
+            case "games": tab = 2
+            case "puzzles": tab = 1
             default: break
             }
         }
@@ -115,9 +117,9 @@ struct TabBarHidden: PreferenceKey {
     static func reduce(value: inout Bool, nextValue: () -> Bool) { value = value || nextValue() }
 }
 
-/// The five tabs under a hairline: the chosen icon in gold, the names in rubric capitals.
+/// The five tabs floating on Liquid Glass; the chosen one lit.
 private struct ScachsTabBar: View {
-    static let height: CGFloat = 55
+    static let height: CGFloat = 68
     @Binding var tab: Int
     private let items: [(LocalizedStringKey, String)] = [("Avui", "tab.today"), ("Puzzles", "tab.puzzles"), ("Partides", "tab.games"), ("Lliçons", "tab.lessons"), ("Tu", "tab.you")]
 
@@ -126,12 +128,14 @@ private struct ScachsTabBar: View {
             ForEach(items.indices, id: \.self) { i in
                 let on = tab == i
                 Button { tab = i } label: {
-                    VStack(spacing: 4) {
-                        Image(items[i].1).renderingMode(.template).resizable().scaledToFit().frame(width: 23, height: 23)
-                            .foregroundStyle(on ? Theme.gold : Theme.muted)
-                        Text(items[i].0).font(Theme.label(9.5)).tracking(1.3).textCase(.uppercase).foregroundStyle(on ? Theme.tin : Theme.muted).lineLimit(1)
+                    VStack(spacing: 3) {
+                        Image(items[i].1).renderingMode(.template).resizable().scaledToFit().frame(width: 22, height: 22)
+                        Text(items[i].0).font(Theme.label(11)).lineLimit(1).minimumScaleFactor(0.8)
                     }
-                    .frame(maxWidth: .infinity).frame(height: 49).contentShape(Rectangle())
+                    .foregroundStyle(on ? Theme.tin : Theme.muted)
+                    .frame(maxWidth: .infinity).frame(height: 50)
+                    .background(Capsule().fill(.white.opacity(on ? 0.14 : 0)))
+                    .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
                 .accessibilityElement(children: .ignore)
@@ -139,9 +143,10 @@ private struct ScachsTabBar: View {
                 .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
             }
         }
-        .padding(.top, 6)
-        .background(Theme.field.ignoresSafeArea(edges: .bottom))
-        .overlay(alignment: .top) { Rectangle().fill(Theme.hairline).frame(height: 1) }
+        .padding(5)
+        .glassEffect(.regular, in: Capsule())
+        .padding(.horizontal, 12).padding(.top, 8)
+        .animation(.easeOut(duration: 0.2), value: tab)
     }
 }
 

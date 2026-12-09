@@ -179,16 +179,6 @@ final class PuzzleTests: XCTestCase {
         XCTAssertEqual(Progress(url: url).dailyDays, [PuzzleStore.dayNumber(Date())])
     }
 
-    func testLogoOutlinesParse() {
-        let square = LogoPath.parse("M 0.0 0.0 L 10.0 0.0 Q 10.0 5.0 10.0 10.0 C 8.0 10.0 2.0 10.0 0.0 10.0 Z")
-        XCTAssertEqual(square.boundingBox, CGRect(x: 0, y: 0, width: 10, height: 10))
-        let initial = LogoPath.parse(LogoOutlines.initial).boundingBox
-        let rest = LogoPath.parse(LogoOutlines.rest).boundingBox
-        XCTAssertGreaterThan(initial.height, 500)
-        XCTAssertGreaterThan(rest.minX, initial.midX, "the other letters follow the S")
-        XCTAssertLessThan(initial.minY, 0, "y runs down from the baseline")
-    }
-
     func testDailyIsStable() {
         let today = Date(timeIntervalSinceReferenceDate: 815_000_000)
         XCTAssertEqual(store.daily(for: today).id, store.daily(for: today).id)

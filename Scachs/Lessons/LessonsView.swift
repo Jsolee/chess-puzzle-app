@@ -61,7 +61,7 @@ struct LessonsView: View {
         HStack(alignment: .center, spacing: 12) {
             Medallion(image: Image("tab.lessons"), color: Theme.warn)
             VStack(alignment: .leading, spacing: 3) {
-                Text(p.weak ? "Aquí se t'escapen" : "Següent al teu camí").font(Theme.text(12, .semibold)).tracking(1).textCase(.uppercase).foregroundStyle(Theme.muted)
+                Text(p.weak ? "Aquí se t'escapen" : "Següent al teu camí").font(Theme.text(13, .semibold)).foregroundStyle(Theme.muted)
                 Text(verbatim: p.lesson.title).font(Theme.title(18)).foregroundStyle(Theme.tin).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
                 Text("\(p.lesson.minutes) min").font(Theme.text(14)).foregroundStyle(Theme.muted)
             }

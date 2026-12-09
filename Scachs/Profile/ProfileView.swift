@@ -5,11 +5,13 @@ struct ProfileView: View {
     private var progress: Progress { .shared }
     @AppStorage("showStreak") private var showStreak = true
     @State private var showSettings = false
+    @State private var showVitrine = false
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
+                    vitrineRow
                     TemperamentBlock()
                     ratingBlock
                     tallies
@@ -22,7 +24,28 @@ struct ProfileView: View {
                 BarButton(systemImage: "gearshape.fill", label: "Ajustos") { showSettings = true }
             }
             .sheet(isPresented: $showSettings) { SettingsView() }
+            .fullScreenCover(isPresented: $showVitrine) { VitrineView() }
         }
+    }
+
+    /// The way to the stones you've earned and the boards you can play on.
+    private var vitrineRow: some View {
+        let days = progress.trainedDays
+        return Button { showVitrine = true } label: {
+            HStack(spacing: 12) {
+                GemView(gem: Gem.allCases.last { Gem.isEarned($0, days: days) } ?? .aquamarine, forged: days >= 3 ? 1 : Gem.forge(days: days))
+                    .frame(width: 62, height: 62)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Vitrina").font(Theme.title(21)).foregroundStyle(Theme.tin)
+                    Text("\(Gem.allCases.filter { Gem.isEarned($0, days: days) }.count) de 6 gemmes i els teus taulers").font(Theme.text(14)).foregroundStyle(Theme.muted)
+                }
+                Spacer(minLength: 0)
+                Manicule()
+            }
+            .panel(padding: 10)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 
     /// The rating and how it has moved, on one panel.
@@ -187,7 +210,7 @@ struct AboutView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    Image("Wordmark").renderingMode(.template).resizable().aspectRatio(contentMode: .fit).frame(width: 150).foregroundStyle(Theme.tin)
+                    Text(verbatim: "Scachs").font(Theme.title(44)).foregroundStyle(Theme.tin)
                     Text("«Scachs» és la paraula del poema *Scachs d'amor* (València, c.1475), el registre més antic que es coneix de la dama i l'alfil moderns. Es pronuncia «skaks». El manuscrit conegut era una còpia, i avui se'n desconeix el parador.")
                         .font(Theme.text(17)).foregroundStyle(Theme.tin)
                     Text("Per Dama pres Bellea.").font(Theme.title(30)).foregroundStyle(Theme.gold)
@@ -198,7 +221,7 @@ struct AboutView: View {
                     NavigationLink("Llegeix la llicència") { LicenceView() }.font(Theme.text(17, .semibold))
                     Divider().overlay(Theme.hairline)
                     Text("Crèdits").font(Theme.text(17, .semibold)).foregroundStyle(Theme.tin)
-                    Text("Motor: Stockfish 19 i els seus autors (GPLv3), xarxa nn-1a298aa575a0 (CC0). Puzzles i noms d'obertures: Lichess (CC0). Lletres: Grenze Gotisch, Marcellus SC i Ysabeau Office (SIL OFL). Peces, tauler, logotip i lliçons: Scachs.").font(Theme.text(16)).foregroundStyle(Theme.quiet)
+                    Text("Motor: Stockfish 19 i els seus autors (GPLv3), xarxa nn-1a298aa575a0 (CC0). Puzzles i noms d'obertures: Lichess (CC0). Lletres: Marcellus, Marcellus SC, Grenze Gotisch i Ysabeau Office (SIL OFL). Peces, tauler, logotip i lliçons: Scachs.").font(Theme.text(16)).foregroundStyle(Theme.quiet)
                     Text("Scachs no està afiliada a chess.com ni a Lichess. Les etiquetes de les jugades les calcula aquesta app amb un model propi i poden no coincidir amb les d'altres serveis.").font(Theme.text(16)).foregroundStyle(Theme.quiet)
                 }
                 .padding(20)

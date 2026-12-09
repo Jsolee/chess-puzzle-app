@@ -5,6 +5,8 @@ struct BoardView: View {
     @Bindable var model: BoardModel
     var showCoordinates = true
     @State private var touchStart: CGPoint?
+    /// Read so the drawing over the board follows a change of set.
+    @AppStorage(PieceSet.key) private var set = PieceSet.crystal
     init(_ model: BoardModel, showCoordinates: Bool = true) { self.model = model; self.showCoordinates = showCoordinates }
 
     var body: some View {
@@ -16,7 +18,10 @@ struct BoardView: View {
                 if !model.arrows.isEmpty { arrows(size).allowsHitTesting(false) }
                 if let b = model.badge {
                     let c = model.screenPoint(b.square, size: size), t = size / 8
-                    MoveClassBadge(cls: b.cls, size: t * 0.42).position(x: c.x + t * 0.34, y: c.y - t * 0.34).allowsHitTesting(false)
+                    if b.cls == .brilliant || b.cls == .great {
+                        Glints(color: b.cls.fill, radius: t * 1.7).position(c).id("\(b.square)\(b.cls.rawValue)")
+                    }
+                    MoveClassBadge(cls: b.cls, size: t * 0.56).position(x: min(c.x + t * 0.38, size - t * 0.28), y: max(c.y - t * 0.38, t * 0.28)).allowsHitTesting(false)
                         .id(b.square).transition(.scale(scale: 0.6).combined(with: .opacity))
                 }
                 accessibilityGrid(size)
@@ -34,17 +39,17 @@ struct BoardView: View {
     }
 
     private func coordinates(_ size: CGFloat) -> some View {
-        let t = size / 8
+        let t = size / 8, squares = set.squares
         return ZStack(alignment: .topLeading) {
             ForEach(0..<8, id: \.self) { i in
                 let rank = model.orientation == .white ? 8 - i : i + 1
                 let file = model.orientation == .white ? i : 7 - i
                 let darkLeft = i % 2 == 1
                 Text("\(rank)").font(Theme.text(max(9, t * 0.2), .medium))
-                    .foregroundStyle(darkLeft ? Theme.tileLight : Theme.tileDark)
+                    .foregroundStyle(darkLeft ? squares.light : squares.dark)
                     .position(x: t * 0.11, y: CGFloat(i) * t + t * 0.14)
                 Text(String(UnicodeScalar(UInt8(97 + file)))).font(Theme.text(max(9, t * 0.2), .medium))
-                    .foregroundStyle(i % 2 == 0 ? Theme.tileLight : Theme.tileDark)
+                    .foregroundStyle(i % 2 == 0 ? squares.light : squares.dark)
                     .position(x: CGFloat(i) * t + t * 0.89, y: size - t * 0.13)
             }
         }
@@ -121,20 +126,21 @@ struct BoardView: View {
                     .accessibilityLabel(Self.spoken(pr.to, Piece(kind: k, side: side)))
                 }
             }
-            .background(RoundedRectangle(cornerRadius: 4).fill(Theme.tileLight))
-            .overlay(RoundedRectangle(cornerRadius: 4).stroke(Theme.copper, lineWidth: 1.5))
+            .background(RoundedRectangle(cornerRadius: 12).fill(set.squares.light))
+            .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.white.opacity(0.5), lineWidth: 1))
             .position(x: c.x, y: goingDown ? c.y - t * 1.5 : c.y + t * 1.5)
         }
     }
 }
 
-/// A lit piece for places outside the Metal board.
+/// A lit piece for places outside the Metal board, from the set in use.
 struct PieceImage: View {
     let piece: Piece
+    @AppStorage(PieceSet.key) private var set = PieceSet.crystal
     var body: some View {
-        let letter = ["p", "n", "b", "r", "q", "k"][Int(piece.kind.rawValue)]
-        Image(uiImage: PieceImage.load((piece.side == .white ? "w" : "b") + letter)).resizable().interpolation(.high).aspectRatio(contentMode: .fit)
+        Image(uiImage: PieceImage.load(set.image(PieceImage.code(piece)))).resizable().interpolation(.high).aspectRatio(contentMode: .fit)
     }
+    static func code(_ piece: Piece) -> String { (piece.side == .white ? "w" : "b") + ["p", "n", "b", "r", "q", "k"][Int(piece.kind.rawValue)] }
     private static var cache: [String: UIImage] = [:]
     static func load(_ name: String) -> UIImage {
         if let i = cache[name] { return i }

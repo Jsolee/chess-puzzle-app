@@ -1,17 +1,17 @@
 import SwiftUI
 
-/// A small enamel disc: classes are told apart by glyph first, then colour.
+/// A cut stone for each class of move: told apart by glyph first, then colour.
 struct MoveClassBadge: View {
     let cls: MoveClass
     var size: CGFloat = 20
     var body: some View {
         ZStack {
-            Circle().fill(cls.fill)
-            Circle().strokeBorder(Theme.gold, lineWidth: max(1, size * 0.07))
-            glyph
+            Image(uiImage: PieceImage.load("stone-\(cls == .forced ? "best" : cls.rawValue)")).resizable().interpolation(.high)
+            glyph.shadow(color: .black.opacity(0.55), radius: size * 0.04, y: size * 0.02)
         }
         .frame(width: size, height: size)
-        .accessibilityLabel(cls.displayName)
+        .shadow(color: cls.fill.opacity(0.65), radius: size * 0.22)
+        .accessibilityElement(children: .ignore).accessibilityLabel(cls.displayName)
     }
 
     @ViewBuilder private var glyph: some View {
@@ -23,16 +23,54 @@ struct MoveClassBadge: View {
         case "x": icon("xmark")
         case "forced": icon("arrow.right")
         default:
-            Text(verbatim: cls.glyph).font(.custom(Theme.TextWeight.semibold.rawValue, fixedSize: size * (cls.glyph.count > 1 ? 0.58 : 0.72)))
-                .tracking(-0.3).foregroundStyle(cls.on)
+            Text(verbatim: cls.glyph).font(.custom(Theme.TextWeight.semibold.rawValue, fixedSize: size * (cls.glyph.count > 1 ? 0.54 : 0.68)))
+                .tracking(-0.3).foregroundStyle(.white)
         }
     }
     private func icon(_ name: String) -> some View {
-        Image(systemName: name).font(.system(size: size * 0.5, weight: .bold)).foregroundStyle(cls.on)
+        Image(systemName: name).font(.system(size: size * 0.44, weight: .bold)).foregroundStyle(.white)
     }
 }
 
-/// White's share of the game, as a column of tin against ink.
+/// A scatter of four-point glints that opens from a point and is gone: for a move worth stopping at.
+struct Glints: View {
+    var color: Color
+    var radius: CGFloat = 60
+    @State private var t: CGFloat = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        ZStack {
+            ForEach(0..<14, id: \.self) { i in
+                let angle = Double(i) / 14 * 2 * .pi + Double(i % 3) * 0.35
+                let reach = radius * (0.55 + CGFloat((i * 7) % 5) / 8)
+                Glint().fill(i % 3 == 0 ? .white : color)
+                    .frame(width: CGFloat(6 + (i * 5) % 9), height: CGFloat(6 + (i * 5) % 9))
+                    .offset(x: cos(angle) * reach * t, y: sin(angle) * reach * t)
+                    .scaleEffect(1 - t * 0.5)
+                    .opacity(Double(1 - t * t))
+            }
+        }
+        .allowsHitTesting(false).accessibilityHidden(true)
+        .opacity(reduceMotion ? 0 : 1)
+        .onAppear { withAnimation(.timingCurve(0.16, 1, 0.3, 1, duration: 0.95)) { t = 1 } }
+    }
+}
+
+struct Glint: Shape {
+    func path(in r: CGRect) -> Path {
+        let c = CGPoint(x: r.midX, y: r.midY), k = r.width * 0.09
+        return Path { p in
+            p.move(to: CGPoint(x: c.x, y: r.minY))
+            p.addQuadCurve(to: CGPoint(x: r.maxX, y: c.y), control: CGPoint(x: c.x + k, y: c.y - k))
+            p.addQuadCurve(to: CGPoint(x: c.x, y: r.maxY), control: CGPoint(x: c.x + k, y: c.y + k))
+            p.addQuadCurve(to: CGPoint(x: r.minX, y: c.y), control: CGPoint(x: c.x - k, y: c.y + k))
+            p.addQuadCurve(to: CGPoint(x: c.x, y: r.minY), control: CGPoint(x: c.x - k, y: c.y - k))
+        }
+    }
+}
+
+/// White's share of the game, as a column of light in a tube.
 struct EvalBar: View {
     let winPercent: Double
     let label: String
@@ -41,58 +79,82 @@ struct EvalBar: View {
         GeometryReader { g in
             let white = g.size.height * CGFloat(max(3, min(97, winPercent)) / 100)
             ZStack(alignment: flipped ? .top : .bottom) {
-                Rectangle().fill(Theme.ink)
-                Rectangle().fill(Theme.tin).frame(height: white)
-                    .animation(.easeOut(duration: 0.28), value: winPercent)
+                Capsule().fill(Color(hex: 0x1B1930))
+                Rectangle().fill(LinearGradient(colors: [Color(hex: 0xFFFFFF), Color(hex: 0xC9C1FF)], startPoint: flipped ? .bottom : .top, endPoint: flipped ? .top : .bottom))
+                    .frame(height: white)
+                    .animation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.55), value: winPercent)
             }
+            .clipShape(Capsule())
+            .overlay(Capsule().strokeBorder(.white.opacity(0.14), lineWidth: 1))
         }
-        .accessibilityLabel("Avaluació \(label)")
+        .accessibilityElement().accessibilityLabel("Avaluació \(label)")
     }
 }
 
-/// The eval graph, drawn like an instrument. Drag to scrub, with a detent per move.
+/// The game as a landscape of light: White's ground rising and falling, a stone on every moment that mattered.
+/// Drag to scrub, with a detent per move.
 struct EvalGraph: View {
     let values: [Double?]          // white win percent per position
     var marks: [(ply: Int, cls: MoveClass)] = []
     var current: Int?
     var flipped = false
     var onScrub: ((Int) -> Void)?
+    /// For a graph inside a scrolling page: a tap goes there, a drag still scrolls.
+    var onTap: ((Int) -> Void)?
+
+    private func index(at x: CGFloat, width: CGFloat) -> Int {
+        max(0, min(values.count - 1, Int((x / width * CGFloat(values.count - 1)).rounded())))
+    }
 
     var body: some View {
         GeometryReader { g in
             Canvas { ctx, size in
                 guard values.count > 1 else { return }
                 let w = size.width, h = size.height, step = w / CGFloat(values.count - 1)
-                func y(_ v: Double) -> CGFloat { let t = CGFloat(v / 100); return flipped ? t * h : (1 - t) * h }
-                var area = Path(); var line = Path(); var started = false; var lastX: CGFloat = 0
-                for (i, v) in values.enumerated() {
-                    guard let v else { continue }
-                    let p = CGPoint(x: CGFloat(i) * step, y: y(v))
-                    if !started { area.move(to: CGPoint(x: p.x, y: flipped ? 0 : h)); area.addLine(to: p); line.move(to: p); started = true }
-                    else { area.addLine(to: p); line.addLine(to: p) }
-                    lastX = p.x
+                func y(_ v: Double) -> CGFloat { let t = CGFloat(v / 100); return flipped ? 6 + t * (h - 12) : 6 + (1 - t) * (h - 12) }
+                let known = values.enumerated().compactMap { i, v in v.map { CGPoint(x: CGFloat(i) * step, y: y($0)) } }
+                guard let first = known.first, let last = known.last else { return }
+                var line = Path()
+                line.move(to: first)
+                for (a, b) in zip(known, known.dropFirst()) {
+                    let mid = (a.x + b.x) / 2
+                    line.addCurve(to: b, control1: CGPoint(x: mid, y: a.y), control2: CGPoint(x: mid, y: b.y))
                 }
-                area.addLine(to: CGPoint(x: lastX, y: flipped ? 0 : h)); area.closeSubpath()
-                ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Theme.ink))
-                ctx.fill(area, with: .color(Theme.tin))
+                var area = line
+                area.addLine(to: CGPoint(x: last.x, y: flipped ? 0 : h))
+                area.addLine(to: CGPoint(x: first.x, y: flipped ? 0 : h))
+                area.closeSubpath()
+                ctx.fill(area, with: .linearGradient(Gradient(colors: [.white.opacity(0.62), Color(hex: 0x8F7BFF).opacity(0.30), Color(hex: 0x4A3FA8).opacity(0.04)]),
+                                                     startPoint: CGPoint(x: 0, y: flipped ? h : 0), endPoint: CGPoint(x: 0, y: flipped ? 0 : h)))
                 ctx.stroke(Path { $0.move(to: CGPoint(x: 0, y: h / 2)); $0.addLine(to: CGPoint(x: w, y: h / 2)) },
-                           with: .color(Theme.gold.opacity(0.4)), style: StrokeStyle(lineWidth: 0.75, dash: [2, 3]))
-                ctx.stroke(line, with: .color(Theme.gold), style: StrokeStyle(lineWidth: 1.3, lineJoin: .round))
+                           with: .color(.white.opacity(0.22)), style: StrokeStyle(lineWidth: 0.75, dash: [1.5, 4]))
+                var glow = ctx
+                glow.addFilter(.shadow(color: Color(hex: 0xB9AEFF), radius: 4))
+                glow.stroke(line, with: .color(.white), style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round))
+                if let c = current, c < values.count {
+                    let x = CGFloat(c) * step
+                    ctx.stroke(Path { $0.move(to: CGPoint(x: x, y: 0)); $0.addLine(to: CGPoint(x: x, y: h)) }, with: .color(.white.opacity(0.7)), lineWidth: 1)
+                    if let v = values[c] {
+                        glow.fill(Path(ellipseIn: CGRect(x: x - 4.5, y: y(v) - 4.5, width: 9, height: 9)), with: .color(.white))
+                    }
+                }
+                let stoneSize = min(15, h * 0.22)
                 for m in marks where m.ply < values.count {
                     guard let v = values[m.ply] else { continue }
-                    let dot = Path(ellipseIn: CGRect(x: CGFloat(m.ply) * step - 4, y: y(v) - 4, width: 8, height: 8))
-                    ctx.fill(dot, with: .color(m.cls.fill))
-                    ctx.stroke(dot, with: .color(Theme.ink), lineWidth: 1.2)
-                }
-                if let c = current, c < values.count {
-                    ctx.stroke(Path { $0.move(to: CGPoint(x: CGFloat(c) * step, y: 0)); $0.addLine(to: CGPoint(x: CGFloat(c) * step, y: h)) }, with: .color(Theme.gold), lineWidth: 1.5)
+                    let name = "stone-\(m.cls == .forced ? "best" : m.cls.rawValue)"
+                    var s = ctx
+                    s.addFilter(.shadow(color: m.cls.fill.opacity(0.9), radius: 3))
+                    s.draw(Image(uiImage: PieceImage.load(name)), in: CGRect(x: CGFloat(m.ply) * step - stoneSize / 2, y: y(v) - stoneSize / 2, width: stoneSize, height: stoneSize))
                 }
             }
             .contentShape(Rectangle())
             .gesture(onScrub == nil ? nil : DragGesture(minimumDistance: 0).onChanged { v in
                 guard values.count > 1 else { return }
-                let i = Int((v.location.x / g.size.width * CGFloat(values.count - 1)).rounded())
-                onScrub?(max(0, min(values.count - 1, i)))
+                onScrub?(index(at: v.location.x, width: g.size.width))
+            })
+            .gesture(onTap == nil ? nil : SpatialTapGesture().onEnded { v in
+                guard values.count > 1 else { return }
+                onTap?(index(at: v.location.x, width: g.size.width))
             })
         }
         .accessibilityElement().accessibilityLabel("Gràfic d'avaluació")
@@ -100,18 +162,16 @@ struct EvalGraph: View {
 }
 
 extension View {
-    /// An instrument's face in a hairline box.
+    /// The graph's glass.
     func wireFrame() -> some View {
-        clipShape(Rectangle())
-            .overlay(Rectangle().strokeBorder(Theme.hairline, lineWidth: 1))
+        clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous)).glassCard(radius: 16)
     }
 
-    /// The coach's box: the move, its class and the evaluation on top, the note below, on the page's dark ground.
-    func manuscript() -> some View {
-        padding(.horizontal, 13).padding(.vertical, 11)
+    /// The coach's card: the move, its class and the evaluation on top, the note below, lit by the class of the move.
+    func manuscript(_ tint: Color = .white) -> some View {
+        padding(.horizontal, 15).padding(.vertical, 13)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Rectangle().fill(Theme.panel))
-            .overlay(Rectangle().strokeBorder(Theme.hairline, lineWidth: 1))
+            .glassCard(tint: tint, radius: 22)
     }
 }
 

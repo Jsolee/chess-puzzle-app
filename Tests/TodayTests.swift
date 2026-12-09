@@ -37,6 +37,45 @@ final class TodayTests: XCTestCase {
         XCTAssertTrue(MistakeCard.cards(from: review(moves), game: game(side: nil)).isEmpty, "whose game is it?")
     }
 
+    func testAnalysingDaysInARowUnlocksWoodThenMarble() {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let p = Progress(url: url)
+        let day = { (n: Int) in Date(timeIntervalSince1970: 1_700_000_000 + Double(n) * 86_400) }
+        XCTAssertNil(p.recordAnalysis(on: day(0)))
+        XCTAssertNil(p.recordAnalysis(on: day(0)), "the same day counts once")
+        XCTAssertNil(p.recordAnalysis(on: day(1)))
+        XCTAssertEqual(p.recordAnalysis(on: day(2)), .wood)
+        for n in 3..<9 { XCTAssertNil(p.recordAnalysis(on: day(n))) }
+        XCTAssertEqual(p.recordAnalysis(on: day(9)), .marble)
+        // A long gap breaks the streak but takes nothing back.
+        XCTAssertNil(p.recordAnalysis(on: day(40)))
+        XCTAssertEqual(p.analysisStreak(on: day(40)).current, 1)
+        XCTAssertTrue(PieceSet.marble.isUnlocked(bestStreak: p.analysisStreak(on: day(40)).best))
+        XCTAssertEqual(Progress(url: url).analysisDays.count, 11, "saved")
+    }
+
+    func testEveryKindOfTrainingFeedsTheGemsOncePerDay() {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let p = Progress(url: url)
+        let day = { (n: Int) in Date(timeIntervalSince1970: 1_700_000_000 + Double(n) * 86_400) }
+        p.recordDaily(on: day(0))
+        p.recordAnalysis(on: day(0))
+        XCTAssertEqual(p.trainedDays, 1)
+        p.answerMistake(MistakeCard.cards(from: review([move(0, .white, "a3", "a2a3", cls: .blunder, best: "e2e4")]), game: game())[0], solved: true, at: day(1))
+        XCTAssertEqual(p.trainedDays, 2, "your own mistakes count too")
+        XCTAssertEqual(Progress(url: url).trainedDays, 2, "saved")
+    }
+
+    func testGemsAreForgedByDaysAndNeverLost() {
+        XCTAssertEqual(Gem.next(days: 0), .aquamarine)
+        XCTAssertEqual(Gem.next(days: 3), .amethyst)
+        XCTAssertEqual(Gem.next(days: 23), .emerald)
+        XCTAssertNil(Gem.next(days: 64))
+        XCTAssertEqual(Gem.forge(days: 23), 9.0 / 16.0, accuracy: 0.001)
+        XCTAssertEqual(Gem.forge(days: 64), 1)
+        XCTAssertEqual(Gem.allCases.filter { Gem.isEarned($0, days: 23) }, [.aquamarine, .amethyst, .sapphire])
+    }
+
     func testCardsPerGameKeepTheWorst() {
         let moves = (0..<5).flatMap { i in [
             move(i * 2, .white, "m\(i)", ["a2a3", "b2b3", "c2c3", "d2d3", "f2f3"][i], cls: .blunder, best: "e2e4", lost: Double(i) / 10 + 0.2),

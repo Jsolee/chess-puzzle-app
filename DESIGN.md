@@ -1,23 +1,18 @@
 # Scachs design system
 
-Tokens: `brand/tokens.json`. Implementation: `Scachs/Design/Theme.swift` and `Scachs/Design/Components.swift`. Brand rules: `brand/BRAND.md`. Directions: Dev-Brain ADR 280 (1.2) and 281 (1.3).
+Implementation: `Scachs/Design/Theme.swift` and `Scachs/Design/Components.swift`. Brand rules: `brand/BRAND.md`. Directions: Dev-Brain ADR 280 (1.2), 281 (1.3) and 290 (1.4).
 
-- **Direction (1.3):** chess.rodeo's grammar written as a manuscript, in gold ink. Ink ground, hairline boxes with square corners, one gold, textura for headlines, spaced rubric capitals with a gold pilcrow for labels, and the manicule ☞ for what leads somewhere. No feature was dropped from 1.2; only the look changed. Dev-Brain ADR 281.
-- **Colour strategy:** restrained. Ground `#0D1311` (bars too), boxes `#141C19`, raised `#1B2622`, hairline `#26322D`. Text `#F1ECE0`, muted `#8FA39C`. Gold `#E7B96C` is the one accent: the primary slab, the pilcrow, a headline's first letter, what's on. Good `#6DBE7E`, warn `#EF7D6C`.
-- **Scene:** someone on a sofa at 11 pm with ten minutes, holding the phone low in lamplight. That forces a deep, low-luminance ground with bright objects on it.
-- **Type:** `Theme.title` is Grenze Gotisch Black (textura) for headlines and big moments, 18 pt and up, never numbers or notation. `Theme.label` is Marcellus SC for rubric labels, in spaced capitals (`RubricLabel`: "¶ PUZZLES"). `Theme.text` is Ysabeau Office for everything else.
-- **Headlines:** `BigTitle` sets a name in textura with its first letter in gold, like a rubricated initial. Avui opens with "Scachs" at 88 pt; Lliçons, Partides and Tu put their name in the bar with `.headlineBar`.
-- **Bars:** `TopBar` / `.topBar`: buttons either side, the name as a rubric label, a hairline under it, on the ground colour. The tab bar is ours (`ScachsTabBar`), with names in rubric capitals and the chosen icon in gold; a pushed screen with its own tools hides it with `TabBarHidden`. Sheets keep the system bar, styled the same.
-- **Sections:** `SectionTitle` is a rubric label with an optional count on the right.
-- **Surfaces:** `.panel()`: solid fill, square corners, a hairline round it. Rows are panels with a `Medallion` (icon in a hairline square), title, detail and a manicule.
-- **Buttons:** the one primary action is a flat gold slab with its label in textura and the manicule at the end (`.buttonStyle(.plaque)`). Secondary and disabled actions are a hairline box with the label in rubric capitals. Tools under a board are hairline boxes with an icon over a rubric label (`.buttonStyle(.tool)`), gold-edged when on, in a `Dock` under a hairline. Text actions are tin with a gold underline. Hit areas 44 pt minimum.
-- **Board:** full width in a hairline box (`.boardFrame()`). Only pieces cast shadows.
-- **The coach's box:** `.manuscript()` is a box on the ground: the move in large figurine notation, its class in rubric capitals in the class colour, the evaluation in a hairline chip, then the note.
-- **Move-class badge:** an enamel disc in a gold wire, like the pieces (`MoveClassBadge`). Classes are told apart by glyph, then colour.
-- **Numbers:** accuracy and rating read like instruments: the eval graph sits in a gold wire (`.wireFrame()`), a review's classes are bars facing each other, empty ones hidden until asked.
-- **Energy:** the streak and the puzzle rating sit in Avui's bar; a set shows as a row of segments; solved is a green panel. Nothing about what wasn't done.
-- **Motion:** 150-250 ms, ease-out, no bounce. The reflex wave is the single signature. `Reduce Motion` freezes tilt and shrinks the wave to a flash.
-- **Heraldry and wax:** the profile's crest is an enamelled shield in a gold wire beside the temperament's name and blazon. A finished lesson is a red wax seal with its Roman numeral; the next one is a gold disc; ahead are dashed circles, joined by a gold thread as far as you've come.
+- **Direction (1.4):** a jeweller's window at night. The pieces are cut stones, rendered in Blender; what you press is Liquid Glass; all the colour comes from the stones and from the verdict of a move. No feature was dropped from 1.3.
+- **Colour:** ground `#07070F`, cards of smoked glass (`.glassCard()`), text `#F2F1FA`, muted `#A5A3C0`, accent `#C9C1FF`, primary buttons white `#F4F3FF`. Good `#3FE39A`, warn `#FF7A85`.
+- **Light:** `FieldBackground(light:)` tints the room from above: the next gem on Avui, the result in a review's summary, the class of the move while walking through it.
+- **Type:** `Theme.title` is Marcellus for names and big moments; `Theme.text` is Ysabeau Office for everything else. Nothing under 11 pt, no blackletter outside the chart, no spaced capitals.
+- **Art:** everything comes from `tools/gems/` (`render.sh`, then `export.py` into `Scachs/Resources/Art`; `icon.py` for the app icon). Pieces share one crop per set, with every foot on the same line.
+- **Gems:** six, one per piece, earned by days trained in any way (3, 7, 14, 30, 50, 64) and never lost. The one being forged fills with colour from its foot (`GemView`).
+- **Boards:** Cristall (default) and Esmalt are free; Fusta needs an analysis streak of 3 days, Marbre of 10 (`PieceSet`); one day off doesn't break it. A day counts once you've stopped on six positions of a game. Once reached, a board stays.
+- **Review:** two accuracy rings face to face, the game as a landscape of light with a stone on each moment, the moments as cards, and while walking through, the graph as the header. Move classes are cut stones (`MoveClassBadge`); brilliant and great moves throw glints.
+- **Buttons:** one white capsule for the thing to do (`.plaque`), glass capsules for the rest, tools in a floating glass `Dock`. The tab bar floats on glass.
+- **Motion:** ease-out, no bounce. The signatures are the gem's slow sway and the reflex wave. `Reduce Motion` stills the sway, the tilt and the glints.
+- **Heraldry and wax:** the profile's crest is an enamelled shield beside the temperament's name and blazon. A finished lesson is a red wax seal with its Roman numeral.
 - **The ink map:** Avui shows La carta as a small gold-ink map (coast, wood, hills, a range, a river, a dotted road to a tower), lit as far as you've explored (`InkChart`).
 - **The Atlas:** the one exception to the field: a vellum portolan sheet, full-bleed like the board, painted per pixel (`AtlasPainter`). Its washes are pigments, not accents: green where you do well, ochre where it's even, vermilion where it costs you.
 - **La carta** (`Scachs/Puzzles/Chart/`): the second sheet of vellum, sister to the Atlas. Every puzzle theme is a land in one of five realms; a land is fog until three puzzles chart it, and gets a gold flag once a dozen blind puzzles there go better than your rating expects. Flags never come down (`chartHeld`), and navigator ranks climb with the flags held. The beasts are enamel in gold wire like the pieces; `Reduce Motion` stills them.

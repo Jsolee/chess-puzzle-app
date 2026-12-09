@@ -1,40 +1,40 @@
 import SwiftUI
 
+/// A jeweller's window at night: near-black indigo, glass for what you press, and all the colour from the stones.
 enum Theme {
-    /// The ground every screen sits on, bars included: green-black ink.
-    static let field = Color(hex: 0x0D1311)
-    static let fieldDeep = Color(hex: 0x0D1311)
-    /// Boxes, then the raised level inside them (selected chips, tracks).
-    static let panel = Color(hex: 0x141C19)
-    static let fieldLift = Color(hex: 0x1B2622)
-    static let panelHigh = Color(hex: 0x26322D)
-    static let shadow = Color(hex: 0x030E0C)
-    static let warn = Color(hex: 0xEF7D6C)
-    static let good = Color(hex: 0x6DBE7E)
-    static let goodPanel = Color(hex: 0x16291F)
-    static let tileDark = Color(hex: 0x2C6F5E)
-    static let tileLight = Color(hex: 0xECE6D6)
-    static let tin = Color(hex: 0xF1ECE0)
-    static let ink = Color(hex: 0x16121C)
-    static let gold = Color(hex: 0xE7B96C)
-    /// Text on gold.
-    static let onGold = Color(hex: 0x1A1307)
-    /// Gold under a finger.
-    static let goldLip = Color(hex: 0xC99B52)
-    static let copper = Color(hex: 0xB5823F)
-    static let quiet = Color(hex: 0xF1ECE0).opacity(0.7)
-    static let muted = Color(hex: 0x8FA39C)
-    /// The ruling of the page: every box, bar and separator.
-    static let hairline = Color(hex: 0x26322D)
-    static let rule = Color(hex: 0x26322D)
+    /// The ground every screen sits on.
+    static let field = Color(hex: 0x07070F)
+    static let fieldDeep = Color(hex: 0x05050B)
+    /// Cards, then the raised level inside them (selected chips, tracks).
+    static let panel = Color(hex: 0x131221)
+    static let fieldLift = Color(hex: 0x1D1B31)
+    static let panelHigh = Color(hex: 0x2B2848)
+    static let shadow = Color(hex: 0x02020A)
+    static let warn = Color(hex: 0xFF7A85)
+    static let good = Color(hex: 0x3FE39A)
+    static let goodPanel = Color(hex: 0x0E2822)
+    static let tileDark = Color(hex: 0x424A74)
+    static let tileLight = Color(hex: 0x8F9AC4)
+    static let tin = Color(hex: 0xF2F1FA)
+    static let ink = Color(hex: 0x0B0A16)
+    /// The accent: the pale violet that crystal throws. The name stays from the gold it replaced.
+    static let gold = Color(hex: 0xC9C1FF)
+    /// Text on the accent and on the white of a primary button.
+    static let onGold = Color(hex: 0x0B0A16)
+    static let goldLip = Color(hex: 0xAFA5F2)
+    static let copper = Color(hex: 0x8D84C9)
+    static let quiet = Color(hex: 0xF2F1FA).opacity(0.74)
+    static let muted = Color(hex: 0xA5A3C0)
+    static let hairline = Color.white.opacity(0.10)
+    static let rule = Color.white.opacity(0.16)
 
-    /// Grenze Gotisch Black: textura for headlines and the big moments. 18 pt and up, never numbers or notation.
+    /// Marcellus: names and the big moments. Never numbers in a table or notation.
     static func title(_ size: CGFloat) -> Font {
-        .custom("GrenzeGotisch-Black", size: size, relativeTo: size >= 28 ? .largeTitle : size >= 20 ? .title2 : .headline)
+        .custom("Marcellus-Regular", size: size, relativeTo: size >= 28 ? .largeTitle : size >= 20 ? .title2 : .headline)
     }
-    /// Marcellus SC: the rubric labels, set in spaced capitals. Pair with `.tracking(label: size)`.
-    static func label(_ size: CGFloat = 11) -> Font {
-        .custom("MarcellusSC-Regular", size: size, relativeTo: .caption)
+    /// Small labels. Never under 11 pt.
+    static func label(_ size: CGFloat = 12) -> Font {
+        .custom(TextWeight.semibold.rawValue, size: max(11, size), relativeTo: .caption)
     }
     /// Ysabeau Office, tabular digits by default.
     static func text(_ size: CGFloat, _ weight: TextWeight = .regular) -> Font {

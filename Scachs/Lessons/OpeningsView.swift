@@ -98,19 +98,22 @@ struct SideMark: View {
 struct MiniBoard: View {
     let fen: String
     var orientation: Side = .white
+    @AppStorage(PieceSet.key) private var set = PieceSet.crystal
 
     var body: some View {
-        Canvas { context, size in
+        let squares = set.squares
+        return Canvas { context, size in
             let s = size.width / 8
             let position = Position(fen: fen)
             for rank in 0..<8 {
                 for file in 0..<8 {
                     let x = orientation == .white ? file : 7 - file, y = orientation == .white ? 7 - rank : rank
                     let rect = CGRect(x: CGFloat(x) * s, y: CGFloat(y) * s, width: s, height: s)
-                    context.fill(Path(rect), with: .color((rank + file) % 2 == 0 ? Theme.tileDark : Theme.tileLight))
+                    context.fill(Path(rect), with: .color((rank + file) % 2 == 0 ? squares.dark : squares.light))
                     if let piece = position?.piece(at: rank * 8 + file) {
                         let letter = ["p", "n", "b", "r", "q", "k"][Int(piece.kind.rawValue)]
-                        context.draw(Image(uiImage: PieceImage.load((piece.side == .white ? "w" : "b") + letter)), in: rect.insetBy(dx: s * 0.04, dy: s * 0.04))
+                        // Thumbnails keep the enamel pieces: flat and bold, they still read at seven points.
+                        context.draw(Image(uiImage: PieceImage.load((piece.side == .white ? "w" : "b") + letter)), in: rect.insetBy(dx: s * 0.02, dy: s * 0.02))
                     }
                 }
             }

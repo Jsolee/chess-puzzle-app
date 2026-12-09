@@ -1,0 +1,554 @@
+"""All of Scachs' rendered art, with Cycles.
+Blender -b -P gems.py -- <out dir> <job[,job]> [--res 700] [--samples 128] [--elev 12] [--wide 1.0] [--sway N]
+A job is piece:material (n:emerald, q:maple), stone:<move class> or tiles:<wood|marble>.
+"""
+import math
+import sys
+
+import bpy
+import bmesh
+from mathutils import Vector
+from mathutils.geometry import delaunay_2d_cdt
+
+argv = sys.argv[sys.argv.index('--') + 1:]
+OUT, JOBS = argv[0], [j.split(':') for j in argv[1].split(',')]
+opt = lambda k, d: type(d)(argv[argv.index(k) + 1]) if k in argv else d
+RES, SAMPLES, ELEV, AZ = opt('--res', 700), opt('--samples', 128), opt('--elev', 12.0), opt('--az', 0.0)
+
+# absorption colour, absorption density, glow colour, glow strength, ior
+GEMS = {
+    'diamond':    ((0.93, 0.97, 1.00), 0.15, (0.55, 0.70, 1.00), 0.10, 1.85),
+    'obsidian':   ((0.10, 0.07, 0.22), 2.40, (0.20, 0.10, 0.55), 0.05, 1.75),
+    'aquamarine': ((0.22, 0.82, 0.95), 0.95, (0.10, 0.65, 0.90), 0.16, 1.62),
+    'emerald':    ((0.05, 0.80, 0.38), 1.15, (0.02, 0.70, 0.30), 0.16, 1.62),
+    'amethyst':   ((0.55, 0.18, 0.92), 1.15, (0.45, 0.10, 0.85), 0.18, 1.62),
+    'sapphire':   ((0.07, 0.26, 0.95), 1.25, (0.03, 0.18, 0.90), 0.20, 1.76),
+    'ruby':       ((0.95, 0.04, 0.17), 1.20, (0.90, 0.02, 0.12), 0.18, 1.76),
+    'topaz':      ((1.00, 0.62, 0.10), 0.95, (1.00, 0.45, 0.05), 0.14, 1.72),
+}
+
+SIDES = 10
+SMOOTH_SETS = ('maple', 'walnut', 'carrara', 'marquina')
+SMOOTH = False   # turned wood and stone: round, not cut
+
+
+def obj_from(bm, name):
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    bm.free()
+    ob = bpy.data.objects.new(name, me)
+    bpy.context.collection.objects.link(ob)
+    return ob
+
+
+def lathe(profile, sides=SIDES, twist=0.0, name='lathe'):
+    """profile: (radius, z) from bottom to top. Alternate rings are rotated by `twist`
+    of a side, which breaks the faces into triangles that catch light like a cut stone."""
+    if SMOOTH:
+        sides, twist = 72, 0.0
+    bm = bmesh.new()
+    rings = []
+    for i, (r, z) in enumerate(profile):
+        off = (i % 2) * twist * math.tau / sides
+        rings.append([bm.verts.new((r * math.cos(k * math.tau / sides + off), r * math.sin(k * math.tau / sides + off), z))
+                      for k in range(sides)])
+    for a, b in zip(rings, rings[1:]):
+        for k in range(sides):
+            n = (k + 1) % sides
+            if twist:
+                bm.faces.new((a[k], a[n], b[k]))
+                bm.faces.new((a[n], b[n], b[k]))
+            else:
+                bm.faces.new((a[k], a[n], b[n], b[k]))
+    bm.faces.new(rings[0][::-1])
+    bm.faces.new(rings[-1])
+    return obj_from(bm, name)
+
+
+def gemball(r, z, name='ball', squash=1.0, x=0.0, y=0.0):
+    bm = bmesh.new()
+    bmesh.ops.create_icosphere(bm, subdivisions=5 if SMOOTH else 2, radius=r)
+    for v in bm.verts:
+        v.co.z *= squash
+        v.co += Vector((x, y, z))
+    return obj_from(bm, name)
+
+
+def box(sx, sy, sz, loc, rot=(0, 0, 0), name='box'):
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=1)
+    for v in bm.verts:
+        v.co.x *= sx
+        v.co.y *= sy
+        v.co.z *= sz
+    ob = obj_from(bm, name)
+    ob.location, ob.rotation_euler = loc, rot
+    return ob
+
+
+def boolean(base, others, op):
+    for o in others:
+        m = base.modifiers.new(op, 'BOOLEAN')
+        m.operation, m.object, m.solver = op, o, 'EXACT'
+        bpy.context.view_layer.objects.active = base
+        bpy.ops.object.modifier_apply(modifier=m.name)
+        bpy.data.objects.remove(o, do_unlink=True)
+    return base
+
+
+BASE = [(0.56, 0.00), (0.62, 0.07), (0.60, 0.16), (0.46, 0.22), (0.47, 0.30)]
+
+
+def pawn():
+    body = lathe(BASE + [(0.30, 0.42), (0.17, 0.92), (0.34, 0.99), (0.34, 1.06), (0.15, 1.13)], twist=0.25)
+    return boolean(body, [gemball(0.31, 1.35)], 'UNION')
+
+
+def rook():
+    body = lathe(BASE + [(0.38, 0.40), (0.31, 1.12), (0.45, 1.24), (0.48, 1.38), (0.48, 1.66)], twist=0.5, sides=12)
+    boolean(body, [lathe([(0.31, 1.48), (0.31, 2.0)], sides=12)], 'DIFFERENCE')
+    cuts = [box(0.20, 1.4, 0.30, (0, 0, 1.70), (0, 0, a)) for a in (math.radians(15), math.radians(75), math.radians(135))]
+    return boolean(body, cuts, 'DIFFERENCE')
+
+
+def bishop():
+    body = lathe(BASE + [(0.31, 0.42), (0.17, 1.02), (0.37, 1.10), (0.37, 1.18), (0.20, 1.25)], twist=0.25)
+    head = lathe([(0.20, 1.22), (0.35, 1.42), (0.36, 1.58), (0.27, 1.80), (0.13, 1.98), (0.04, 2.05)], twist=0.5)
+    boolean(head, [box(0.075, 1.0, 0.62, (0.15, 0, 1.84), (0, math.radians(38), 0))], 'DIFFERENCE')
+    return boolean(body, [head, gemball(0.105, 2.12)], 'UNION')
+
+
+def queen():
+    body = lathe(BASE + [(0.33, 0.44), (0.18, 1.32), (0.39, 1.41), (0.39, 1.49), (0.24, 1.56),
+                         (0.30, 1.72), (0.50, 2.06)], twist=0.25)
+    boolean(body, [lathe([(0.10, 1.86), (0.42, 2.12)])], 'DIFFERENCE')
+    pearls = [gemball(0.085, 2.11, x=0.46 * math.cos(k * math.tau / 8), y=0.46 * math.sin(k * math.tau / 8)) for k in range(8)]
+    dome = lathe([(0.20, 1.84), (0.22, 2.02), (0.10, 2.16)])
+    return boolean(body, pearls + [dome, gemball(0.12, 2.26)], 'UNION')
+
+
+def king():
+    body = lathe(BASE + [(0.35, 0.44), (0.21, 1.36), (0.42, 1.45), (0.42, 1.53), (0.27, 1.60),
+                         (0.31, 1.76), (0.46, 2.04), (0.44, 2.12), (0.20, 2.20)], twist=0.25)
+    up = lathe([(0.05, 2.16), (0.11, 2.30), (0.085, 2.50), (0.12, 2.64), (0.02, 2.74)], sides=6, twist=0.5)
+    arm = lathe([(0.02, -0.28), (0.11, -0.18), (0.075, 0.0), (0.11, 0.18), (0.02, 0.28)], sides=6, twist=0.5)
+    arm.location, arm.rotation_euler = (0, 0, 2.47), (0, math.pi / 2, 0)
+    cross = [up, arm]
+    return boolean(body, cross, 'UNION')
+
+
+# Knight head, side view (x, z), facing left. Drawn for this app.
+KNIGHT = [(0.34, 0.30), (0.40, 0.55), (0.45, 0.88), (0.43, 1.20), (0.34, 1.50), (0.20, 1.72), (0.17, 2.00),
+          (0.04, 1.82), (-0.06, 1.98), (-0.12, 1.76), (-0.26, 1.62), (-0.40, 1.40), (-0.56, 1.18), (-0.58, 1.02),
+          (-0.48, 0.93), (-0.36, 0.98), (-0.20, 1.10), (-0.04, 1.14), (-0.10, 0.96), (-0.24, 0.76), (-0.34, 0.52),
+          (-0.36, 0.30)]
+
+
+# interior points of the knight's face (x, z, depth): they cut the flat side into facets
+FACETS = [(0.20, 0.46, 0.27), (-0.13, 0.46, 0.25), (0.06, 0.72, 0.33), (0.27, 0.92, 0.30), (-0.08, 0.98, 0.24),
+          (0.15, 1.18, 0.34), (0.26, 1.46, 0.27), (-0.07, 1.36, 0.33), (0.07, 1.64, 0.26), (-0.28, 1.28, 0.27),
+          (-0.42, 1.10, 0.20)]
+
+
+def smooth_outline(points, steps=6, sharp=(6, 8)):
+    """Catmull-Rom through the outline; the ear tips stay pointed."""
+    n, out = len(points), []
+    for i in range(n):
+        p0, p1, p2, p3 = (Vector(points[(i + k - 1) % n]) for k in range(4))
+        if i in sharp:
+            p0 = p1
+        if (i + 1) % n in sharp:
+            p3 = p2
+        for j in range(steps):
+            t = j / steps
+            v = 0.5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (3 * p1 - p0 - 3 * p2 + p3) * t ** 3)
+            out.append((v.x, v.y))
+    return out
+
+
+def smooth_knight():
+    outline = smooth_outline(KNIGHT)
+    bm = bmesh.new()
+    face = bm.faces.new([bm.verts.new((x, -0.2, z)) for x, z in outline])
+    ext = bmesh.ops.extrude_face_region(bm, geom=[face])
+    bmesh.ops.translate(bm, verts=[v for v in ext['geom'] if isinstance(v, bmesh.types.BMVert)], vec=(0, 0.4, 0))
+    head = obj_from(bm, 'head')
+    m = head.modifiers.new('round', 'BEVEL')
+    m.width, m.segments, m.limit_method, m.angle_limit = 0.11, 6, 'ANGLE', math.radians(50)
+    bpy.context.view_layer.objects.active = head
+    bpy.ops.object.modifier_apply(modifier=m.name)
+    eye = lathe([(0.05, -0.5), (0.05, 0.5)])
+    eye.location, eye.rotation_euler = (-0.17, 0, 1.47), (math.pi / 2, 0, 0)
+    boolean(head, [eye], 'DIFFERENCE')
+    return boolean(lathe(BASE + [(0.44, 0.36)]), [head], 'UNION')
+
+
+def knight():
+    if SMOOTH:
+        return smooth_knight()
+    n = len(KNIGHT)
+    pts = [Vector(p) for p in KNIGHT] + [Vector(f[:2]) for f in FACETS]
+    verts, _, faces, orig, _, _ = delaunay_2d_cdt(pts, [], [list(range(n))], 1, 1e-6)
+    depth = [FACETS[o[0] - n][2] if o and o[0] >= n else 0.10 for o in orig]
+    bm = bmesh.new()
+    front = [bm.verts.new((v.x, -d, v.y)) for v, d in zip(verts, depth)]
+    back = [bm.verts.new((v.x, d, v.y)) for v, d in zip(verts, depth)]
+    edges = {}
+    for f in faces:
+        bm.faces.new([front[i] for i in f])
+        bm.faces.new([back[i] for i in reversed(f)])
+        for e in zip(f, f[1:] + f[:1]):
+            edges[e] = edges.get(e, 0) + 1
+    for i, j in [e for e in edges if (e[1], e[0]) not in edges]:
+        bm.faces.new((front[j], front[i], back[i], back[j]))
+    head = obj_from(bm, 'head')
+    boolean(head, [box(0.11, 0.9, 0.05, (-0.17, 0, 1.47), (0, math.radians(35), 0))], 'DIFFERENCE')
+    return boolean(lathe(BASE + [(0.44, 0.36)], twist=0.25), [head], 'UNION')
+
+
+PIECES = {'p': pawn, 'n': knight, 'b': bishop, 'r': rook, 'q': queen, 'k': king}
+
+
+def gem_material(name):
+    colour, density, glow, strength, ior = GEMS[name]
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    nt.nodes.clear()
+    N = nt.nodes.new
+    out = N('ShaderNodeOutputMaterial')
+    # Three slightly different refractions, one per channel: the "fire" of a cut stone.
+    glass = []
+    for i, c in enumerate([(1, 0, 0, 1), (0, 1, 0, 1), (0, 0, 1, 1)]):
+        g = N('ShaderNodeBsdfGlass')
+        g.inputs['Color'].default_value = c
+        g.inputs['Roughness'].default_value = 0.008
+        g.inputs['IOR'].default_value = ior + (i - 1) * 0.035
+        glass.append(g)
+    a1, a2 = N('ShaderNodeAddShader'), N('ShaderNodeAddShader')
+    nt.links.new(glass[0].outputs[0], a1.inputs[0])
+    nt.links.new(glass[1].outputs[0], a1.inputs[1])
+    nt.links.new(a1.outputs[0], a2.inputs[0])
+    nt.links.new(glass[2].outputs[0], a2.inputs[1])
+    nt.links.new(a2.outputs[0], out.inputs['Surface'])
+    ab, em, add = N('ShaderNodeVolumeAbsorption'), N('ShaderNodeEmission'), N('ShaderNodeAddShader')
+    ab.inputs['Color'].default_value = (*colour, 1)
+    ab.inputs['Density'].default_value = density
+    em.inputs['Color'].default_value = (*glow, 1)
+    em.inputs['Strength'].default_value = strength
+    nt.links.new(ab.outputs[0], add.inputs[0])
+    nt.links.new(em.outputs[0], add.inputs[1])
+    nt.links.new(add.outputs[0], out.inputs['Volume'])
+    return m
+
+
+# Board pieces must read at 45 pt: same cut, but opaque enough to hold a silhouette.
+BOARD = {'pearl': ((0.93, 0.92, 0.98), 0.25, 0.16, 0.50), 'onyx': ((0.012, 0.010, 0.030), 0.55, 0.07, 0.12)}
+
+
+def board_material(name):
+    colour, metallic, rough, glass_mix = BOARD[name]
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    nt.nodes.clear()
+    N = nt.nodes.new
+    out, pr, gl, mix = (N('ShaderNodeOutputMaterial'), N('ShaderNodeBsdfPrincipled'), N('ShaderNodeBsdfGlass'),
+                        N('ShaderNodeMixShader'))
+    pr.inputs['Base Color'].default_value = (*colour, 1)
+    pr.inputs['Metallic'].default_value = metallic
+    pr.inputs['Roughness'].default_value = rough
+    pr.inputs['Coat Weight'].default_value = 1.0
+    if name == 'pearl':
+        pr.inputs['Emission Color'].default_value = (0.75, 0.76, 0.9, 1)
+        pr.inputs['Emission Strength'].default_value = 0.14
+    gl.inputs['IOR'].default_value = 1.7
+    gl.inputs['Roughness'].default_value = 0.02
+    mix.inputs[0].default_value = glass_mix
+    nt.links.new(pr.outputs[0], mix.inputs[1])
+    nt.links.new(gl.outputs[0], mix.inputs[2])
+    nt.links.new(mix.outputs[0], out.inputs['Surface'])
+    return m
+
+
+def ramp_material(name, nodes_setup, roughness, coat, spec=0.5):
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    nt.nodes.clear()
+    out, pr = nt.nodes.new('ShaderNodeOutputMaterial'), nt.nodes.new('ShaderNodeBsdfPrincipled')
+    pr.inputs['Roughness'].default_value = roughness
+    pr.inputs['Coat Weight'].default_value = coat
+    pr.inputs['Specular IOR Level'].default_value = spec
+    pr.inputs['Coat Roughness'].default_value = 0.06
+    nt.links.new(nodes_setup(nt), pr.inputs['Base Color'])
+    nt.links.new(pr.outputs[0], out.inputs['Surface'])
+    return m
+
+
+def coords(nt, scale, offset, rotation=(0, 0, 0)):
+    tc, mp = nt.nodes.new('ShaderNodeTexCoord'), nt.nodes.new('ShaderNodeMapping')
+    mp.inputs['Scale'].default_value = scale
+    mp.inputs['Location'].default_value = offset
+    mp.inputs['Rotation'].default_value = rotation
+    nt.links.new(tc.outputs['Object'], mp.inputs['Vector'])
+    return mp.outputs[0]
+
+
+def ramp(nt, source, stops):
+    r = nt.nodes.new('ShaderNodeValToRGB')
+    els = r.color_ramp.elements
+    els[0].position, els[0].color = stops[0][0], (*stops[0][1], 1)
+    els[1].position, els[1].color = stops[-1][0], (*stops[-1][1], 1)
+    for pos, col in stops[1:-1]:
+        els.new(pos).color = (*col, 1)
+    nt.links.new(source, r.inputs[0])
+    return r.outputs[0]
+
+
+def noise(nt, vector, scale, detail, distortion=0.0, rough=0.55):
+    n = nt.nodes.new('ShaderNodeTexNoise')
+    n.inputs['Scale'].default_value = scale
+    n.inputs['Detail'].default_value = detail
+    n.inputs['Distortion'].default_value = distortion
+    n.inputs['Roughness'].default_value = rough
+    nt.links.new(vector, n.inputs['Vector'])
+    return n.outputs['Fac']
+
+
+# light wood, dark grain
+WOODS = {'maple': ((0.74, 0.50, 0.25), (0.46, 0.25, 0.09)), 'walnut': ((0.135, 0.052, 0.019), (0.022, 0.008, 0.004)),
+         'tilemaple': ((0.39, 0.22, 0.09), (0.28, 0.145, 0.055)), 'tilewalnut': ((0.135, 0.056, 0.022), (0.070, 0.028, 0.012))}
+# ground, vein
+MARBLES = {'carrara': ((0.80, 0.79, 0.76), (0.20, 0.21, 0.24)), 'marquina': ((0.007, 0.007, 0.009), (0.55, 0.52, 0.46)),
+           'tilecarrara': ((0.37, 0.35, 0.31), (0.22, 0.205, 0.185)), 'tileverde': ((0.016, 0.095, 0.068), (0.13, 0.27, 0.20))}
+
+
+def wood_material(name, offset=(0, 0, 0), rotation=(0, 0, 0), stretch=(7, 7, 0.7), flat=False):
+    light, dark = WOODS[name]
+    mid = tuple((a + b) / 2 for a, b in zip(light, dark))
+    def setup(nt):
+        v = coords(nt, stretch, offset, rotation)
+        return ramp(nt, noise(nt, v, 1.0, 5.0, 0.9), [(0.36, dark), (0.46, light), (0.52, mid), (0.58, light), (0.70, dark)])
+    return ramp_material(name, setup, 0.55, 0.0, 0.15) if flat else ramp_material(name, setup, 0.30, 0.8)
+
+
+def marble_material(name, offset=(0, 0, 0), scale=1.0, flat=False):
+    ground, vein = MARBLES[name]
+    soft = tuple(g + (v - g) * 0.22 for g, v in zip(ground, vein))
+    def setup(nt):
+        v = coords(nt, (scale, scale, scale * 0.8), offset, (0.5, 0.3, 0.2))
+        return ramp(nt, noise(nt, v, 1.0, 8.0, 1.1 if flat else 1.6, 0.58), [(0.42, ground), (0.488, soft), (0.50, vein), (0.508, soft), (0.58, ground)])
+    return ramp_material(name, setup, 0.55, 0.0, 0.15) if flat else ramp_material(name, setup, 0.10, 1.0)
+
+
+def any_material(name, seed):
+    if name in BOARD:
+        return board_material(name)
+    if name in WOODS:
+        return wood_material(name, (seed * 3.1, seed * 1.7, seed * 0.9))
+    if name in MARBLES:
+        return marble_material(name, (seed * 2.3, seed * 4.1, seed * 1.3))
+    return gem_material(name)
+
+
+STONES = {'brilliant': (0.05, 0.75, 0.62), 'great': (0.10, 0.36, 0.80), 'best': (0.16, 0.62, 0.06),
+          'excellent': (0.28, 0.58, 0.08), 'good': (0.24, 0.42, 0.20), 'book': (0.55, 0.29, 0.13),
+          'inaccuracy': (0.85, 0.52, 0.01), 'mistake': (0.85, 0.22, 0.01), 'miss': (0.85, 0.06, 0.10),
+          'blunder': (0.62, 0.003, 0.012)}
+
+
+def stone(name):
+    """A round brilliant seen from above: the badge of a move class."""
+    bm = bmesh.new()
+    pts = [(0.52 * math.cos(k * math.tau / 8), 0.52 * math.sin(k * math.tau / 8), 0.36) for k in range(8)]
+    pts += [(0.82 * math.cos((k + 0.5) * math.tau / 8), 0.82 * math.sin((k + 0.5) * math.tau / 8), 0.22) for k in range(8)]
+    pts += [(math.cos(k * math.tau / 16), math.sin(k * math.tau / 16), z) for k in range(16) for z in (0.03, -0.03)]
+    pts += [(0, 0, -0.7)]
+    for p in pts:
+        bm.verts.new(p)
+    bmesh.ops.convex_hull(bm, input=bm.verts)
+    ob = obj_from(bm, name)
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    pr = m.node_tree.nodes['Principled BSDF']
+    c = STONES[name]
+    pr.inputs['Base Color'].default_value = (*c, 1)
+    pr.inputs['Metallic'].default_value = 0.8
+    pr.inputs['Roughness'].default_value = 0.16
+    pr.inputs['Emission Color'].default_value = (*c, 1)
+    pr.inputs['Emission Strength'].default_value = 0.16
+    ob.data.materials.append(m)
+    return ob
+
+
+def tiles(kind):
+    """An 8x8 board seen from straight above, every square cut from a different part of the plank or slab."""
+    names = ('tilemaple', 'tilewalnut') if kind == 'wood' else ('tilecarrara', 'tileverde')
+    for y in range(8):
+        for x in range(8):
+            dark = (x + y) % 2
+            bm = bmesh.new()
+            bmesh.ops.create_cube(bm, size=1)
+            for v in bm.verts:
+                v.co.z *= 0.1
+            ob = obj_from(bm, f's{x}{y}')
+            ob.location = (x - 3.5, 3.5 - y, 0)
+            bev = ob.modifiers.new('bevel', 'BEVEL')
+            bev.width, bev.segments = 0.012, 2
+            seed = x * 8 + y + 1
+            offset = (seed * 1.37 % 11, seed * 2.91 % 13, seed * 0.53 % 7)
+            if kind == 'wood':
+                m = wood_material(names[dark], offset, (0, 0, math.radians((seed * 7) % 9 - 4)), (7, 0.7, 7), flat=True)
+            else:
+                m = marble_material(names[dark], offset, 1.1, flat=True)
+            ob.data.materials.append(m)
+
+
+def top_camera(width, res):
+    sc = bpy.context.scene
+    cam = sc.camera.data
+    cam.type, cam.ortho_scale = 'ORTHO', width
+    sc.camera.location, sc.camera.rotation_euler = (0, 0, 10), (0, 0, 0)
+    sc.render.resolution_x = sc.render.resolution_y = res
+
+
+def calm_studio():
+    """Soft neutral room for wood and stone; the gem studio's patches would look like stains on them."""
+    w = bpy.data.worlds.new('calm')
+    bpy.context.scene.world = w
+    w.use_nodes = True
+    bg = w.node_tree.nodes['Background']
+    bg.inputs['Color'].default_value = (0.30, 0.31, 0.36, 1)
+    bg.inputs['Strength'].default_value = 1.0
+    softbox(2.6, 3.4, 5.5, (1.0, 0.95, 0.88), (-3.4, -2.2, 3.2))
+    softbox(0.5, 4.0, 7.0, (0.80, 0.88, 1.0), (3.2, 0.6, 1.8))
+    softbox(3.0, 1.2, 3.2, (1.0, 1.0, 1.0), (0.4, 2.2, 4.0))
+    softbox(0.7, 0.7, 14.0, (1, 1, 1), (-1.5, -3.5, 2.6))
+
+
+def softbox(w, h, strength, colour, pos):
+    bm = bmesh.new()
+    bmesh.ops.create_grid(bm, x_segments=1, y_segments=1, size=0.5)
+    ob = obj_from(bm, 'softbox')
+    ob.scale = (w, h, 1)
+    ob.location = pos
+    ob.rotation_euler = (Vector((0, 0, 1.1)) - Vector(pos)).to_track_quat('Z', 'Y').to_euler()
+    m = bpy.data.materials.new('light')
+    m.use_nodes = True
+    nt = m.node_tree
+    nt.nodes.clear()
+    e, out = nt.nodes.new('ShaderNodeEmission'), nt.nodes.new('ShaderNodeOutputMaterial')
+    e.inputs['Color'].default_value = (*colour, 1)
+    e.inputs['Strength'].default_value = strength
+    nt.links.new(e.outputs[0], out.inputs[0])
+    ob.data.materials.append(m)
+    ob.visible_camera = False
+
+
+def studio():
+    w = bpy.data.worlds.new('w')
+    bpy.context.scene.world = w
+    w.use_nodes = True
+    nt = w.node_tree
+    nt.nodes.clear()
+    N = nt.nodes.new
+    tc, noise, ramp, bg, out = (N('ShaderNodeTexCoord'), N('ShaderNodeTexNoise'), N('ShaderNodeValToRGB'),
+                                N('ShaderNodeBackground'), N('ShaderNodeOutputWorld'))
+    noise.inputs['Scale'].default_value = 2.6
+    noise.inputs['Detail'].default_value = 0.0
+    nt.links.new(tc.outputs['Generated'], noise.inputs['Vector'])
+    nt.links.new(noise.outputs['Fac'], ramp.inputs[0])
+    # Patches of dark and bright around the stone: without contrast glass reads as plastic.
+    els = ramp.color_ramp.elements
+    els[0].position, els[0].color = 0.40, (0.004, 0.004, 0.012, 1)
+    els[1].position, els[1].color = 0.68, (0.55, 0.60, 0.80, 1)
+    els.new(0.52).color = (0.05, 0.04, 0.12, 1)
+    nt.links.new(ramp.outputs[0], bg.inputs['Color'])
+    nt.links.new(bg.outputs[0], out.inputs[0])
+    softbox(2.2, 3.2, 5.0, (1.0, 0.97, 0.93), (-3.4, -2.2, 3.2))
+    softbox(0.5, 4.0, 9.0, (0.75, 0.86, 1.0), (3.2, 0.6, 1.8))
+    softbox(0.35, 3.5, 7.0, (1.0, 0.72, 0.92), (-2.6, 2.4, 1.4))
+    softbox(3.0, 1.2, 4.0, (1.0, 1.0, 1.0), (0.4, 2.2, 4.0))
+    softbox(1.6, 0.4, 6.0, (1.0, 0.9, 0.75), (1.2, -2.8, -0.5))
+    for x, y, z in [(-1.5, -3.5, 1.0), (2.0, -3.0, 3.0), (0.2, 3.0, 0.2), (-3.0, 0.4, 0.3), (1.0, 1.0, 5.0)]:
+        softbox(0.22, 0.22, 40.0, (1, 1, 1), (x, y, z))
+
+
+def setup():
+    sc = bpy.context.scene
+    sc.render.engine = 'CYCLES'
+    prefs = bpy.context.preferences.addons['cycles'].preferences
+    prefs.compute_device_type = 'METAL'
+    prefs.get_devices()
+    for d in prefs.devices:
+        d.use = True
+    c = sc.cycles
+    c.device, c.samples, c.use_denoising = 'GPU', SAMPLES, True
+    c.max_bounces = c.transmission_bounces = 32
+    c.glossy_bounces = 16
+    c.sample_clamp_indirect = 12
+    sc.render.film_transparent = True
+    sc.render.resolution_x = sc.render.resolution_y = RES
+    sc.render.image_settings.color_mode = 'RGBA'
+    sc.view_settings.view_transform = 'Standard'
+    cam = bpy.data.cameras.new('c')
+    cam.type, cam.lens = 'PERSP', 135
+    ob = bpy.data.objects.new('c', cam)
+    sc.collection.objects.link(ob)
+    sc.camera = ob
+    return ob
+
+
+for kind, name in JOBS:
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    cam = setup()
+    if kind == 'stone':
+        studio()
+        stone(name)
+        top_camera(2.12, RES)
+        bpy.context.scene.render.filepath = f'{OUT}/stone-{name}.png'
+        bpy.ops.render.render(write_still=True)
+        print('DONE stone', name)
+        continue
+    if kind == 'tiles':
+        w = bpy.data.worlds.new('even')
+        bpy.context.scene.world = w
+        w.use_nodes = True
+        w.node_tree.nodes['Background'].inputs['Color'].default_value = (0.75, 0.76, 0.82, 1)
+        sun = bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN'))
+        sun.data.energy, sun.data.angle, sun.rotation_euler = 1.6, 0.4, (math.radians(-35), math.radians(-40), 0)
+        bpy.context.collection.objects.link(sun)
+        tiles(name)
+        top_camera(8.0, RES)
+        bpy.context.scene.render.film_transparent = False
+        bpy.context.scene.render.filepath = f'{OUT}/board-{name}.png'
+        bpy.ops.render.render(write_still=True)
+        print('DONE tiles', name)
+        continue
+    piece, gem = kind, name
+    SMOOTH = gem in SMOOTH_SETS
+    calm_studio() if SMOOTH else studio()
+    ob = PIECES[piece]()
+    bev = ob.modifiers.new('bevel', 'BEVEL')
+    bev.width, bev.segments, bev.limit_method, bev.angle_limit = 0.016, 3 if SMOOTH else 1, 'ANGLE', math.radians(25 if SMOOTH else 12)
+    ob.data.materials.clear()
+    ob.data.materials.append(any_material(gem, 'pnbrqk'.index(piece) + 1))
+    wide = opt('--wide', 1.0)
+    ob.scale = (wide, wide, 1)
+    for p in ob.data.polygons:
+        p.use_smooth = SMOOTH
+    if SMOOTH:
+        ob.data.set_sharp_from_angle(angle=math.radians(40))
+    ob.rotation_euler.z = math.radians(AZ if piece != 'n' else AZ * 0.5 - 8)
+    # One framing for every piece (tallest is 2.7), so their sizes stay true to each other.
+    target, dist, e = Vector((0, 0, 1.36)), 11.4, math.radians(ELEV)
+    cam.location = target + Vector((0, -math.cos(e) * dist, math.sin(e) * dist))
+    cam.rotation_euler = (target - cam.location).to_track_quat('-Z', 'Y').to_euler()
+    sway, base_z = opt('--sway', 0), ob.rotation_euler.z
+    for i in range(max(sway, 1)):
+        ob.rotation_euler.z = base_z + math.radians(30) * math.sin(math.tau * i / max(sway, 1))
+        bpy.context.scene.render.filepath = f'{OUT}/{piece}-{gem}' + (f'-{i:02d}' if sway else '') + '.png'
+        bpy.ops.render.render(write_still=True)
+    print('DONE', piece, gem)

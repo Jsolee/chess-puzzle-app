@@ -54,6 +54,8 @@ struct GamesView: View {
 
     private var list: some View {
         List {
+            AnalysisStreakCard()
+                .listRowBackground(Color.clear).listRowSeparator(.hidden).listRowInsets(.init(top: 8, leading: 14, bottom: 0, trailing: 14))
             SectionPicker(items: [("Totes", Filter.all), ("Guanyades", .won), ("Perdudes", .lost)], selection: $filter)
                 .listRowBackground(Color.clear).listRowSeparator(.hidden).listRowInsets(.init(top: 12, leading: 14, bottom: 4, trailing: 14))
             if !library.refreshErrors.isEmpty {
@@ -74,7 +76,8 @@ struct GamesView: View {
             }
             ForEach(library.games.filter { filter == .all || GameRow.won($0) == (filter == .won) }) { game in
                 NavigationLink(value: game) { GameRow(game: game) }
-                    .listRowBackground(Rectangle().fill(Theme.panel).overlay(Rectangle().strokeBorder(Theme.hairline, lineWidth: 1)).padding(.vertical, 4).padding(.horizontal, 14))
+                    .listRowBackground(Color.clear.glassCard(tint: GameRow.won(game) == true ? Theme.good : GameRow.won(game) == false ? Theme.warn : .white)
+                        .padding(.vertical, 4).padding(.horizontal, 14))
                     .listRowSeparator(.hidden)
                     .listRowInsets(.init(top: 4, leading: 24, bottom: 4, trailing: 24))
                     .swipeActions { Button("Esborra", role: .destructive) { library.delete(game) } }
@@ -149,8 +152,8 @@ struct GameRow: View {
             Group {
                 if let glance { MiniBoard(fen: glance.fen, orientation: side) } else { Theme.fieldDeep }
             }
-            .frame(width: 50, height: 50)
-            .overlay(Rectangle().strokeBorder(Theme.rule, lineWidth: 1))
+            .frame(width: 56, height: 56)
+            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
             .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 5) {
                 HStack(spacing: 6) {
@@ -159,8 +162,6 @@ struct GameRow: View {
                 }
                 HStack(spacing: 7) {
                     Text(outcome.label).font(Theme.text(13, .semibold)).foregroundStyle(outcome.color)
-                        .padding(.horizontal, 6).padding(.vertical, 2)
-                        .background(Rectangle().fill(outcome.color.opacity(0.2)))
                     Group {
                         if let opening = glance?.opening { Text(verbatim: opening) } else { Text(game.timeClass.displayName) }
                     }
@@ -170,10 +171,17 @@ struct GameRow: View {
             }
             Spacer()
             // Bright once this app has read the game; the site's own figure, if any, stays quiet until then.
-            VStack(alignment: .trailing, spacing: 3) {
+            VStack(alignment: .center, spacing: 3) {
                 if let accuracy = game.myAccuracy ?? siteAccuracy {
-                    Text(verbatim: accuracy.formatted(.number.precision(.fractionLength(1)))).font(Theme.text(18, .semibold))
+                    Text(verbatim: accuracy.formatted(.number.precision(.fractionLength(0)))).font(Theme.title(17))
                         .foregroundStyle(game.reviewed ? Theme.tin : Theme.muted)
+                        .frame(width: 42, height: 42)
+                        .background {
+                            Circle().stroke(.white.opacity(0.10), lineWidth: 4)
+                            Circle().trim(from: 0, to: accuracy / 100)
+                                .stroke(game.reviewed ? outcome.color : Theme.muted.opacity(0.6), style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                                .rotationEffect(.degrees(-90))
+                        }
                         .accessibilityLabel(game.reviewed ? "Analitzada. Precisió \(accuracy.formatted(.number.precision(.fractionLength(1))))" : "Precisió \(accuracy.formatted(.number.precision(.fractionLength(1))))")
                 }
                 Text(game.date, format: .dateTime.day().month(.abbreviated)).font(Theme.text(13)).foregroundStyle(Theme.muted)

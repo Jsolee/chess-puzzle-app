@@ -41,6 +41,34 @@ final class BoardGPU {
         blit.generateMipmaps(for: atlas); blit.endEncoding(); cb.commit(); cb.waitUntilCompleted()
     }
 
+    private var rendered: [PieceSet: (atlas: MTLTexture, board: MTLTexture)] = [:]
+
+    /// What a set paints with: its pieces, white on the top row and black below, and its board if it has one.
+    func art(_ set: PieceSet) -> (atlas: MTLTexture, board: MTLTexture) {
+        if set == .enamel { return (atlas, atlas) }
+        if let a = rendered[set] { return a }
+        let cell = 384, w = cell * 6, h = cell * 2
+        let context = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                                space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        for (row, side) in ["w", "b"].enumerated() {
+            for (column, kind) in ["p", "n", "b", "r", "q", "k"].enumerated() {
+                guard let image = PieceImage.load(set.image(side + kind)).cgImage else { continue }
+                context.draw(image, in: CGRect(x: column * cell, y: h - (row + 1) * cell, width: cell, height: cell))
+            }
+        }
+        let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .rgba8Unorm_srgb, width: w, height: h, mipmapped: true)
+        d.usage = [.shaderRead]
+        let pieces = device.makeTexture(descriptor: d)!
+        pieces.replace(region: MTLRegionMake2D(0, 0, w, h), mipmapLevel: 0, withBytes: context.data!, bytesPerRow: w * 4)
+        let cb = queue.makeCommandBuffer()!, blit = cb.makeBlitCommandEncoder()!
+        blit.generateMipmaps(for: pieces); blit.endEncoding(); cb.commit()
+        let squares = Bundle.main.url(forResource: "board-\(set.rawValue)", withExtension: "jpg")
+            .flatMap { try? MTKTextureLoader(device: device).newTexture(URL: $0, options: [.SRGB: true, .generateMipmaps: true]) }
+        let a = (pieces, squares ?? pieces)
+        rendered[set] = a
+        return a
+    }
+
     func pipelines(_ format: MTLPixelFormat) -> (tile: MTLRenderPipelineState, piece: MTLRenderPipelineState, shadow: MTLRenderPipelineState) {
         if let c = cache[format] { return c }
         func make(_ v: String, _ f: String, blended: Bool) -> MTLRenderPipelineState {
@@ -60,17 +88,19 @@ final class BoardGPU {
         return s
     }
 
-    func encode(_ enc: MTLRenderCommandEncoder, frame: BoardModel.Frame, uniforms: Uniforms, format: MTLPixelFormat) {
-        let p = pipelines(format)
+    func encode(_ enc: MTLRenderCommandEncoder, frame: BoardModel.Frame, uniforms: Uniforms, format: MTLPixelFormat, set: PieceSet) {
+        let p = pipelines(format), art = art(set)
         var u = uniforms
+        u.pad.x = set.style
         enc.setRenderPipelineState(p.tile)
         enc.setFragmentBytes(&u, length: MemoryLayout<Uniforms>.stride, index: 0)
         frame.tiles.withUnsafeBytes { enc.setFragmentBytes($0.baseAddress!, length: $0.count, index: 1) }
+        enc.setFragmentTexture(art.board, index: 1)
         enc.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
         guard !frame.instances.isEmpty else { return }
         frame.instances.withUnsafeBytes { enc.setVertexBytes($0.baseAddress!, length: $0.count, index: 0) }
         enc.setVertexBytes(&u, length: MemoryLayout<Uniforms>.stride, index: 1)
-        enc.setFragmentTexture(atlas, index: 0)
+        enc.setFragmentTexture(art.atlas, index: 0)
         enc.setRenderPipelineState(p.shadow)
         enc.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4, instanceCount: frame.instances.count)
         enc.setRenderPipelineState(p.piece)
@@ -156,6 +186,7 @@ final class BoardMetalView: UIView {
         NotificationCenter.default.addObserver(forName: TiltSource.moved, object: nil, queue: .main) { [weak self] _ in
             self?.link?.isPaused = false
         }
+        NotificationCenter.default.addObserver(forName: PieceSet.changed, object: nil, queue: .main) { [weak self] _ in self?.wake() }
     }
     required init?(coder: NSCoder) { fatalError() }
 
@@ -186,7 +217,7 @@ final class BoardMetalView: UIView {
     @objc private func tick(_ l: CADisplayLink) {
         let moved = TiltSource.shared.step()
         guard let model, needsDraw || animating || moved > 0.00015 else { l.isPaused = true; return }
-        let frame = model.frame(now: CACurrentMediaTime())
+        let frame = model.frame(now: CACurrentMediaTime(), gold: PieceSet.current.accent)
         needsDraw = false
         if frame.animating != animating {
             l.preferredFrameRateRange = frame.animating
@@ -213,7 +244,7 @@ final class BoardMetalView: UIView {
         u.warmth = Daylight.warmth
         u.tilePixels = Float(metal.drawableSize.width / 8)
         u.reduceFlash = UIAccessibility.isReduceMotionEnabled ? 1 : 0
-        gpu.encode(enc, frame: frame, uniforms: u, format: metal.pixelFormat)
+        gpu.encode(enc, frame: frame, uniforms: u, format: metal.pixelFormat, set: .current)
         enc.endEncoding()
         cb.present(drawable)
         cb.commit()

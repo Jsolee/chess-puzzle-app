@@ -202,7 +202,7 @@ struct TemperamentBlock: View {
                 HStack(alignment: .center, spacing: 14) {
                     Crest(figure: t.figure, width: 64)
                     VStack(alignment: .leading, spacing: 3) {
-                        Text("El teu temperament").font(Theme.text(12, .semibold)).tracking(1).textCase(.uppercase).foregroundStyle(Theme.muted)
+                        Text("El teu temperament").font(Theme.text(13, .semibold)).foregroundStyle(Theme.muted)
                         Text(t.figure.name).font(Theme.title(23)).foregroundStyle(Theme.tin).lineLimit(1).minimumScaleFactor(0.7)
                         Text(t.figure.blazon).font(Theme.text(14, .medium)).foregroundStyle(Theme.gold)
                     }

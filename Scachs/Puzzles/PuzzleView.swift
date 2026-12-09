@@ -132,7 +132,7 @@ struct PuzzleView: View {
                     HStack(spacing: 12) {
                         Medallion(image: Image("tab.lessons"), color: Theme.warn)
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(r.weak ? "Aquí se t'escapen" : "Següent al teu camí").font(Theme.text(12, .semibold)).tracking(1).textCase(.uppercase).foregroundStyle(Theme.muted)
+                            Text(r.weak ? "Aquí se t'escapen" : "Següent al teu camí").font(Theme.text(13, .semibold)).foregroundStyle(Theme.muted)
                             Text(verbatim: r.lesson.title).font(Theme.title(18)).foregroundStyle(Theme.tin).multilineTextAlignment(.leading)
                             Text("\(r.lesson.minutes) minuts").font(Theme.text(14)).foregroundStyle(Theme.muted)
                         }

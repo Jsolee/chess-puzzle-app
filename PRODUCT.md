@@ -20,3 +20,5 @@ Tranquil, savi, sense pressa. Català de tu, frases curtes. Sense exclamacions.
 
 ## Anti-references
 Chess.com (cintes daurades, cercles de colors, mascotes), jocs de casino, camins de Duolingo, cream + serif + mono, negre i or «de luxe».
+
+Des de la 1.4 hi ha una segona recompensa a més de la ratxa: les gemmes (per dies entrenats, no es perden mai) i els taulers de fusta i marbre (per dies seguits analitzant).

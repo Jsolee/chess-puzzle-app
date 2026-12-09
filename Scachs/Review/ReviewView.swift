@@ -10,7 +10,11 @@ import SwiftUI
     var liveEvals: [Score?] = []
     var failure: String?
     var walking = false
-    var ply = 0 { didSet { engineTask?.cancel(); analysisRun += 1; lines = [] } }
+    var ply = 0 { didSet { engineTask?.cancel(); analysisRun += 1; lines = []; countAnalysis() } }
+    /// A board earned just now by analysing, waiting to be shown.
+    var unlocked: PieceSet?
+    @ObservationIgnored private var seen: Set<Int> = []
+    @ObservationIgnored private var dwell: Task<Void, Never>?
     var lines: [EngineLine] = []
     var showLines = false
     /// Moves tried on the board from a position of the game, each judged by the engine once it has looked.
@@ -99,7 +103,7 @@ import SwiftUI
     }
 
     func stop() {
-        task?.cancel(); task = nil; engineTask?.cancel(); lineTask?.cancel()
+        task?.cancel(); task = nil; engineTask?.cancel(); lineTask?.cancel(); dwell?.cancel()
         if holdsAuto { holdsAuto = false; AutoReview.shared.release() }
     }
     func retryEngine() { if let pgn { runEngine(pgn) } }
@@ -107,6 +111,20 @@ import SwiftUI
     // MARK: Walking through
 
     func beginWalk() { walking = true; visit(firstKey() ?? 1) }
+    func openMoment(_ target: Int) { walking = true; visit(target) }
+
+    /// Stopping on a handful of positions is what makes a day of analysis. A position passed over while scrubbing doesn't count.
+    private func countAnalysis() {
+        dwell?.cancel()
+        guard walking, let r = replay else { return }
+        let here = ply, needed = min(6, r.moves.count)
+        dwell = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(1.2))
+            guard !Task.isCancelled, let self, self.walking, self.ply == here else { return }
+            self.seen.insert(here)
+            if self.seen.count >= needed, let set = Progress.shared.recordAnalysis() { self.unlocked = set }
+        }
+    }
 
     /// Going to a key moment of your own asks before it tells: seeing the answer on demand costs real learning.
     /// Stepping through by hand stays free, so nothing is ever hidden behind a question.
@@ -357,41 +375,81 @@ struct ReviewView: View {
             else if let r = model.review { ReviewSummary(model: model, review: r) }
             else { ReviewProgress(model: model) }
         }
-        .fieldBackground()
-        .topBar(Text("Revisió")) {
-            BarButton(systemImage: "chevron.left", label: "Enrere") { dismiss() }
-        } trailing: {
-            if model.walking {
-                BarButton(systemImage: "list.bullet", label: "Resum") { model.walking = false }
+        .fieldBackground(light: light)
+        .safeAreaBar(edge: .top, spacing: 0) {
+            if model.walking, model.review != nil {
+                WalkHeader(model: model) { dismiss() }
+            } else {
+                TopBar(title: Text("Revisió")) { BarButton(systemImage: "chevron.left", label: "Enrere") { dismiss() } } trailing: { EmptyView() }
             }
         }
+        .toolbar(.hidden, for: .navigationBar)
         .preference(key: TabBarHidden.self, value: true)
+        .overlay {
+            if let set = model.unlocked {
+                UnlockView(set: set) { withAnimation(.easeOut(duration: 0.3)) { model.unlocked = nil } }.transition(.opacity)
+            }
+        }
         .fullScreenCover(item: Binding(get: { model.replayFrom.map(ReplayStart.init) }, set: { model.replayFrom = $0?.ply })) { start in
             if let replay = model.replay { ReplayGameView(game: model.game, replay: replay, ply: start.ply) }
         }
-        .onAppear { model.start() }
+        .onAppear {
+            model.start()
+            #if DEBUG
+            if ScreenshotScene.is("unlock") { model.unlocked = .wood }
+            if ScreenshotScene.is("walk") { model.openMoment(model.review?.moves.first { $0.isKey }.map { $0.ply + 1 } ?? 1) }
+            #endif
+        }
         .onDisappear { model.stop() }
+    }
+
+    /// The room takes the colour of what is on screen: the result in the summary, the verdict on each move.
+    private var light: Color {
+        let violet = Color(hex: 0x6A55E0)
+        if model.walking {
+            if model.retrying { return model.retryState == .right ? Theme.good : violet }
+            if !model.branch.isEmpty { return model.branch[safe: model.branchAt - 1]?.verdict?.moveClass.fill ?? violet }
+            return model.move?.moveClass?.fill ?? violet
+        }
+        guard model.review != nil, let side = model.game.mySide else { return violet }
+        switch model.game.result {
+        case "1-0": return side == .white ? Theme.good : Color(hex: 0xFF2D55)
+        case "0-1": return side == .black ? Theme.good : Color(hex: 0xFF2D55)
+        default: return Color(hex: 0x2F6BFF)
+        }
     }
 }
 
-/// While the engine works: the graph draws itself as evaluations arrive.
+/// While the engine works: a ring that closes, the landscape drawing itself, the game replaying underneath.
 struct ReviewProgress: View {
     let model: ReviewModel
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text("Analitzant").font(Theme.title(26)).foregroundStyle(Theme.tin)
-            Text(verbatim: "\(Int(model.progress * 100)) %").font(Theme.text(22, .medium)).foregroundStyle(Theme.gold).contentTransition(.numericText())
-            EvalGraph(values: paddedGraph).frame(height: 92).wireFrame()
-            BoardView(model.board, showCoordinates: false).boardFrame().padding(.horizontal, -20).padding(.vertical, 6)
-            if let f = model.failure {
-                Text(verbatim: f).font(Theme.text(16)).foregroundStyle(Color(hex: 0xEF7D6C))
-                Button("Torna-ho a provar") { model.retryEngine() }.font(Theme.text(17, .semibold))
-            } else {
-                Text("Stockfish corre al teu iPhone. Pots sortir: seguirà on ho ha deixat.").font(Theme.text(16)).foregroundStyle(Theme.quiet)
+        ScrollView {
+            VStack(spacing: 16) {
+                ZStack {
+                    Circle().stroke(.white.opacity(0.10), lineWidth: 7)
+                    Circle().trim(from: 0, to: max(0.01, model.progress))
+                        .stroke(AngularGradient(colors: [Color(hex: 0x6A55E0), Color(hex: 0xC9C1FF), .white], center: .center), style: StrokeStyle(lineWidth: 7, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                        .shadow(color: Color(hex: 0x9C8CFF).opacity(0.8), radius: 8)
+                        .animation(.easeOut(duration: 0.4), value: model.progress)
+                    Text(verbatim: "\(Int(model.progress * 100)) %").font(Theme.title(24)).foregroundStyle(Theme.tin).contentTransition(.numericText())
+                }
+                .frame(width: 96, height: 96)
+                Text("Analitzant").font(Theme.title(30)).foregroundStyle(Theme.tin)
+                EvalGraph(values: paddedGraph).frame(height: 84).wireFrame().padding(.horizontal, 16)
+                BoardView(model.board, showCoordinates: false).boardFrame()
+                if let f = model.failure {
+                    Text(verbatim: f).font(Theme.text(16)).foregroundStyle(Theme.warn)
+                    Button("Torna-ho a provar") { model.retryEngine() }.buttonStyle(.plaque(compact: true))
+                } else {
+                    Text("Stockfish corre al teu iPhone. Pots sortir: seguirà on ho ha deixat.").font(Theme.text(15)).foregroundStyle(Theme.muted)
+                        .multilineTextAlignment(.center).padding(.horizontal, 28)
+                }
             }
-            Spacer()
+            .padding(.vertical, 12)
         }
-        .padding(20)
+        .scrollBounceBehavior(.basedOnSize)
     }
     private var paddedGraph: [Double?] {
         let g = model.graph
@@ -404,81 +462,138 @@ struct ReviewSummary: View {
     let model: ReviewModel
     let review: GameReview
     private static let order: [MoveClass] = [.brilliant, .great, .best, .excellent, .good, .book, .inaccuracy, .mistake, .miss, .blunder]
+    private static let telling: Set<MoveClass> = [.brilliant, .great, .miss, .blunder, .mistake]
     @State private var allClasses = false
+    /// Rings and graph draw themselves once, on arrival.
+    @State private var drawn = false
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(verbatim: review.opening.map { OpeningNames.local($0.name) } ?? String(localized: "Revisió")).font(Theme.title(30)).foregroundStyle(Theme.tin)
-                        .lineLimit(3).minimumScaleFactor(0.7)
-                    Text(verbatim: "\(model.game.white) – \(model.game.black) · \(model.game.result) · \(model.game.date.formatted(.dateTime.day().month(.abbreviated)))")
+            VStack(alignment: .leading, spacing: 20) {
+                VStack(spacing: 4) {
+                    Text(verbatim: review.opening.map { OpeningNames.local($0.name) } ?? String(localized: "Revisió")).font(Theme.title(24)).foregroundStyle(Theme.tin)
+                        .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.75)
+                    Text(verbatim: "\(model.game.result) · \(model.game.date.formatted(.dateTime.day().month(.wide)))")
                         .font(Theme.text(14, .medium)).foregroundStyle(Theme.muted)
                 }
-                .manuscript()
-                players
-                EvalGraph(values: review.graph, marks: keyMarks).frame(height: 72).wireFrame()
-                SectionTitle("Les jugades").padding(.top, 4)
-                table.padding(.horizontal, 10).padding(.vertical, 4)
-                    .background(Rectangle().fill(Theme.panel))
-                    .overlay(Rectangle().strokeBorder(Theme.hairline, lineWidth: 1))
-                if !review.phases.isEmpty { phases.panel(padding: 10) }
-                Button { model.beginWalk() } label: {
-                    Label("Revisa la partida", systemImage: "play.fill")
-                }
-                .buttonStyle(.plaque).padding(.top, 4)
-                HStack(spacing: 22) {
-                    ShareLink(item: model.game.pgn, preview: SharePreview("\(model.game.white) – \(model.game.black)")) {
-                        Text("Comparteix el PGN")
-                    }
-                    Button("Torna-la a jugar") { model.replayFrom = review.moves.first { $0.isKey && $0.side == model.game.mySide }?.ply ?? 0 }
-                }
-                .font(Theme.text(15, .semibold)).foregroundStyle(Theme.tin).underline(color: Theme.gold)
                 .frame(maxWidth: .infinity)
+                duel
+                EvalGraph(values: review.graph, marks: keyMarks, onTap: { model.openMoment($0) })
+                    .frame(height: 118)
+                    .mask(alignment: .leading) { Rectangle().scaleEffect(x: drawn ? 1 : 0.001, anchor: .leading) }
+                    .wireFrame()
+                if !moments.isEmpty { momentStrip }
+                VStack(alignment: .leading, spacing: 8) {
+                    SectionTitle("Les jugades")
+                    table.padding(.horizontal, 14).padding(.vertical, 6).glassCard()
+                }
+                if !review.phases.isEmpty { phases }
+                AnalysisStreakCard()
+                HStack(spacing: 10) {
+                    ShareLink(item: model.game.pgn, preview: SharePreview("\(model.game.white) – \(model.game.black)")) {
+                        Label("Comparteix el PGN", systemImage: "square.and.arrow.up").frame(maxWidth: .infinity)
+                    }
+                    Button { model.replayFrom = review.moves.first { $0.isKey && $0.side == model.game.mySide }?.ply ?? 0 } label: {
+                        Label("Torna-la a jugar", systemImage: "arrow.clockwise").frame(maxWidth: .infinity)
+                    }
+                }
+                .buttonStyle(.plaque(secondary: true, compact: true))
                 Text("Etiquetes i precisió calculades per aquesta app amb \(review.engine.name). Poden no coincidir amb les d'altres serveis.")
                     .font(Theme.text(13)).foregroundStyle(Theme.muted)
             }
-            .padding(14)
+            .padding(16)
         }
+        .safeAreaBar(edge: .bottom, spacing: 0) {
+            Button { model.beginWalk() } label: { Label("Revisa la partida", systemImage: "play.fill") }
+                .buttonStyle(.plaque)
+                .padding(.horizontal, 20).padding(.vertical, 8)
+        }
+        .onAppear { withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 1.1).delay(0.15)) { drawn = true } }
     }
 
     private var keyMarks: [(ply: Int, cls: MoveClass)] {
         review.moves.compactMap { m in
-            guard let c = m.moveClass, [.brilliant, .great, .miss, .blunder, .mistake].contains(c) else { return nil }
+            guard let c = m.moveClass, Self.telling.contains(c) else { return nil }
             return (m.ply + 1, c)
         }
     }
 
-    private var players: some View {
-        HStack(alignment: .top, spacing: 8) {
-            playerColumn(model.game.white, review.white, .leading)
-            playerColumn(model.game.black, review.black, .trailing)
+    // MARK: The two accuracies, face to face
+
+    private var duel: some View {
+        HStack(alignment: .top, spacing: 12) {
+            ring(model.game.white, review.white, white: true)
+            ring(model.game.black, review.black, white: false)
         }
     }
 
-    private func playerColumn(_ name: String, _ p: GameReview.PlayerReview, _ a: HorizontalAlignment) -> some View {
-        let white = a == .leading
+    private func ring(_ name: String, _ p: GameReview.PlayerReview, white: Bool) -> some View {
         let won = model.game.result == (white ? "1-0" : "0-1")
-        return VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 7) {
-                Rectangle().fill(white ? Theme.tin : Theme.ink).frame(width: 12, height: 12)
-                    .overlay(Rectangle().strokeBorder(Theme.tin.opacity(0.3), lineWidth: 1))
-                Text(verbatim: name).foregroundStyle(Theme.tin).lineLimit(1)
-                Spacer(minLength: 0)
-                if won { Image(systemName: "crown.fill").font(.system(size: 13)).foregroundStyle(Theme.gold).accessibilityLabel("Guanyador") }
+        let mine = model.game.mySide == (white ? .white : .black)
+        let colors: [Color] = mine ? [Color(hex: 0x0F8F6A), Color(hex: 0x3FE39A), Color(hex: 0xD8FFEC)] : [Color(hex: 0x4A3FA8), Color(hex: 0x9C8CFF), Color(hex: 0xEDEAFF)]
+        return VStack(spacing: 8) {
+            ZStack {
+                Circle().stroke(.white.opacity(0.09), lineWidth: 10)
+                Circle().trim(from: 0, to: drawn ? CGFloat((p.accuracy ?? 0) / 100) : 0.001)
+                    .stroke(AngularGradient(colors: colors, center: .center, startAngle: .zero, endAngle: .degrees(360 * (p.accuracy ?? 100) / 100)),
+                            style: StrokeStyle(lineWidth: 10, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                    .shadow(color: colors[1].opacity(0.75), radius: 9)
+                VStack(spacing: 0) {
+                    Text(verbatim: p.accuracy.map { $0.formatted(.number.precision(.fractionLength(1))) } ?? "–").font(Theme.title(34)).foregroundStyle(Theme.tin)
+                    Text("Precisió").font(Theme.text(12)).foregroundStyle(Theme.muted)
+                }
             }
-            .font(Theme.text(14, .semibold))
-            Text(verbatim: p.accuracy.map { $0.formatted(.number.precision(.fractionLength(1))) } ?? "–")
-                .font(Theme.text(34, .semibold)).foregroundStyle(Theme.tin)
+            .frame(width: 128, height: 128)
+            HStack(spacing: 6) {
+                Circle().fill(white ? Color.white : Color(hex: 0x15132A)).frame(width: 11, height: 11)
+                    .overlay(Circle().strokeBorder(.white.opacity(0.5), lineWidth: 1))
+                Text(verbatim: name).font(Theme.text(15, .semibold)).foregroundStyle(Theme.tin).lineLimit(1)
+                if won { Image(systemName: "crown.fill").font(.system(size: 12)).foregroundStyle(Color(hex: 0xFFD27A)).accessibilityLabel("Guanyador") }
+            }
             if let r = p.gameRating {
-                Text("Nivell d'aquesta partida: \(r)").font(Theme.text(12.5)).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true)
+                Text("Nivell d'aquesta partida: \(r)").font(Theme.text(12.5)).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(11)
-        .background(Rectangle().fill(Theme.panel))
-        .overlay(Rectangle().strokeBorder(won ? Theme.gold : Theme.hairline, lineWidth: 1))
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
     }
+
+    // MARK: The moments that mattered
+
+    private var moments: [GameReview.ReviewedMove] { review.moves.filter { m in m.moveClass.map(Self.telling.contains) ?? false } }
+
+    private var momentStrip: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            SectionTitle("Els moments", detail: Text(verbatim: "\(moments.count)"))
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 10) {
+                    ForEach(moments) { m in
+                        let c = m.moveClass ?? .good
+                        Button { model.openMoment(m.ply + 1) } label: {
+                            VStack(spacing: 6) {
+                                MoveClassBadge(cls: c, size: 44)
+                                SANText(san: m.san, size: 19).foregroundStyle(Theme.tin)
+                                Text(verbatim: "\(m.ply / 2 + 1)\(m.side == .white ? "." : "…") · \(m.side == model.game.mySide ? String(localized: "tu") : String(localized: "rival"))")
+                                    .font(Theme.text(12)).foregroundStyle(Theme.muted).lineLimit(1).minimumScaleFactor(0.7)
+                            }
+                            .frame(width: 96).padding(.vertical, 12)
+                            .glassCard(tint: c.fill)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(Text(verbatim: "\(c.displayName), \(m.san)"))
+                        .accessibilityAddTraits(.isButton)
+                    }
+                }
+                .padding(.horizontal, 16).padding(.vertical, 4)
+            }
+            .padding(.horizontal, -16)
+        }
+    }
+
+    // MARK: Counts
 
     /// Each class as two bars facing each other, one per player, on the same scale. Empty classes stay out until asked for.
     private var table: some View {
@@ -488,48 +603,81 @@ struct ReviewSummary: View {
         return VStack(spacing: 0) {
             ForEach(shown, id: \.c) { r in
                 HStack(spacing: 8) {
-                    Text(verbatim: "\(r.w)").font(Theme.text(17, .medium)).foregroundStyle(r.w > 0 ? r.c.fill : Theme.quiet.opacity(0.5)).fixedSize().frame(minWidth: 26, alignment: .leading)
+                    count(r.w, r.c, .leading)
                     bar(r.w, of: top, r.c.fill).frame(maxWidth: .infinity, alignment: .trailing)
-                    HStack(spacing: 6) {
-                        Text(verbatim: r.c.displayName).font(Theme.text(15)).foregroundStyle(Theme.tin.opacity(0.86))
-                        MoveClassBadge(cls: r.c, size: 20)
+                    VStack(spacing: 2) {
+                        MoveClassBadge(cls: r.c, size: 30)
+                        Text(verbatim: r.c.displayName).font(Theme.text(12)).foregroundStyle(Theme.muted).lineLimit(1).minimumScaleFactor(0.7)
                     }
-                    .fixedSize()
+                    .frame(width: 92)
                     bar(r.b, of: top, r.c.fill).frame(maxWidth: .infinity, alignment: .leading)
-                    Text(verbatim: "\(r.b)").font(Theme.text(17, .medium)).foregroundStyle(r.b > 0 ? r.c.fill : Theme.quiet.opacity(0.5)).fixedSize().frame(minWidth: 26, alignment: .trailing)
+                    count(r.b, r.c, .trailing)
                 }
-                .padding(.vertical, 6)
+                .padding(.vertical, 7)
                 .accessibilityElement(children: .combine)
             }
             if counts.contains(where: { $0.w + $0.b == 0 }) {
                 Button { withAnimation(.easeOut(duration: 0.2)) { allClasses.toggle() } } label: {
-                    Text(allClasses ? "Amaga les classes buides" : "Mostra les deu classes").font(Theme.text(15, .semibold)).foregroundStyle(Theme.tin).underline(color: Theme.gold).frame(minHeight: 44)
+                    Text(allClasses ? "Amaga les classes buides" : "Mostra les deu classes").font(Theme.text(14, .semibold)).foregroundStyle(Theme.gold).frame(minHeight: 44)
                 }
             }
         }
+    }
+
+    private func count(_ n: Int, _ c: MoveClass, _ edge: Alignment) -> some View {
+        Text(verbatim: "\(n)").font(Theme.title(20)).foregroundStyle(n > 0 ? c.fill : Theme.muted.opacity(0.6)).fixedSize().frame(minWidth: 24, alignment: edge)
     }
 
     private func bar(_ n: Int, of top: CGFloat, _ color: Color) -> some View {
-        Rectangle().fill(color).frame(width: n > 0 ? max(4, 48 * CGFloat(n) / top) : 0, height: 6)
+        Capsule().fill(color).frame(width: n > 0 ? max(8, 74 * CGFloat(n) / top) * (drawn ? 1 : 0.05) : 0, height: 5)
+            .shadow(color: color.opacity(0.8), radius: 4)
     }
 
     private var phases: some View {
-        VStack(spacing: 0) {
+        HStack(spacing: 10) {
             ForEach(review.phases) { ph in
-                HStack {
-                    phaseBadge(ph.white).frame(width: 34, alignment: .leading)
-                    Spacer()
-                    Text(verbatim: ph.phase.displayName).font(Theme.text(15)).foregroundStyle(Theme.tin.opacity(0.86))
-                    Spacer()
-                    phaseBadge(ph.black).frame(width: 34, alignment: .trailing)
+                VStack(spacing: 8) {
+                    Text(verbatim: ph.phase.displayName).font(Theme.text(13, .semibold)).foregroundStyle(Theme.tin).lineLimit(1).minimumScaleFactor(0.7)
+                    HStack(spacing: 10) {
+                        phaseBadge(ph.white, white: true)
+                        phaseBadge(ph.black, white: false)
+                    }
                 }
-                .padding(.vertical, 5)
+                .frame(maxWidth: .infinity).padding(.vertical, 12).padding(.horizontal, 4)
+                .glassCard(radius: 18)
+                .accessibilityElement(children: .combine)
             }
         }
     }
 
-    @ViewBuilder private func phaseBadge(_ g: GameReview.PhaseReview.Grade) -> some View {
-        if let c = g.grade { MoveClassBadge(cls: c, size: 22) } else { Text(verbatim: "–").foregroundStyle(Theme.quiet) }
+    private func phaseBadge(_ g: GameReview.PhaseReview.Grade, white: Bool) -> some View {
+        VStack(spacing: 5) {
+            if let c = g.grade { MoveClassBadge(cls: c, size: 28) } else { Text(verbatim: "–").foregroundStyle(Theme.muted).frame(width: 28, height: 28) }
+            Circle().fill(white ? Color.white : Color(hex: 0x15132A)).frame(width: 7, height: 7).overlay(Circle().strokeBorder(.white.opacity(0.5), lineWidth: 0.8))
+        }
+    }
+}
+
+/// The walkthrough's bar is the game itself: its landscape between the way back and the way to the summary.
+private struct WalkHeader: View {
+    let model: ReviewModel
+    let back: () -> Void
+    var body: some View {
+        HStack(spacing: 4) {
+            BarButton(systemImage: "chevron.left", label: "Enrere", action: back)
+            EvalGraph(values: model.review?.graph ?? [], marks: marks, current: model.ply) { i in
+                if i != model.ply { model.go(i, sound: false); Haptics.step() }
+            }
+            .frame(height: 44).wireFrame()
+            BarButton(systemImage: "list.bullet", label: "Resum") { model.walking = false }
+        }
+        .padding(.horizontal, 6).padding(.vertical, 4)
+    }
+    private var marks: [(ply: Int, cls: MoveClass)] {
+        (model.review?.moves ?? []).compactMap { m in
+            guard let c = m.moveClass, [.brilliant, .great, .miss, .blunder, .mistake].contains(c) else { return nil }
+            return (m.ply + 1, c)
+        }
     }
 }
 
@@ -540,19 +688,18 @@ struct WalkthroughView: View {
     var body: some View {
         ScrollView {
         VStack(spacing: 0) {
-            coach.frame(minHeight: 96, alignment: .topLeading).manuscript().padding(.horizontal, 12).padding(.top, 12).padding(.bottom, 10)
-            HStack(spacing: 0) {
-                EvalBar(winPercent: currentWin, label: evalLabel, flipped: model.board.orientation == .black).frame(width: 12)
+            coach.frame(minHeight: 92, alignment: .topLeading).manuscript(verdictTint).padding(.horizontal, 10).padding(.top, 2).padding(.bottom, 10)
+                .animation(.easeOut(duration: 0.25), value: model.ply)
+            HStack(spacing: 6) {
+                EvalBar(winPercent: currentWin, label: evalLabel, flipped: model.board.orientation == .black).frame(width: 9).padding(.vertical, 6)
                 BoardView(model.board)
+                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .shadow(color: .black.opacity(0.55), radius: 16, y: 10)
             }
             .fixedSize(horizontal: false, vertical: true)
-            .boardFrame()
+            .padding(.horizontal, 6)
             if model.showLines { engineLines }
-            EvalGraph(values: model.review?.graph ?? [], marks: marks, current: model.ply) { i in
-                if i != model.ply { model.go(i, sound: false); Haptics.step() }
-            }
-            .frame(height: 40).wireFrame().padding(.horizontal, 12).padding(.top, 10)
-            Group { if model.branch.isEmpty { moveStrip } else { branchStrip } }.padding(.top, 8)
+            Group { if model.branch.isEmpty { moveStrip } else { branchStrip } }.padding(.top, 10)
             if !branchTried, model.branch.isEmpty, !model.retrying {
                 Text("Mou qualsevol peça per explorar una altra jugada.").font(Theme.text(14)).foregroundStyle(Theme.muted)
                     .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16).padding(.top, 6)
@@ -565,11 +712,36 @@ struct WalkthroughView: View {
         .onChange(of: model.branch.isEmpty) { _, empty in if !empty { branchTried = true } }
     }
 
-    private var marks: [(ply: Int, cls: MoveClass)] {
-        (model.review?.moves ?? []).compactMap { m in
-            guard let c = m.moveClass, [.brilliant, .great, .miss, .blunder, .mistake].contains(c) else { return nil }
-            return (m.ply + 1, c)
+    private var verdictTint: Color {
+        if model.retrying { return model.retryState == .right ? Theme.good : .white }
+        if !model.branch.isEmpty { return model.branch[safe: model.branchAt - 1]?.verdict?.moveClass.fill ?? .white }
+        return model.move?.moveClass?.fill ?? .white
+    }
+
+    private func verdictHeader(_ cls: MoveClass?, san: String, id: Int, eval: String?) -> some View {
+        HStack(spacing: 12) {
+            if let cls {
+                MoveClassBadge(cls: cls, size: 46).id(id).transition(.scale(scale: 0.5).combined(with: .opacity))
+            }
+            VStack(alignment: .leading, spacing: 0) {
+                SANText(san: san, size: 28).foregroundStyle(Theme.tin)
+                if let cls { Text(verbatim: cls.displayName).font(Theme.title(16)).foregroundStyle(cls.fill).lineLimit(1).minimumScaleFactor(0.7) }
+            }
+            Spacer(minLength: 4)
+            if let eval { evalChip(eval) }
         }
+    }
+
+    private func link(_ title: String, _ icon: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: icon).font(Theme.text(14, .semibold)).foregroundStyle(Theme.tin)
+                .lineLimit(1).minimumScaleFactor(0.75)
+                .padding(.horizontal, 12).frame(minHeight: 36)
+                .background(Capsule().fill(.white.opacity(0.11)))
+                .overlay(Capsule().strokeBorder(Theme.rule, lineWidth: 1))
+                .frame(minHeight: 44)
+        }
+        .buttonStyle(.plain)
     }
 
     private var currentWin: Double {
@@ -589,46 +761,40 @@ struct WalkthroughView: View {
     @ViewBuilder private var coach: some View {
         if model.retrying {
             VStack(alignment: .leading, spacing: 8) {
-                Text(retryTitle).font(Theme.title(20)).foregroundStyle(Theme.tin)
+                Text(retryTitle).font(Theme.title(24)).foregroundStyle(Theme.tin)
                 if let idea = model.retryIdea, model.retryState != .right {
                     Text("Pensa en això: \(idea).").font(Theme.text(15, .medium)).foregroundStyle(Theme.quiet)
                 }
-                HStack(spacing: 18) {
+                HStack(spacing: 8) {
                     if model.retryState == .idle || model.retryState == .wrong {
-                        Button("Una pista") { model.retryHint() }
+                        link(String(localized: "Una pista"), "lightbulb.fill") { model.retryHint() }
                     }
                     if model.retryState == .wrong {
-                        Button("Mostra la millor") { model.go(model.ply, sound: false); model.showBest() }
+                        link(String(localized: "Mostra la millor"), "star.fill") { model.go(model.ply, sound: false); model.showBest() }
                     }
-                    Button(model.retryState == .right ? "Mira què va passar" : "Passa") { model.backToGame() }
+                    link(model.retryState == .right ? String(localized: "Mira què va passar") : String(localized: "Passa"), "arrow.right") { model.backToGame() }
                 }
-                .font(Theme.text(15, .semibold)).foregroundStyle(Theme.tin).underline(color: Theme.gold)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         } else if !model.branch.isEmpty {
             branchCoach
         } else if let m = model.move {
             VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 8) {
-                    if let c = m.moveClass { MoveClassBadge(cls: c, size: 26) }
-                    SANText(san: m.san, size: 26).foregroundStyle(Theme.tin)
-                    if let c = m.moveClass { Text(verbatim: c.displayName).font(Theme.label(11)).tracking(2).textCase(.uppercase).foregroundStyle(c.fill) }
-                    Spacer()
-                    if let e = m.evalAfter { evalChip(e.whiteLabel(sideToMove: .white)) }
-                }
+                verdictHeader(m.moveClass, san: m.san, id: m.ply, eval: m.evalAfter?.whiteLabel(sideToMove: .white))
                 if let t = m.coach?.text, !t.isEmpty {
-                    ScrollView { SANText.prose(t, size: 15.5).font(Theme.text(15.5, .medium)).foregroundStyle(Theme.quiet).accessibilityLabel(t).frame(maxWidth: .infinity, alignment: .leading) }.frame(maxHeight: 66)
+                    ScrollView { SANText.prose(t, size: 15.5).font(Theme.text(15.5, .medium)).foregroundStyle(Theme.quiet).accessibilityLabel(t).frame(maxWidth: .infinity, alignment: .leading) }.frame(maxHeight: 64)
                 }
-                HStack(spacing: 18) {
+                HStack(spacing: 8) {
                     if let s = m.coach?.show, !(m.coach?.line.isEmpty ?? true) {
-                        Button(model.showingLine ? String(localized: "Amaga") : s.title) { model.showingLine ? model.hideCoachLine() : model.playCoachLine() }
+                        link(model.showingLine ? String(localized: "Amaga") : s.title, model.showingLine ? "eye.slash.fill" : "eye.fill") {
+                            model.showingLine ? model.hideCoachLine() : model.playCoachLine()
+                        }
                     }
-                    if model.canRetry { Button("Torna-la a jugar") { model.replayFrom = m.ply } }
+                    if model.canRetry { link(String(localized: "Torna-la a jugar"), "play.fill") { model.replayFrom = m.ply } }
                 }
-                .font(Theme.text(14.5, .semibold)).foregroundStyle(Theme.tin).underline(color: Theme.gold).lineLimit(1).minimumScaleFactor(0.75)
             }
         } else {
-            Text("Posició inicial").font(Theme.title(20)).foregroundStyle(Theme.tin).frame(maxWidth: .infinity, alignment: .leading)
+            Text("Posició inicial").font(Theme.title(24)).foregroundStyle(Theme.tin).frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
@@ -637,18 +803,14 @@ struct WalkthroughView: View {
         let step = model.branch[safe: model.branchAt - 1]
         return VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Label("Variant", systemImage: "arrow.triangle.branch").font(Theme.title(14)).foregroundStyle(Theme.gold)
+                Label("Variant", systemImage: "arrow.triangle.branch").font(Theme.title(16)).foregroundStyle(Theme.gold)
                 Spacer()
-                Button("Torna a la partida") { model.backToGame() }.font(Theme.text(14.5, .semibold)).foregroundStyle(Theme.tin).underline(color: Theme.gold)
+                link(String(localized: "Torna a la partida"), "arrow.uturn.backward") { model.backToGame() }
             }
-            HStack(spacing: 8) {
-                if let step {
-                    if let c = step.verdict?.moveClass { MoveClassBadge(cls: c, size: 26) }
-                    SANText(san: step.san, size: 26).foregroundStyle(Theme.tin)
-                    if let c = step.verdict?.moveClass { Text(verbatim: c.displayName).font(Theme.label(11)).tracking(2).textCase(.uppercase).foregroundStyle(c.fill) }
-                }
-                Spacer()
-                if let e = model.branchEval { evalChip(e.whiteLabel(sideToMove: .white)) }
+            if let step {
+                verdictHeader(step.verdict?.moveClass, san: step.san, id: 1000 + model.branchAt, eval: model.branchEval?.whiteLabel(sideToMove: .white))
+            } else if let e = model.branchEval {
+                evalChip(e.whiteLabel(sideToMove: .white))
             }
             if let t = step?.verdict?.note.text {
                 ScrollView { SANText.prose(t, size: 15.5).font(Theme.text(15.5, .medium)).foregroundStyle(Theme.quiet).accessibilityLabel(t).frame(maxWidth: .infinity, alignment: .leading) }.frame(maxHeight: 66)
@@ -660,8 +822,8 @@ struct WalkthroughView: View {
     }
 
     private func evalChip(_ label: String) -> some View {
-        Text(verbatim: label).font(Theme.text(13.5, .semibold)).foregroundStyle(Theme.tin)
-            .padding(.horizontal, 7).padding(.vertical, 3).overlay(Rectangle().strokeBorder(Theme.hairline, lineWidth: 1))
+        Text(verbatim: label).font(Theme.title(18)).foregroundStyle(Theme.tin).contentTransition(.numericText())
+            .padding(.horizontal, 11).padding(.vertical, 5).background(Capsule().fill(.black.opacity(0.35))).overlay(Capsule().strokeBorder(Theme.rule, lineWidth: 1))
     }
 
     private var retryTitle: LocalizedStringKey {
@@ -688,7 +850,7 @@ struct WalkthroughView: View {
             }
             if model.lines.isEmpty { Text("El motor pensa").font(Theme.text(14)).foregroundStyle(Theme.quiet) }
         }
-        .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16).padding(.top, 8)
+        .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 14).padding(.vertical, 8).glassCard(radius: 16).padding(.horizontal, 10).padding(.top, 10)
     }
 
     private func scoreLabel(_ l: EngineLine) -> String { l.score.whiteLabel(sideToMove: model.board.position.side) }
@@ -713,7 +875,7 @@ struct WalkthroughView: View {
             }
             .onChange(of: model.ply) { _, p in withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo(max(p, 1), anchor: .center) } }
         }
-        .frame(height: 34)
+        .frame(height: 40)
     }
 
     /// The branch's moves in place of the game's, numbered from where it left the game.
@@ -735,18 +897,18 @@ struct WalkthroughView: View {
             }
             .onChange(of: model.branchAt) { _, p in withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo(max(p, 1), anchor: .center) } }
         }
-        .frame(height: 34)
+        .frame(height: 40)
     }
 
     private func chip(_ number: String?, _ san: String, _ cls: MoveClass?, current: Bool) -> some View {
         HStack(spacing: 3) {
             if let number { Text(verbatim: number).font(Theme.text(13)).foregroundStyle(Theme.muted) }
             SANText(san: san, size: 15).foregroundStyle(Theme.tin)
-            if let c = cls, ![.best, .excellent, .good, .book, .forced].contains(c) { MoveClassBadge(cls: c, size: 14) }
+            if let c = cls, ![.best, .excellent, .good, .book, .forced].contains(c) { MoveClassBadge(cls: c, size: 17) }
         }
-        .padding(.horizontal, 7).padding(.vertical, 5)
-        .background(Rectangle().fill(current ? Theme.panelHigh : .clear))
-        .overlay(Rectangle().strokeBorder(current ? Theme.rule : .clear, lineWidth: 1))
+        .padding(.horizontal, 10).padding(.vertical, 6)
+        .background(Capsule().fill(.white.opacity(current ? 0.17 : 0)))
+        .overlay(Capsule().strokeBorder(current ? Theme.rule : .clear, lineWidth: 1))
     }
 
     /// The tools under the board: the engine, the best move, a retry, step back and forward, and the next key moment in gold.
@@ -759,9 +921,9 @@ struct WalkthroughView: View {
             Button { model.showBest() } label: { Label("La millor", systemImage: "star.fill") }.buttonStyle(.tool).disabled(!canBest)
             Button { model.beginRetry() } label: { Label("Reintenta", systemImage: "arrow.clockwise") }.buttonStyle(.tool).disabled(!model.canRetry)
             Spacer(minLength: 0)
-            Button { model.previous() } label: { Image(systemName: "chevron.left").font(.system(size: 18, weight: .semibold)).frame(width: 40, height: 44) }
+            Button { model.previous() } label: { Image(systemName: "chevron.left").font(.system(size: 18, weight: .semibold)).frame(width: 32, height: 46) }
                 .foregroundStyle(Theme.tin).accessibilityLabel("Jugada anterior")
-            Button { model.next() } label: { Image(systemName: "chevron.right").font(.system(size: 18, weight: .semibold)).frame(width: 40, height: 44) }
+            Button { model.next() } label: { Image(systemName: "chevron.right").font(.system(size: 18, weight: .semibold)).frame(width: 32, height: 46) }
                 .foregroundStyle(Theme.tin).accessibilityLabel("Jugada següent")
             Button { model.nextKey() } label: { Text("Següent clau") }.buttonStyle(.plaque(compact: true))
         }

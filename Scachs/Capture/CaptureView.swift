@@ -100,7 +100,7 @@ struct PositionEditor: View {
                     ForEach(0..<8, id: \.self) { column in
                         let square = (7 - row) * 8 + column
                         ZStack {
-                            ((row + column) % 2 == 0 ? Theme.tileLight : Theme.tileDark)
+                            ((row + column) % 2 == 0 ? PieceSet.current.squares.light : PieceSet.current.squares.dark)
                             if let piece = pieces[square] { PieceImage(piece: piece).padding(2) }
                         }
                         .aspectRatio(1, contentMode: .fit)

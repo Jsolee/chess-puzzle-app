@@ -457,7 +457,7 @@ struct LessonRunnerView: View {
             .zIndex(1)
             ScrollView {
                 VStack(alignment: .leading, spacing: 6) {
-                    if r.index >= 0 { Text(verbatim: r.lesson.title.text).font(Theme.text(12, .semibold)).tracking(1).textCase(.uppercase).foregroundStyle(Theme.muted) }
+                    if r.index >= 0 { Text(verbatim: r.lesson.title.text).font(Theme.text(13, .semibold)).foregroundStyle(Theme.muted) }
                     if r.isRetry { Text("Un altre cop").font(Theme.text(14, .semibold)).foregroundStyle(Theme.gold) }
                     if let t = r.title { Text(verbatim: t).font(Theme.title(22)).foregroundStyle(Theme.tin).fixedSize(horizontal: false, vertical: true) }
                     if r.index < 0 {
