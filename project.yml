@@ -81,7 +81,7 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         CADisableMinimumFrameDurationOnPhone: true
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
-        UIAppFonts: [GrenzeGotisch-Medium.ttf, GrenzeGotisch-Black.ttf, MarcellusSC-Regular.ttf, Marcellus-Regular.ttf, YsabeauOffice-Regular.ttf, YsabeauOffice-Medium.ttf, YsabeauOffice-SemiBold.ttf]
+        UIAppFonts: [GrenzeGotisch-Medium.ttf, YsabeauOffice-Regular.ttf, YsabeauOffice-SemiBold.ttf]
         UTExportedTypeDeclarations: []
         NSSupportsLiveActivities: true
         BGTaskSchedulerPermittedIdentifiers: [com.jsolee.scachs.review]
@@ -95,12 +95,6 @@ targets:
       - path: Scachs/Localizable.xcstrings
       - path: Scachs/Resources/Art
         includes: ["set-crystal-*.png"]
-        buildPhase: resources
-      - path: Scachs/Resources/Fonts/Marcellus-Regular.ttf
-        buildPhase: resources
-      - path: Scachs/Resources/Fonts/YsabeauOffice-SemiBold.ttf
-        buildPhase: resources
-      - path: Scachs/Resources/Fonts/YsabeauOffice-Medium.ttf
         buildPhase: resources
     entitlements:
       path: ScachsWidgets/ScachsWidgets.entitlements
@@ -117,7 +111,6 @@ targets:
         CFBundleDisplayName: Scachs
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
-        UIAppFonts: [Marcellus-Regular.ttf, YsabeauOffice-SemiBold.ttf, YsabeauOffice-Medium.ttf]
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
   ScachsShare:

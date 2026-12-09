@@ -10,7 +10,7 @@ private let gold = Color(red: 0.788, green: 0.757, blue: 1.0)
 private let lightTile = Color(red: 0.561, green: 0.604, blue: 0.769)
 private let darkTile = Color(red: 0.259, green: 0.290, blue: 0.455)
 
-private func display(_ size: CGFloat) -> Font { .custom("Marcellus-Regular", fixedSize: size) }
+private func display(_ size: CGFloat) -> Font { .system(size: size, weight: .bold) }
 
 private func dayNumber(_ date: Date) -> Int { Calendar(identifier: .gregorian).ordinality(of: .day, in: .era, for: date) ?? 0 }
 
@@ -115,7 +115,7 @@ struct MateWidgetView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(entry.progress.solved ? "Mat. Ben trobat." : entry.progress.wrong != nil ? "Aquesta no." : "Mat en 1")
-                .font(.custom("YsabeauOffice-SemiBold", size: 15)).foregroundStyle(entry.progress.solved ? gold : tin)
+                .font(.system(size: 15, weight: .semibold)).foregroundStyle(entry.progress.solved ? gold : tin)
             if let puzzle = entry.puzzle {
                 board(puzzle)
             } else {
@@ -198,7 +198,7 @@ struct StreakWidgetView: View {
                     }
                 }
             } else {
-                Text("Puzzle del dia").font(.custom("YsabeauOffice-SemiBold", size: 15)).foregroundStyle(gold)
+                Text("Puzzle del dia").font(.system(size: 15, weight: .semibold)).foregroundStyle(gold)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -222,9 +222,9 @@ struct AnalysisLiveActivity: Widget {
         ActivityConfiguration(for: AnalysisAttributes.self) { context in
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
-                    Text("Analitzant contra \(context.attributes.opponent)").font(.custom("YsabeauOffice-Medium", size: 16)).foregroundStyle(tin).lineLimit(1)
+                    Text("Analitzant contra \(context.attributes.opponent)").font(.system(size: 16, weight: .medium)).foregroundStyle(tin).lineLimit(1)
                     Spacer()
-                    Text(verbatim: "\(Int(context.state.progress * 100)) %").font(.custom("YsabeauOffice-Medium", size: 16)).foregroundStyle(gold)
+                    Text(verbatim: "\(Int(context.state.progress * 100)) %").font(.system(size: 16, weight: .medium)).foregroundStyle(gold)
                 }
                 ProgressView(value: context.state.progress).tint(gold)
             }

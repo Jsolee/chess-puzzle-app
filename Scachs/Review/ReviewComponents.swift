@@ -23,7 +23,7 @@ struct MoveClassBadge: View {
         case "x": icon("xmark")
         case "forced": icon("arrow.right")
         default:
-            Text(verbatim: cls.glyph).font(.custom(Theme.TextWeight.semibold.rawValue, fixedSize: size * (cls.glyph.count > 1 ? 0.54 : 0.68)))
+            Text(verbatim: cls.glyph).font(.system(size: size * (cls.glyph.count > 1 ? 0.50 : 0.62), weight: .bold))
                 .tracking(-0.3).foregroundStyle(.white)
         }
     }

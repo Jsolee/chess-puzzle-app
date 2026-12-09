@@ -18,3 +18,8 @@ GEMS=p:aquamarine,b:amethyst,r:sapphire,n:emerald,q:ruby,k:topaz
 echo HERO OK
 $B -b -P "$G" -- "$W/sway" $GEMS --res 600 --samples 72 --sway 48
 echo SWAY OK
+mkdir -p "$W/scene"
+for g in "aquamarine 0.10,0.70,0.95" "amethyst 0.50,0.15,0.95" "sapphire 0.08,0.28,1.0" "emerald 0.08,0.92,0.45" "ruby 1.0,0.05,0.16" "topaz 1.0,0.55,0.08"; do
+  $B -b -P "$(dirname "$G")/scene.py" -- "$W/scene/${g%% *}.png" "${g#* }" --res 1206 --samples 96
+done
+echo CAVES OK

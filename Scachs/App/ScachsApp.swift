@@ -14,7 +14,7 @@ struct ScachsApp: App {
         bar.configureWithOpaqueBackground()
         bar.backgroundColor = UIColor(Theme.field)
         bar.shadowColor = .clear
-        bar.titleTextAttributes = [.font: UIFont(name: "Marcellus-Regular", size: 19) ?? .systemFont(ofSize: 17), .foregroundColor: UIColor(Theme.tin)]
+        bar.titleTextAttributes = [.font: UIFont.systemFont(ofSize: 17, weight: .semibold), .foregroundColor: UIColor(Theme.tin)]
         UINavigationBar.appearance().standardAppearance = bar
         UINavigationBar.appearance().scrollEdgeAppearance = bar
         UINavigationBar.appearance().compactAppearance = bar
@@ -61,7 +61,7 @@ struct RootView: View {
     var body: some View {
         // The system bar is glass on iOS 26 and can't be made flat, so it's hidden and ours sits in its place.
         TabView(selection: $tab) {
-            Tab("Avui", image: "tab.today", value: 0) { tabContent(TodayView()) }
+            Tab("Avui", image: "tab.today", value: 0) { tabContent(TodayView(openTab: { tab = $0 })) }
             Tab("Puzzles", image: "tab.puzzles", value: 1) { tabContent(PuzzleView()) }
             Tab("Partides", image: "tab.games", value: 2) { tabContent(GamesView()) }
             Tab("Lliçons", image: "tab.lessons", value: 3) { tabContent(LessonsView()) }

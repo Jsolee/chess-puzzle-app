@@ -3,13 +3,20 @@ import SwiftUI
 // The pieces every screen is built from: a night ground lit from above, cards of smoked glass with a lit top edge,
 // Liquid Glass for what floats, white capsules for the one thing to do.
 
+/// Three speeds, used everywhere: a press, a change of state, a reward.
+enum Motion {
+    static let press = Animation.snappy(duration: 0.2)
+    static let state = Animation.smooth(duration: 0.35)
+    static let reward = Animation.spring(duration: 0.6, bounce: 0.22)
+}
+
 /// The ground under every screen, with the light of whatever matters on it.
 struct FieldBackground: View {
-    var light: Color = Color(hex: 0x4A3FA8)
+    var light: Color = Color(hex: 0x55698F)
     var body: some View {
         ZStack {
             Theme.field
-            RadialGradient(colors: [light.opacity(0.30), light.opacity(0)], center: .init(x: 0.5, y: 0.02), startRadius: 0, endRadius: 430)
+            RadialGradient(colors: [light.opacity(0.20), light.opacity(0)], center: .init(x: 0.5, y: 0.02), startRadius: 0, endRadius: 430)
         }
         .animation(.easeOut(duration: 0.45), value: light)
         .allowsHitTesting(false).accessibilityHidden(true)
@@ -221,8 +228,8 @@ struct PlaqueButtonStyle: ButtonStyle {
             .frame(maxWidth: compact ? nil : .infinity, minHeight: compact ? 46 : 54)
             .background { if solid { Capsule().fill(Color(hex: 0xF4F3FF)) } else { Capsule().fill(.white.opacity(0.09)).overlay(Capsule().strokeBorder(Theme.rule, lineWidth: 1)) } }
             .contentShape(Capsule())
-            .scaleEffect(pressed ? 0.97 : 1)
-            .animation(.easeOut(duration: 0.12), value: pressed)
+            .scaleEffect(pressed ? 0.96 : 1)
+            .animation(Motion.press, value: pressed)
     }
 }
 

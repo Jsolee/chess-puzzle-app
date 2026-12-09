@@ -1,10 +1,15 @@
 import SwiftUI
 
 /// One of the six stones, swaying slowly if asked. With `forged` below one, only that much of it has its colour.
-struct GemView: View {
+struct GemView: View, Animatable {
     let gem: Gem
     var moving = false
     var forged: Double = 1
+    /// So the colour can be seen rising.
+    var animatableData: Double {
+        get { forged }
+        set { forged = newValue }
+    }
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var onScreen = true
     /// Until every frame is decoded the stone stands still, so the sway never stutters in.
@@ -23,7 +28,10 @@ struct GemView: View {
             } else {
                 ZStack {
                     stone(at).saturation(0).brightness(-0.05).opacity(0.38)
-                    if forged > 0 { stone(at).mask { fill } }
+                    if forged > 0 {
+                        stone(at).mask { fill }
+                        meniscus
+                    }
                 }
             }
         }
@@ -47,12 +55,27 @@ struct GemView: View {
         }
     }
 
-    /// The colour rises from the foot of the piece to its head, not from the edge of the picture.
-    private var fill: some View {
+    /// How far up the picture the colour reaches: from the foot of the piece towards its head, not from the edge of the picture.
+    private var level: Double {
         let height: Double = [1.66, 2.0, 2.22, 1.72, 2.38, 2.74][Int(gem.piece.rawValue)]
         let foot = 0.052, head = (height + 0.16) / 3.04
-        let level = foot + (head - foot) * forged
-        return LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: level), .init(color: .clear, location: level + 0.008)],
+        return foot + (head - foot) * forged
+    }
+
+    /// The bright skin on top of the colour.
+    private var meniscus: some View {
+        GeometryReader { g in
+            Capsule()
+                .fill(LinearGradient(colors: [.clear, .white.opacity(0.9), .clear], startPoint: .leading, endPoint: .trailing))
+                .frame(width: g.size.width * 0.34, height: 1.5)
+                .shadow(color: gem.light, radius: 5)
+                .position(x: g.size.width / 2, y: g.size.height * (1 - level))
+        }
+        .allowsHitTesting(false)
+    }
+
+    private var fill: some View {
+        LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: level), .init(color: .clear, location: level + 0.008)],
                               startPoint: .bottom, endPoint: .top)
     }
 
@@ -145,32 +168,89 @@ struct AnalysisStreakCard: View {
 struct UnlockView: View {
     let set: PieceSet
     let done: () -> Void
-    @State private var arrived = false
 
     var body: some View {
-        ZStack {
-            FieldBackground(light: set == .wood ? Color(hex: 0xE59A4A) : Color(hex: 0x3FE39A)).ignoresSafeArea()
-            VStack(spacing: 14) {
-                Spacer()
-                ZStack {
-                    Glints(color: .white, radius: 170)
-                    SetPreview(set: set, size: 164)
-                        .scaleEffect(arrived ? 1 : 0.82).opacity(arrived ? 1 : 0)
-                        .shadow(color: .black.opacity(0.5), radius: 24, y: 18)
-                }
-                Text(verbatim: set.name).font(Theme.title(52)).foregroundStyle(Theme.tin)
-                Text("\(set.streakNeeded) dies de ratxa analitzant. El tauler és teu.").font(Theme.text(17)).foregroundStyle(Theme.quiet)
-                    .multilineTextAlignment(.center).padding(.horizontal, 32)
-                Spacer()
-                Button { PieceSet.choose(set); done() } label: { Text("Fes-lo servir") }.buttonStyle(.plaque)
-                Button("Més tard", action: done).font(Theme.text(16, .semibold)).foregroundStyle(Theme.muted).frame(minHeight: 44)
-            }
-            .padding(.horizontal, 20).padding(.bottom, 8)
+        Celebration(cave: set == .wood ? .topaz : .emerald, title: set.name,
+                    line: Text("\(set.streakNeeded) dies de ratxa analitzant. El tauler és teu.")) { width in
+            SetPreview(set: set, size: width * 0.37)
+        } actions: {
+            Button { PieceSet.choose(set); done() } label: { Text("Fes-lo servir") }.buttonStyle(.plaque)
+            Button("Més tard", action: done).font(Theme.text(16, .semibold)).foregroundStyle(Theme.muted).frame(minHeight: 44)
         }
+    }
+}
+
+/// The moment a stone is finished.
+struct GemUnlockView: View {
+    let gem: Gem
+    let showVitrine: () -> Void
+    let done: () -> Void
+
+    var body: some View {
+        Celebration(cave: gem, title: gem.name, line: Text("Dia \(gem.day). \(gem.title) ja és a la teva vitrina.")) { width in
+            GemView(gem: gem, moving: true).frame(width: width * 0.70, height: width * 0.70)
+        } actions: {
+            Button(action: showVitrine) { Text("A la vitrina") }.buttonStyle(.plaque)
+            HStack(spacing: 28) {
+                ShareLink(item: card, preview: SharePreview(gem.title, image: card)) { Label("Comparteix", systemImage: "square.and.arrow.up") }
+                Button("Continua", action: done)
+            }
+            .font(Theme.text(16, .semibold)).foregroundStyle(Theme.muted).frame(minHeight: 44)
+        }
+    }
+
+    /// The stone on its crag as one picture, to send.
+    private var card: Image {
+        let cave = Cave.image(gem), side = cave.size.width * 0.70
+        let picture = UIGraphicsImageRenderer(size: cave.size).image { _ in
+            cave.draw(at: .zero)
+            GemView.frame(gem, 0).draw(in: CGRect(x: (cave.size.width - side) / 2, y: cave.size.height * Cave.foot - side * (1 - 0.052), width: side, height: side))
+        }
+        return Image(uiImage: picture)
+    }
+}
+
+/// A cave filling the screen, something arriving on its crag, its name and what to do now.
+private struct Celebration<Prize: View, Actions: View>: View {
+    let cave: Gem
+    let title: String
+    let line: Text
+    @ViewBuilder var prize: (CGFloat) -> Prize
+    @ViewBuilder var actions: Actions
+    @State private var arrived = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        GeometryReader { g in
+            let height = g.size.width * Cave.ratio, side = g.size.width * 0.70
+            VStack(spacing: 0) {
+                Cave(gem: cave)
+                    .overlay {
+                        ZStack {
+                            if arrived { Glints(color: cave.light, radius: g.size.width * 0.46) }
+                            prize(g.size.width)
+                                // Whatever the prize, it stands on the foot of this square.
+                                .frame(width: g.size.width, height: side, alignment: .bottom)
+                                .scaleEffect(arrived || reduceMotion ? 1 : 0.8).blur(radius: arrived || reduceMotion ? 0 : 12).opacity(arrived ? 1 : 0)
+                                .offset(y: arrived || reduceMotion ? 0 : -24)
+                        }
+                        .position(x: g.size.width / 2, y: height * Cave.foot - side * (0.5 - 0.052))
+                    }
+                VStack(spacing: 8) {
+                    Text(verbatim: title).font(Theme.title(44)).foregroundStyle(Theme.tin)
+                    line.font(Theme.text(17)).foregroundStyle(Theme.quiet).multilineTextAlignment(.center).padding(.horizontal, 32)
+                }
+                .padding(.top, -30)
+                .opacity(arrived ? 1 : 0)
+                Spacer(minLength: 12)
+                VStack(spacing: 4) { actions }.padding(.horizontal, 20).padding(.bottom, 8)
+            }
+        }
+        .background(Theme.field.ignoresSafeArea())
         .accessibilityAddTraits(.isModal)
         .onAppear {
-            Haptics.place()
-            withAnimation(.timingCurve(0.16, 1, 0.3, 1, duration: 0.8)) { arrived = true }
+            withAnimation(Motion.reward.delay(0.25)) { arrived = true }
+            Task { try? await Task.sleep(for: .milliseconds(380)); Haptics.reflex(); Sound.reflex() }
         }
     }
 }
@@ -184,8 +264,11 @@ struct VitrineView: View {
         let days = Progress.shared.trainedDays
         let best = Progress.shared.analysisStreak().best
         let columns = Array(repeating: GridItem(.flexible(), spacing: 10), count: 3)
+        let current = Gem.next(days: days) ?? .topaz
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
+                CaveStage(gem: current, forged: Gem.forge(days: days))
+                    .padding(.horizontal, -16).padding(.bottom, -44)
                 VStack(alignment: .leading, spacing: 10) {
                     SectionTitle("Les gemmes", detail: days == 1 ? Text("1 dia entrenat") : Text("\(days) dies entrenats"))
                     LazyVGrid(columns: columns, spacing: 10) {
@@ -232,9 +315,60 @@ struct VitrineView: View {
                 }
                 AnalysisStreakCard()
             }
-            .padding(16)
+            .padding([.horizontal, .bottom], 16)
         }
-        .fieldBackground()
-        .headlineBar("Vitrina") { BarButton(systemImage: "xmark", label: "Tanca") { dismiss() } } trailing: { EmptyView() }
+        // Like Avui, the cave runs up under the clock, with the name and the way out over it.
+        .ignoresSafeArea(edges: .top)
+        .background(Theme.field.ignoresSafeArea())
+        .overlay(alignment: .top) {
+            HStack {
+                Text("Vitrina").font(Theme.title(28)).foregroundStyle(Theme.tin).accessibilityAddTraits(.isHeader)
+                Spacer()
+                BarButton(systemImage: "xmark", label: "Tanca") { dismiss() }
+            }
+            .padding(.leading, 18).padding(.trailing, 14).padding(.top, 2)
+            .shadow(color: .black.opacity(0.8), radius: 8)
+        }
+    }
+}
+
+/// The cave a stone lives in: rendered crag, mist and shaft of light, lit in the stone's colour.
+struct Cave: View {
+    let gem: Gem
+    /// Height over width of the render, and how far down it the top of the crag is.
+    static let ratio: CGFloat = 1.16
+    static let foot: CGFloat = 0.7683
+
+    var body: some View {
+        Image(uiImage: Self.image(gem)).resizable().aspectRatio(1 / Self.ratio, contentMode: .fit)
+            .accessibilityHidden(true)
+    }
+
+    private static let cache = NSCache<NSString, UIImage>()
+    static func image(_ gem: Gem) -> UIImage {
+        let name = "cave-\(gem.rawValue)" as NSString
+        if let image = cache.object(forKey: name) { return image }
+        guard let image = Bundle.main.url(forResource: name as String, withExtension: "jpg").flatMap({ UIImage(contentsOfFile: $0.path) }) else { return UIImage() }
+        cache.setObject(image, forKey: name)
+        return image
+    }
+}
+
+/// A stone standing on its crag.
+struct CaveStage: View {
+    let gem: Gem
+    var forged: Double = 1
+    var moving = true
+
+    var body: some View {
+        Cave(gem: gem)
+            .overlay {
+                GeometryReader { g in
+                    let side = g.size.width * 0.70
+                    // The foot of a render's piece is 5.2% above the bottom of its square.
+                    GemView(gem: gem, moving: moving, forged: forged).frame(width: side, height: side)
+                        .position(x: g.size.width / 2, y: g.size.height * Cave.foot - side * (0.5 - 0.052))
+                }
+            }
     }
 }

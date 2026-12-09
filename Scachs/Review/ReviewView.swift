@@ -411,12 +411,8 @@ struct ReviewView: View {
             if !model.branch.isEmpty { return model.branch[safe: model.branchAt - 1]?.verdict?.moveClass.fill ?? violet }
             return model.move?.moveClass?.fill ?? violet
         }
-        guard model.review != nil, let side = model.game.mySide else { return violet }
-        switch model.game.result {
-        case "1-0": return side == .white ? Theme.good : Color(hex: 0xFF2D55)
-        case "0-1": return side == .black ? Theme.good : Color(hex: 0xFF2D55)
-        default: return Color(hex: 0x2F6BFF)
-        }
+        // The summary brings its own cave.
+        return model.review == nil ? violet : Theme.field
     }
 }
 
@@ -478,6 +474,7 @@ struct ReviewSummary: View {
                 }
                 .frame(maxWidth: .infinity)
                 duel
+                verdict
                 EvalGraph(values: review.graph, marks: keyMarks, onTap: { model.openMoment($0) })
                     .frame(height: 118)
                     .mask(alignment: .leading) { Rectangle().scaleEffect(x: drawn ? 1 : 0.001, anchor: .leading) }
@@ -502,6 +499,7 @@ struct ReviewSummary: View {
                     .font(Theme.text(13)).foregroundStyle(Theme.muted)
             }
             .padding(16)
+            .background(alignment: .top) { Cave(gem: resultStone).opacity(0.75).padding(.top, -110) }
         }
         .safeAreaBar(edge: .bottom, spacing: 0) {
             Button { model.beginWalk() } label: { Label("Revisa la partida", systemImage: "play.fill") }
@@ -540,7 +538,9 @@ struct ReviewSummary: View {
                     .rotationEffect(.degrees(-90))
                     .shadow(color: colors[1].opacity(0.75), radius: 9)
                 VStack(spacing: 0) {
-                    Text(verbatim: p.accuracy.map { $0.formatted(.number.precision(.fractionLength(1))) } ?? "–").font(Theme.title(34)).foregroundStyle(Theme.tin)
+                    // From zero, so the figure rolls up with its ring.
+                    Text(verbatim: p.accuracy.map { (drawn ? $0 : 0).formatted(.number.precision(.fractionLength(1))) } ?? "–").font(Theme.title(34)).foregroundStyle(Theme.tin)
+                        .contentTransition(.numericText())
                     Text("Precisió").font(Theme.text(12)).foregroundStyle(Theme.muted)
                 }
             }
@@ -558,6 +558,37 @@ struct ReviewSummary: View {
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
+    }
+
+    private var resultStone: Gem {
+        switch (model.game.result, model.game.mySide) {
+        case ("1-0", .white?), ("0-1", .black?): .emerald
+        case ("1-0", .black?), ("0-1", .white?): .ruby
+        case ("1/2-1/2", _): .sapphire
+        default: .amethyst
+        }
+    }
+
+    /// The figures in a sentence: who played better, and the move that cost you most.
+    @ViewBuilder private var verdict: some View {
+        if let side = model.game.mySide,
+           let mine = (side == .white ? review.white : review.black).accuracy,
+           let theirs = (side == .white ? review.black : review.white).accuracy {
+            let worst = review.moves.filter { $0.side == side && ($0.moveClass.map(Self.telling.contains) ?? false) && $0.moveClass != .brilliant && $0.moveClass != .great }
+                .max { $0.epLost < $1.epLost }
+            VStack(spacing: 4) {
+                Text(mine >= theirs ? "Has jugat amb més precisió que el rival." : "El rival ha jugat amb més precisió.")
+                if let worst {
+                    Button { model.openMoment(worst.ply + 1) } label: {
+                        Text("El que més et va costar: la jugada \(worst.ply / 2 + 1).").foregroundStyle(Theme.gold)
+                    }
+                    .buttonStyle(.plain)
+                    .frame(minHeight: 32)
+                }
+            }
+            .font(Theme.text(16, .medium)).foregroundStyle(Theme.tin).multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
+        }
     }
 
     // MARK: The moments that mattered

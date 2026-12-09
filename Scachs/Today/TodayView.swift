@@ -85,9 +85,16 @@ struct TodayView: View {
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage("showStreak") private var showStreak = true
     @AppStorage("chartHeld") private var chartHeld = ""
+    /// Takes you to another tab; the next thing to do is often not on this one.
+    var openTab: (Int) -> Void = { _ in }
+    /// The fill on screen while it is catching up with the days; nil otherwise.
+    @State private var shownForge: Double?
+    @State private var celebrating: Gem?
+    @Namespace private var zoom
     private var library: GameLibrary { .shared }
     private var auto: AutoReview { .shared }
 
+    private static let opened = Date()
     private enum Cover: Int, Identifiable { case daily, blindfold, sunday, atlas, chart, vitrine; var id: Int { rawValue } }
     private struct FocusedPuzzles: Identifiable { let themes: Set<String>; var id: String { themes.sorted().joined() } }
 
@@ -97,14 +104,27 @@ struct TodayView: View {
                 VStack(alignment: .leading, spacing: 0) {
                     forge
                     hero
-                    rows.padding(.horizontal, 14).padding(.top, 22).padding(.bottom, 28)
+                    rows.padding(.horizontal, 14).padding(.top, 26).padding(.bottom, 28)
                 }
             }
-            .fieldBackground(light: stone.light)
-            // The day and, beside it, the streak and rating on one slim line.
-            .safeAreaBar(edge: .top, spacing: 0) {
-                HStack { RubricLabel(text: rubric); Spacer(minLength: 8); hud }
-                    .padding(.horizontal, 20).frame(height: 40)
+            // The cave runs up under the clock.
+            .ignoresSafeArea(edges: .top)
+            .background(Theme.field.ignoresSafeArea())
+            .overlay(alignment: .top) {
+                HStack(alignment: .center) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(verbatim: "Scachs").font(Theme.title(22)).foregroundStyle(Theme.tin)
+                        Text(verbatim: today).font(Theme.text(13)).foregroundStyle(Theme.muted)
+                    }
+                    Spacer()
+                    Button { cover = .vitrine } label: {
+                        Image(systemName: "diamond.fill").font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.tin)
+                            .frame(width: 40, height: 40).glassEffect(.regular.interactive(), in: Circle()).frame(width: 44, height: 44)
+                    }
+                    .accessibilityLabel("Vitrina")
+                }
+                .padding(.horizontal, 18).padding(.top, 2)
+                .shadow(color: .black.opacity(0.8), radius: 8)
             }
             .toolbar(.hidden, for: .navigationBar)
             .sheet(item: $openLesson) { LessonRunnerView(meta: $0) }
@@ -116,9 +136,14 @@ struct TodayView: View {
                 case .sunday: SundayGameView()
                 case .atlas: AtlasView()
                 case .chart: ChartView()
-                case .vitrine: VitrineView()
+                case .vitrine: VitrineView().navigationTransition(.zoom(sourceID: "vitrine", in: zoom))
                 }
             }
+            .fullScreenCover(item: $celebrating) { gem in
+                GemUnlockView(gem: gem, showVitrine: { celebrating = nil; Task { try? await Task.sleep(for: .milliseconds(400)); cover = .vitrine } }) { celebrating = nil }
+            }
+            .onAppear { notice() }
+            .onChange(of: cover) { _, now in if now == nil { notice() } }
             .onChange(of: cover) { _, now in if now == nil { showDaily() } }
             .task { await refresh() }
             #if DEBUG
@@ -138,76 +163,112 @@ struct TodayView: View {
         WidgetSnapshot.write()
     }
 
-    /// The streak, if it's shown, and the puzzle rating once it's settled.
-    private var hud: some View {
-        let streak = DailyStreak(days: Progress.shared.dailyDays, today: PuzzleStore.dayNumber(Date()))
-        return HStack(spacing: 14) {
-            if showStreak && streak.current > 0 {
-                HStack(spacing: 4) {
-                    Image(systemName: "flame.fill").foregroundStyle(Color(hex: 0xEF8A3C))
-                    Text(verbatim: "\(streak.current)")
-                }
-                .accessibilityElement(children: .ignore).accessibilityLabel(Text("Ratxa de \(streak.current)"))
-            }
-            if !Progress.shared.isProvisional {
-                HStack(spacing: 4) {
-                    Image(systemName: "crown.fill").foregroundStyle(Theme.gold)
-                    Text(verbatim: "\(Int(Progress.shared.rating.rounded()))")
-                }
-                .accessibilityElement(children: .ignore).accessibilityLabel(Text("Puntuació de puzzles: \(Int(Progress.shared.rating.rounded()))"))
-            }
-        }
-        .font(Theme.text(16, .semibold)).foregroundStyle(Theme.tin)
-    }
-
-    /// "Avui · dimecres, 11 de novembre": the screen's name and the date in one line, so the board comes up.
-    private var rubric: Text {
-        Text(verbatim: String(localized: "Avui") + " · " + Date().formatted(.dateTime.weekday(.wide).day().month(.wide)))
-    }
+    /// "dimecres, 11 de desembre"
+    private var today: String { Date().formatted(.dateTime.weekday(.wide).day().month(.wide)) }
 
     // MARK: The stone
 
     /// The one being forged, or the last once the six are yours.
     private var stone: Gem { Gem.next(days: Progress.shared.trainedDays) ?? .topaz }
 
-    /// The stone you are forging, filling with its colour a day at a time. It leads to everything you've earned.
+    /// The cave with the stone you are forging, three figures under it and the one thing to do next.
     private var forge: some View {
         let days = Progress.shared.trainedDays, next = Gem.next(days: days), gem = stone
-        let solved = Progress.shared.dailyDays.contains(PuzzleStore.dayNumber(Date()))
-        return VStack(spacing: 6) {
+        return VStack(spacing: 0) {
             Button { cover = .vitrine } label: {
-                VStack(spacing: 4) {
-                    Text(verbatim: gem.title).font(Theme.title(28)).foregroundStyle(Theme.tin).multilineTextAlignment(.center)
-                    GemView(gem: gem, moving: true, forged: Gem.forge(days: days))
-                        .frame(height: 250)
-                        .background(alignment: .bottom) {
-                            Ellipse().fill(RadialGradient(colors: [gem.light.opacity(0.7), .clear], center: .center, startRadius: 0, endRadius: 90))
-                                .frame(width: 190, height: 34).offset(y: 2)
-                        }
-                    if let next {
-                        let from = Gem.allCases.last { $0.day <= days }?.day ?? 0
-                        (next.day - days == 1 ? Text("Et falta un dia") : Text("Et falten \(next.day - days) dies")).font(Theme.text(15)).foregroundStyle(Theme.quiet).padding(.top, 6)
-                        HStack(spacing: 3) {
-                            ForEach(0..<(next.day - from), id: \.self) { i in
-                                Capsule().fill(i < days - from ? gem.light : .white.opacity(0.14)).frame(maxWidth: 12).frame(height: 5)
-                                    .shadow(color: gem.light.opacity(i < days - from ? 0.9 : 0), radius: 3)
+                VStack(spacing: 0) {
+                    CaveStage(gem: gem, forged: shownForge ?? Gem.forge(days: days))
+                        .matchedTransitionSource(id: "vitrine", in: zoom)
+                    VStack(spacing: 8) {
+                        Text(verbatim: gem.title).font(Theme.title(24)).foregroundStyle(Theme.tin).multilineTextAlignment(.center)
+                        if let next {
+                            let from = Gem.allCases.last { $0.day <= days }?.day ?? 0
+                            HStack(spacing: 3) {
+                                ForEach(0..<(next.day - from), id: \.self) { i in
+                                    Capsule().fill(i < days - from ? gem.light : .white.opacity(0.13)).frame(maxWidth: 14).frame(height: 4)
+                                        .shadow(color: gem.light.opacity(i < days - from ? 0.9 : 0), radius: 3)
+                                }
                             }
+                            .padding(.horizontal, 48)
+                            (next.day - days == 1 ? Text("Et falta un dia") : Text("Et falten \(next.day - days) dies"))
+                                .font(Theme.text(13)).foregroundStyle(Theme.muted)
+                        } else {
+                            Text("Les sis gemmes són teves").font(Theme.text(13)).foregroundStyle(Theme.muted)
                         }
-                        .padding(.horizontal, 40)
-                    } else {
-                        Text("Les sis gemmes són teves").font(Theme.text(15)).foregroundStyle(Theme.quiet).padding(.top, 6)
                     }
+                    // The cave's last tenth is already black, so the name sits up into it.
+                    .padding(.top, -34)
                 }
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityElement(children: .combine)
             .accessibilityHint(Text("Obre la vitrina"))
-            if !solved, model.card != nil {
-                Button { cover = .daily } label: { Text("El puzzle d'avui") }.buttonStyle(.plaque).padding(.horizontal, 20).padding(.top, 10)
-            }
+            figures.padding(.top, 18).padding(.horizontal, 16)
+            nextStep.padding(.top, 18).padding(.horizontal, 20)
         }
-        .padding(.top, 6).padding(.bottom, 10)
+        .padding(.bottom, 14)
+    }
+
+    /// The streak, the puzzle rating once it's settled, and how well you've been playing.
+    private var figures: some View {
+        let progress = Progress.shared
+        let streak = DailyStreak(days: progress.dailyDays, today: PuzzleStore.dayNumber(Date()))
+        let accuracies = library.games.lazy.filter(\.reviewed).compactMap(\.myAccuracy).prefix(10)
+        let accuracy = accuracies.isEmpty ? nil : accuracies.reduce(0, +) / Double(accuracies.count)
+        return HStack(spacing: 0) {
+            // A streak that has run out is not mentioned; the days you did train still count.
+            if showStreak && streak.current > 0 { figure(Text("Ratxa"), "\(streak.current)") } else { figure(Text("Dies"), "\(progress.trainedDays)") }
+            figure(Text("Puntuació"), progress.isProvisional ? "–" : "\(Int(progress.rating.rounded()))")
+            figure(Text("Precisió"), accuracy.map { $0.formatted(.number.precision(.fractionLength(0))) } ?? "–")
+        }
+    }
+
+    private func figure(_ label: Text, _ value: String) -> some View {
+        VStack(spacing: 2) {
+            label.font(Theme.label(12)).foregroundStyle(Theme.muted).lineLimit(1)
+            Text(verbatim: value).font(Theme.title(28)).foregroundStyle(Theme.tin).contentTransition(.numericText()).lineLimit(1).minimumScaleFactor(0.6)
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
+    }
+
+    /// Always one thing to do: today's puzzle, then your games, then more puzzles.
+    @ViewBuilder private var nextStep: some View {
+        if !Progress.shared.dailyDays.contains(PuzzleStore.dayNumber(Date())) {
+            Button { cover = .daily } label: { Text("El puzzle d'avui") }.buttonStyle(.plaque)
+        } else if !library.games.isEmpty {
+            Button { openTab(2) } label: { Text("Analitza una partida") }.buttonStyle(.plaque)
+        } else {
+            Button { openTab(1) } label: { Text("Més puzzles") }.buttonStyle(.plaque)
+        }
+    }
+
+    /// What has happened since you last looked: a stone finished gets its moment; a day added fills in front of you.
+    private func notice() {
+        guard cover == nil, celebrating == nil else { return }
+        let days = Progress.shared.trainedDays
+        let seen = UserDefaults.standard.integer(forKey: "gemDaysSeen")
+        guard days > seen else { return }
+        UserDefaults.standard.set(days, forKey: "gemDaysSeen")
+        if let earned = Gem.allCases.last(where: { $0.day > seen && $0.day <= days }) {
+            // Not over the opening animation, nor while the screen it was earned on is still closing.
+            let wait = max(0.6, 1.9 - Date().timeIntervalSince(Self.opened))
+            Task {
+                try? await Task.sleep(for: .seconds(wait))
+                if cover == nil { celebrating = earned }
+            }
+            return
+        }
+        let from = Gem.next(days: seen) == Gem.next(days: days) ? Gem.forge(days: seen) : 0
+        shownForge = from
+        Task {
+            try? await Task.sleep(for: .milliseconds(450))
+            withAnimation(Motion.reward.speed(0.5)) { shownForge = Gem.forge(days: days) }
+            Haptics.reflex()
+            try? await Task.sleep(for: .seconds(2))
+            shownForge = nil
+        }
     }
 
     // MARK: The board

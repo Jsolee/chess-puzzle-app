@@ -1,47 +1,62 @@
 import SwiftUI
 
-/// A jeweller's window at night: near-black indigo, glass for what you press, and all the colour from the stones.
+/// A cave at night: neutral black, glass for what you press, and the colour only from the stones.
 enum Theme {
-    /// The ground every screen sits on.
-    static let field = Color(hex: 0x07070F)
-    static let fieldDeep = Color(hex: 0x05050B)
+    /// The ground every screen sits on. The cave renders fade into exactly this.
+    static let field = Color(hex: 0x030306)
+    static let fieldDeep = Color(hex: 0x000001)
     /// Cards, then the raised level inside them (selected chips, tracks).
-    static let panel = Color(hex: 0x131221)
-    static let fieldLift = Color(hex: 0x1D1B31)
-    static let panelHigh = Color(hex: 0x2B2848)
-    static let shadow = Color(hex: 0x02020A)
+    static let panel = Color(hex: 0x101116)
+    static let fieldLift = Color(hex: 0x181A21)
+    static let panelHigh = Color(hex: 0x252833)
+    static let shadow = Color(hex: 0x000000)
     static let warn = Color(hex: 0xFF7A85)
     static let good = Color(hex: 0x3FE39A)
-    static let goodPanel = Color(hex: 0x0E2822)
+    static let goodPanel = Color(hex: 0x0C241D)
     static let tileDark = Color(hex: 0x424A74)
     static let tileLight = Color(hex: 0x8F9AC4)
-    static let tin = Color(hex: 0xF2F1FA)
-    static let ink = Color(hex: 0x0B0A16)
-    /// The accent: the pale violet that crystal throws. The name stays from the gold it replaced.
-    static let gold = Color(hex: 0xC9C1FF)
+    static let tin = Color(hex: 0xF4F6FA)
+    static let ink = Color(hex: 0x08090D)
+    /// The accent: ice. The name stays from the gold it replaced.
+    static let gold = Color(hex: 0xBBD3F5)
     /// Text on the accent and on the white of a primary button.
-    static let onGold = Color(hex: 0x0B0A16)
-    static let goldLip = Color(hex: 0xAFA5F2)
-    static let copper = Color(hex: 0x8D84C9)
-    static let quiet = Color(hex: 0xF2F1FA).opacity(0.74)
-    static let muted = Color(hex: 0xA5A3C0)
+    static let onGold = Color(hex: 0x08090D)
+    static let goldLip = Color(hex: 0x9DBBE6)
+    static let copper = Color(hex: 0x7F93B8)
+    static let quiet = Color(hex: 0xF4F6FA).opacity(0.74)
+    static let muted = Color(hex: 0x9AA1B1)
     static let hairline = Color.white.opacity(0.10)
     static let rule = Color.white.opacity(0.16)
 
-    /// Marcellus: names and the big moments. Never numbers in a table or notation.
+    /// Names and the big moments: the system face, heavy and tight. Sizes up to 34 follow Dynamic Type.
     static func title(_ size: CGFloat) -> Font {
-        .custom("Marcellus-Regular", size: size, relativeTo: size >= 28 ? .largeTitle : size >= 20 ? .title2 : .headline)
+        size > 34 ? .system(size: size, weight: .bold) : .system(style(size)).weight(.bold)
     }
     /// Small labels. Never under 11 pt.
-    static func label(_ size: CGFloat = 12) -> Font {
-        .custom(TextWeight.semibold.rawValue, size: max(11, size), relativeTo: .caption)
-    }
-    /// Ysabeau Office, tabular digits by default.
+    static func label(_ size: CGFloat = 12) -> Font { .system(style(max(11, size))).weight(.semibold) }
+    /// The system face with tabular digits.
     static func text(_ size: CGFloat, _ weight: TextWeight = .regular) -> Font {
-        .custom(weight.rawValue, size: size, relativeTo: size >= 22 ? .title3 : size >= 16 ? .body : .footnote)
+        (size > 34 ? Font.system(size: size) : .system(style(size))).weight(weight.value).monospacedDigit()
     }
-    enum TextWeight: String {
-        case regular = "YsabeauOffice-Regular", medium = "YsabeauOffice-Medium", semibold = "YsabeauOffice-SemiBold"
+    enum TextWeight {
+        case regular, medium, semibold
+        var value: Font.Weight { switch self { case .regular: .regular; case .medium: .medium; case .semibold: .semibold } }
+    }
+
+    /// The system text style nearest a size, so every size still grows with the reader's setting.
+    private static func style(_ size: CGFloat) -> Font.TextStyle {
+        switch size {
+        case ..<11.5: .caption2
+        case ..<12.5: .caption
+        case ..<14: .footnote
+        case ..<15.5: .subheadline
+        case ..<16.5: .callout
+        case ..<19: .body
+        case ..<21: .title3
+        case ..<25: .title2
+        case ..<31: .title
+        default: .largeTitle
+        }
     }
 }
 

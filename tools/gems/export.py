@@ -3,6 +3,7 @@ Usage: python3 export.py <work dir> <Scachs/Resources/Art>
 """
 import glob
 import os
+import subprocess
 import sys
 
 from PIL import Image
@@ -31,6 +32,10 @@ for p in glob.glob(f'{work}/stone/stone-*.png'):
 
 for p in glob.glob(f'{work}/sway/*.png'):
     load(p).resize((480, 480), Image.LANCZOS).save(f'{out}/gem-{os.path.basename(p)[:-4]}.webp', quality=82, method=5)
+
+for gem in ('aquamarine', 'amethyst', 'sapphire', 'emerald', 'ruby', 'topaz'):
+    finish = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'finish.py')
+    subprocess.run([sys.executable, finish, f'{work}/scene/{gem}.png', f'{out}/cave-{gem}.jpg'], check=True)
 
 total = sum(os.path.getsize(p) for p in glob.glob(f'{out}/*'))
 print(len(glob.glob(f'{out}/*')), 'files', round(total / 1e6, 1), 'MB')

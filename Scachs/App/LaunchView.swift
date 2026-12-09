@@ -47,14 +47,20 @@ private final class StoneView: UIView {
         let height = min(bounds.height * 0.3, 260), width = height * image.size.width / max(image.size.height, 1)
         let knight = UIImageView(image: image)
         knight.frame = CGRect(x: bounds.midX - width / 2, y: bounds.midY - height * 0.66, width: width, height: height)
+        // The crag under it, its top where the knight's foot is.
+        let cave = UIImageView(image: Cave.image(.amethyst))
+        let caveHeight = bounds.width * Cave.ratio
+        cave.frame = CGRect(x: 0, y: knight.frame.maxY - caveHeight * Cave.foot, width: bounds.width, height: caveHeight)
+        addSubview(cave)
         addSubview(knight)
+        fade(cave.layer, at: 0, for: 0.5)
 
         let name = UILabel()
         name.text = "Scachs"
-        name.font = UIFont(name: "Marcellus-Regular", size: 44)
+        name.font = .systemFont(ofSize: 40, weight: .bold)
         name.textColor = UIColor(Theme.tin)
         name.sizeToFit()
-        name.center = CGPoint(x: bounds.midX, y: knight.frame.maxY + 54)
+        name.center = CGPoint(x: bounds.midX, y: knight.frame.maxY + caveHeight * (1 - Cave.foot) + 24)
         addSubview(name)
 
         guard !reduceMotion else {

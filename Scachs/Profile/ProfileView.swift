@@ -221,7 +221,7 @@ struct AboutView: View {
                     NavigationLink("Llegeix la llicència") { LicenceView() }.font(Theme.text(17, .semibold))
                     Divider().overlay(Theme.hairline)
                     Text("Crèdits").font(Theme.text(17, .semibold)).foregroundStyle(Theme.tin)
-                    Text("Motor: Stockfish 19 i els seus autors (GPLv3), xarxa nn-1a298aa575a0 (CC0). Puzzles i noms d'obertures: Lichess (CC0). Lletres: Marcellus, Marcellus SC, Grenze Gotisch i Ysabeau Office (SIL OFL). Peces, tauler, logotip i lliçons: Scachs.").font(Theme.text(16)).foregroundStyle(Theme.quiet)
+                    Text("Motor: Stockfish 19 i els seus autors (GPLv3), xarxa nn-1a298aa575a0 (CC0). Puzzles i noms d'obertures: Lichess (CC0). Lletres de la carta: Grenze Gotisch i Ysabeau Office (SIL OFL). Peces, tauler, logotip i lliçons: Scachs.").font(Theme.text(16)).foregroundStyle(Theme.quiet)
                     Text("Scachs no està afiliada a chess.com ni a Lichess. Les etiquetes de les jugades les calcula aquesta app amb un model propi i poden no coincidir amb les d'altres serveis.").font(Theme.text(16)).foregroundStyle(Theme.quiet)
                 }
                 .padding(20)

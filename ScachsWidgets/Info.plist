@@ -25,11 +25,5 @@
 		<key>NSExtensionPointIdentifier</key>
 		<string>com.apple.widgetkit-extension</string>
 	</dict>
-	<key>UIAppFonts</key>
-	<array>
-		<string>Marcellus-Regular.ttf</string>
-		<string>YsabeauOffice-SemiBold.ttf</string>
-		<string>YsabeauOffice-Medium.ttf</string>
-	</array>
 </dict>
 </plist>

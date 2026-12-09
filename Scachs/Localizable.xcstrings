@@ -1245,6 +1245,23 @@
         }
       }
     },
+    "A la vitrina": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To the showcase"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A la vitrina"
+          }
+        }
+      }
+    },
     "A mitges": {
       "extractionState": "manual",
       "localizations": {
@@ -1921,6 +1938,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Analizar en Scachs"
+          }
+        }
+      }
+    },
+    "Analitza una partida": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Analyse a game"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Analiza una partida"
           }
         }
       }
@@ -3166,6 +3200,23 @@
         }
       }
     },
+    "Comparteix": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compartir"
+          }
+        }
+      }
+    },
     "Comparteix el PGN": {
       "extractionState": "manual",
       "localizations": {
@@ -3574,6 +3625,40 @@
         }
       }
     },
+    "Dia %lld. %@ ja és a la teva vitrina.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Day %lld. %@ is in your showcase."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Día %lld. %@ ya está en tu vitrina."
+          }
+        }
+      }
+    },
+    "Dies": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Days"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Días"
+          }
+        }
+      }
+    },
     "Dificultat dels puzzles": {
       "extractionState": "manual",
       "localizations": {
@@ -3931,6 +4016,23 @@
         }
       }
     },
+    "El que més et va costar: la jugada %lld.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your costliest moment: move %lld."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo que más te costó: la jugada %lld."
+          }
+        }
+      }
+    },
     "El rei de topazi": {
       "extractionState": "manual",
       "localizations": {
@@ -3995,6 +4097,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "El rival amenazaba mate con %@, y no lo has detenido."
+          }
+        }
+      }
+    },
+    "El rival ha jugat amb més precisió.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your opponent played more accurately."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu rival ha jugado con más precisión."
           }
         }
       }
@@ -5440,6 +5559,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Has jugado %1$lld aperturas distintas en %2$lld partidas."
+          }
+        }
+      }
+    },
+    "Has jugat amb més precisió que el rival.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You played more accurately than your opponent."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Has jugado con más precisión que tu rival."
           }
         }
       }
@@ -7620,6 +7756,23 @@
         }
       }
     },
+    "Motor: Stockfish 19 i els seus autors (GPLv3), xarxa nn-1a298aa575a0 (CC0). Puzzles i noms d'obertures: Lichess (CC0). Lletres de la carta: Grenze Gotisch i Ysabeau Office (SIL OFL). Peces, tauler, logotip i lliçons: Scachs.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Engine: Stockfish 19 and its authors (GPLv3), network nn-1a298aa575a0 (CC0). Puzzles and opening names: Lichess (CC0). Typefaces on the chart: Grenze Gotisch and Ysabeau Office (SIL OFL). Pieces, board, logo and lessons: Scachs."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Motor: Stockfish 19 y sus autores (GPLv3), red nn-1a298aa575a0 (CC0). Puzles y nombres de aperturas: Lichess (CC0). Letras de la carta: Grenze Gotisch y Ysabeau Office (SIL OFL). Piezas, tablero, logotipo y lecciones: Scachs."
+          }
+        }
+      }
+    },
     "Motor: Stockfish 19 i els seus autors (GPLv3), xarxa nn-1a298aa575a0 (CC0). Puzzles i noms d'obertures: Lichess (CC0). Lletres: Grenze Gotisch, Marcellus SC i Ysabeau Office (SIL OFL). Peces, tauler, logotip i lliçons: Scachs.": {
       "extractionState": "manual",
       "localizations": {
@@ -7633,23 +7786,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Motor: Stockfish 19 y sus autores (GPLv3), red nn-1a298aa575a0 (CC0). Puzzles y nombres de aperturas: Lichess (CC0). Tipografías: Grenze Gotisch, Marcellus SC e Ysabeau Office (SIL OFL). Piezas, tablero, logotipo y lecciones: Scachs."
-          }
-        }
-      }
-    },
-    "Motor: Stockfish 19 i els seus autors (GPLv3), xarxa nn-1a298aa575a0 (CC0). Puzzles i noms d'obertures: Lichess (CC0). Lletres: Marcellus, Marcellus SC, Grenze Gotisch i Ysabeau Office (SIL OFL). Peces, tauler, logotip i lliçons: Scachs.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Engine: Stockfish 19 and its authors (GPLv3), network nn-1a298aa575a0 (CC0). Puzzles and opening names: Lichess (CC0). Typefaces: Marcellus, Marcellus SC, Grenze Gotisch and Ysabeau Office (SIL OFL). Pieces, board, logo and lessons: Scachs."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Motor: Stockfish 19 y sus autores (GPLv3), red nn-1a298aa575a0 (CC0). Puzles y nombres de aperturas: Lichess (CC0). Letras: Marcellus, Marcellus SC, Grenze Gotisch y Ysabeau Office (SIL OFL). Piezas, tablero, logotipo y lecciones: Scachs."
           }
         }
       }
@@ -7701,6 +7837,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Más fácil"
+          }
+        }
+      }
+    },
+    "Més puzzles": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More puzzles"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Más puzles"
           }
         }
       }
@@ -9401,6 +9554,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "¿Qué jugarías con negras?"
+          }
+        }
+      }
+    },
+    "Ratxa": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Streak"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Racha"
           }
         }
       }
