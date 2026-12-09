@@ -78,6 +78,8 @@ struct ProfileView: View {
             tally("\(solvedCount)", Text("Puzzles resolts"))
             tally("\(progress.completedLessons.count)", Text("Lliçons"))
             if showStreak && streak.best > 0 { tally("\(streak.current)", Text("Ratxa (la millor: \(streak.best))")) }
+            let accuracies = GameLibrary.shared.games.lazy.filter(\.reviewed).compactMap(\.myAccuracy).prefix(10)
+            if !accuracies.isEmpty { tally("\(Int((accuracies.reduce(0, +) / Double(accuracies.count)).rounded()))", Text("Precisió recent")) }
         }
     }
 

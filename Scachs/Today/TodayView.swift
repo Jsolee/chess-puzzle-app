@@ -75,12 +75,11 @@ import SwiftUI
     }
 }
 
-/// The home screen: the stone you are forging, three figures and the one thing to do next. It fits on one screen.
+/// The home screen: the stone you are forging, your last game and the one thing to do next. It fits on one screen.
 struct TodayView: View {
     @State private var model = TodayModel()
     @State private var cover: Cover?
     @Environment(\.scenePhase) private var scenePhase
-    @AppStorage("showStreak") private var showStreak = true
     /// Takes you to another tab; the next thing to do is often not on this one.
     var openTab: (Int) -> Void = { _ in }
     /// The fill on screen while it is catching up with the days; nil otherwise.
@@ -132,6 +131,11 @@ struct TodayView: View {
             GemUnlockView(gem: gem, showVitrine: { celebrating = nil; Task { try? await Task.sleep(for: .milliseconds(400)); cover = .vitrine } }) { celebrating = nil }
         }
         .onAppear { notice() }
+        // The review opens from the root, so Avui never "reappears" when it closes.
+        .onChange(of: ShareCenter.shared.game == nil) { _, closed in
+            guard closed else { return }
+            Task { try? await Task.sleep(for: .milliseconds(450)); notice() }
+        }
         .onChange(of: cover) { _, now in
             guard now == nil else { return }
             // A moment already answered doesn't come back just because it was closed instead of passed.
@@ -166,7 +170,7 @@ struct TodayView: View {
     /// The one being forged, or the last once the six are yours.
     private var stone: Gem { Gem.next(days: Progress.shared.trainedDays) ?? .topaz }
 
-    /// The cave with the stone you are forging, three figures under it and the one thing to do next.
+    /// The cave with the stone you are forging, your last game under it and the one thing to do next.
     private var forge: some View {
         let days = Progress.shared.trainedDays, next = Gem.next(days: days), gem = stone
         return VStack(spacing: 0) {
@@ -200,52 +204,68 @@ struct TodayView: View {
             .accessibilityElement(children: .combine)
             .accessibilityHint(Text("Obre la vitrina"))
             Spacer(minLength: 18)
-            figures.padding(.horizontal, 16)
+            lastGame.padding(.horizontal, 20)
             // The one thing to do sits low, under the thumb.
             Spacer(minLength: 18)
-            if let game = auto.current {
-                Text("Analitzant la partida contra \(game.mySide == .white ? game.black : game.white). \(Int(auto.progress * 100)) %")
-                    .font(Theme.text(13)).foregroundStyle(Theme.quiet).lineLimit(1).contentTransition(.numericText())
-                    .padding(.horizontal, 20).padding(.bottom, 8)
-            }
             nextStep.padding(.horizontal, 20)
         }
         .padding(.bottom, 8)
     }
 
-    /// The streak, the puzzle rating once it's settled, and how well you've been playing.
-    private var figures: some View {
-        let progress = Progress.shared
-        let streak = DailyStreak(days: progress.dailyDays, today: PuzzleStore.dayNumber(Date()))
-        let accuracies = library.games.lazy.filter(\.reviewed).compactMap(\.myAccuracy).prefix(10)
-        let accuracy = accuracies.isEmpty ? nil : accuracies.reduce(0, +) / Double(accuracies.count)
-        return HStack(spacing: 0) {
-            // A streak that has run out is not mentioned; the days you did train still count.
-            if showStreak && streak.current > 0 { figure(Text("Ratxa"), "\(streak.current)") } else { figure(Text("Dies"), "\(progress.trainedDays)") }
-            figure(Text("Puntuació"), progress.isProvisional ? "–" : "\(Int(progress.rating.rounded()))")
-            figure(Text("Precisió"), accuracy.map { $0.formatted(.number.precision(.fractionLength(0))) } ?? "–")
+    /// Your last game: the thing worth coming back for, one tap from its review.
+    private var lastGame: some View {
+        let analysing = auto.current != nil
+        let game = auto.current ?? library.games.first
+        let opponent = game.map { $0.mySide == .black ? $0.white : $0.black } ?? ""
+        let accuracy: Double? = analysing ? auto.progress * 100 : game.flatMap { $0.reviewed ? $0.myAccuracy : nil }
+        return Button {
+            if let game, !analysing { ShareCenter.shared.game = game } else { openTab(2) }
+        } label: {
+            HStack(spacing: 14) {
+                ZStack {
+                    Circle().stroke(.white.opacity(0.1), lineWidth: 4)
+                    if let accuracy {
+                        Circle().trim(from: 0, to: accuracy / 100).stroke(Theme.good, style: StrokeStyle(lineWidth: 4, lineCap: .round)).rotationEffect(.degrees(-90))
+                        Text(verbatim: "\(Int(accuracy.rounded()))").font(Theme.text(16, .semibold)).foregroundStyle(Theme.tin).monospacedDigit()
+                    } else {
+                        Image(systemName: game == nil ? "plus" : "play.fill").font(.system(size: 15, weight: .bold)).foregroundStyle(Theme.tin)
+                    }
+                }
+                .frame(width: 48, height: 48)
+                VStack(alignment: .leading, spacing: 2) {
+                    if let game {
+                        Text("Contra \(opponent)").font(Theme.text(17, .semibold)).foregroundStyle(Theme.tin).lineLimit(1).minimumScaleFactor(0.65)
+                        if analysing {
+                            Text("Analitzant").font(Theme.text(14)).foregroundStyle(Theme.muted)
+                        } else {
+                            let won = GameRow.won(game)
+                            HStack(spacing: 5) {
+                                Text(won == true ? "Guanyada" : won == false ? "Perduda" : "Taules").foregroundStyle(won == true ? Theme.good : won == false ? Theme.warn : Theme.muted)
+                                Text(verbatim: "· \(game.date.formatted(.dateTime.day().month()))").foregroundStyle(Theme.muted)
+                            }
+                            .font(Theme.text(14, .semibold)).lineLimit(1).minimumScaleFactor(0.6)
+                        }
+                    } else {
+                        Text("Analitza les teves partides").font(Theme.text(17, .semibold)).foregroundStyle(Theme.tin)
+                        Text("De chess.com o Lichess, gratis").font(Theme.text(14)).foregroundStyle(Theme.muted)
+                    }
+                }
+                Spacer(minLength: 0)
+                Manicule()
+            }
+            .panel(padding: 12)
+            .contentShape(Rectangle())
         }
-    }
-
-    private func figure(_ label: Text, _ value: String) -> some View {
-        VStack(spacing: 2) {
-            label.font(Theme.label(12)).foregroundStyle(Theme.muted).lineLimit(1)
-            Text(verbatim: value).font(Theme.title(28)).foregroundStyle(Theme.tin).contentTransition(.numericText()).lineLimit(1).minimumScaleFactor(0.6)
-        }
-        .frame(maxWidth: .infinity)
+        .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
     }
 
-    /// Always one thing to do: today's puzzle, then a moment of your own games, then analysing one, then more puzzles.
+    /// Always one thing to do: today's puzzle, then a moment of your own games, then more puzzles.
     @ViewBuilder private var nextStep: some View {
         if !Progress.shared.dailyDays.contains(PuzzleStore.dayNumber(Date())) {
             Button { cover = .daily } label: { Text("El puzzle d'avui") }.buttonStyle(.plaque).modifier(Shine())
         } else if model.card != nil {
             Button { cover = .moment } label: { Text("Un moment de la teva partida") }.buttonStyle(.plaque).modifier(Shine())
-        } else if !library.games.isEmpty {
-            Button { openTab(2) } label: { Text("Analitza una partida") }.buttonStyle(.plaque).modifier(Shine())
-        } else if !library.hasAccounts {
-            Button { openTab(2) } label: { Text("Vincula el teu compte") }.buttonStyle(.plaque).modifier(Shine())
         } else {
             Button { openTab(1) } label: { Text("Més puzzles") }.buttonStyle(.plaque).modifier(Shine())
         }

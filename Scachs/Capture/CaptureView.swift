@@ -63,10 +63,7 @@ struct PositionEditor: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                Button { dismiss() } label: {
-                    Image(systemName: "xmark").font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.tin).frame(width: 44, height: 44, alignment: .leading)
-                }
-                .accessibilityLabel("Tanca").padding(.horizontal, 20)
+                BarButton(systemImage: "xmark", label: "Tanca") { dismiss() }.padding(.horizontal, 14)
                 VStack(alignment: .leading, spacing: 4) {
                     Text("És aquesta?").font(Theme.title(24)).foregroundStyle(Theme.tin)
                     Text("Comprova-la. Toca una peça de sota i després la casella per corregir-la.").font(Theme.text(16)).foregroundStyle(Theme.quiet)
@@ -161,10 +158,7 @@ struct PositionAnalysisView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
-                Button { dismiss() } label: {
-                    Image(systemName: "xmark").font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.tin).frame(width: 44, height: 44, alignment: .leading)
-                }
-                .accessibilityLabel("Tanca").padding(.horizontal, 20)
+                BarButton(systemImage: "xmark", label: "Tanca") { dismiss() }.padding(.horizontal, 14)
                 BoardView(board).boardFrame()
                 VStack(alignment: .leading, spacing: 6) {
                     ForEach(lines, id: \.multipv) { line in

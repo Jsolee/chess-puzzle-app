@@ -3,6 +3,7 @@ import SwiftUI
 struct GamesView: View {
     private var library: GameLibrary { .shared }
     @State private var showAdd = false
+    @State private var showOpenings = false
     @State private var showAccounts = false
     @State private var filter = Filter.all
     private enum Filter: Hashable { case all, won, lost }
@@ -23,6 +24,10 @@ struct GamesView: View {
             }
             .navigationDestination(for: ImportedGame.self) { ReviewView(game: $0) }
             .sheet(isPresented: $showAdd) { AddGameSheet() }
+            .fullScreenCover(isPresented: $showOpenings) { OpeningsRecordView() }
+            #if DEBUG
+            .onAppear { if ScreenshotScene.is("atlas") { showOpenings = true } }
+            #endif
             .sheet(isPresented: $showAccounts, onDismiss: { Task { await library.refreshIfStale() } }) { AccountsSheet() }
             .task { await library.refreshIfStale() }
             .onChange(of: scenePhase) { _, phase in
@@ -56,6 +61,20 @@ struct GamesView: View {
         List {
             AnalysisStreakCard()
                 .listRowBackground(Color.clear).listRowSeparator(.hidden).listRowInsets(.init(top: 8, leading: 14, bottom: 0, trailing: 14))
+            Button { showOpenings = true } label: {
+                HStack(spacing: 12) {
+                    Medallion(image: Image(systemName: "arrow.triangle.branch"), color: Theme.gold)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text("Les teves obertures").font(Theme.text(15, .semibold)).foregroundStyle(Theme.tin)
+                        Text("Amb quines guanyes i amb quines perds").font(Theme.text(13)).foregroundStyle(Theme.muted).lineLimit(1)
+                    }
+                    Spacer()
+                    Manicule()
+                }
+                .panel(padding: 10).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .listRowBackground(Color.clear).listRowSeparator(.hidden).listRowInsets(.init(top: 8, leading: 14, bottom: 0, trailing: 14))
             SectionPicker(items: [("Totes", Filter.all), ("Guanyades", .won), ("Perdudes", .lost)], selection: $filter)
                 .listRowBackground(Color.clear).listRowSeparator(.hidden).listRowInsets(.init(top: 12, leading: 14, bottom: 4, trailing: 14))
             if !library.refreshErrors.isEmpty {

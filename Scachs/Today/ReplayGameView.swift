@@ -105,10 +105,7 @@ struct ReplayGameView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                Button { dismiss() } label: {
-                    Image(systemName: "xmark").font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.tin).frame(width: 44, height: 44, alignment: .leading)
-                }
-                .accessibilityLabel("Tanca").padding(.horizontal, 20)
+                BarButton(systemImage: "xmark", label: "Tanca") { dismiss() }.padding(.horizontal, 14)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(title).font(Theme.title(22)).foregroundStyle(Theme.tin).contentTransition(.opacity)
                     Text("Contra \(model.opponent), amb el seu nivell (\(model.opponentRating)).").font(Theme.text(15)).foregroundStyle(Theme.quiet).lineLimit(2)

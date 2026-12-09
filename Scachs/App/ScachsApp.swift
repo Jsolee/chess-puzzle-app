@@ -91,9 +91,9 @@ struct RootView: View {
         #if DEBUG
         .onAppear {
             switch ScreenshotScene.value {
-            case "train", "path", "openings", "exercises", "lesson", "atlas", "chart", "puzzles": tab = 1
+            case "train", "path", "openings", "lesson", "chart", "puzzles": tab = 1
             case "review", "walk", "unlock": share.game = GameLibrary.shared.games.first(where: \.reviewed)
-            case "games": tab = 2
+            case "games", "atlas": tab = 2
             default: break
             }
         }

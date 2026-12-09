@@ -1925,6 +1925,23 @@
         }
       }
     },
+    "Amb quines guanyes i amb quines perds": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Which ones win and which ones lose"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con cuáles ganas y con cuáles pierdes"
+          }
+        }
+      }
+    },
     "Ametista": {
       "extractionState": "manual",
       "localizations": {
@@ -1972,6 +1989,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Analizar en Scachs"
+          }
+        }
+      }
+    },
+    "Analitza les teves partides": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review your games"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Analiza tus partidas"
           }
         }
       }
@@ -3434,6 +3468,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Detrás de tus peones, una torre no hace nada. En una columna sin peones llega hasta la séptima fila."
+          }
+        }
+      }
+    },
+    "De chess.com o Lichess, gratis": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From chess.com or Lichess, free"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De chess.com o Lichess, gratis"
           }
         }
       }
@@ -9112,6 +9163,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Precisión media de %lld en las partidas analizadas."
+          }
+        }
+      }
+    },
+    "Precisió recent": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recent accuracy"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Precisión reciente"
           }
         }
       }

@@ -21,8 +21,7 @@ struct GemView: View, Animatable {
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 1 / 30, paused: !moving || reduceMotion || !onScreen || !ready)) { time in
-            let at = moving && ready && !reduceMotion
-                ? time.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: Self.period) / Self.period * Double(Self.frames) : 0
+            let at = turn(at: time.date)
             if forged >= 1 {
                 stone(at)
             } else {
@@ -43,7 +42,18 @@ struct GemView: View, Animatable {
             await Task.detached(priority: .userInitiated) { for i in 0..<Self.frames { _ = Self.frame(gem, i) } }.value
             ready = true
         }
+        .onAppear { if moving { TiltSource.shared.start() } }
+        .onDisappear { if moving { TiltSource.shared.stop() } }
         .accessibilityElement().accessibilityLabel(Text(verbatim: gem.title))
+    }
+
+    /// The slow sway, plus the way you tilt the phone, so the stone turns in your hand.
+    private func turn(at date: Date) -> Double {
+        guard moving, ready, !reduceMotion else { return 0 }
+        _ = TiltSource.shared.step()
+        let n = Double(Self.frames)
+        let at = date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: Self.period) / Self.period * n + Double(TiltSource.shared.tilt.x) * 18
+        return (at.truncatingRemainder(dividingBy: n) + n).truncatingRemainder(dividingBy: n)
     }
 
     /// Two neighbouring renders cross-faded, so 48 of them move smoothly.

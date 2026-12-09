@@ -8,7 +8,7 @@ struct LessonsView: View {
     @State private var review: LessonReviews.Due?
     @State private var showRules = false
     @State private var mode = Mode.path
-    private enum Mode: Hashable { case path, openings, exercises }
+    private enum Mode: Hashable { case path, openings }
     @State private var entries: [OpeningEntry] = []
     private var library: LessonLibrary { .shared }
 
@@ -24,12 +24,10 @@ struct LessonsView: View {
             ScrollViewReader { scroller in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 14) {
-                        SectionPicker(items: [("Camí", Mode.path), ("Obertures", .openings), ("Exercicis", .exercises)], selection: $mode)
+                        SectionPicker(items: [("Camí", Mode.path), ("Obertures", .openings)], selection: $mode)
                         switch mode {
                         case .openings:
                             OpeningsView(entries: entries, done: progress.completedLessons) { open = $0 }
-                        case .exercises:
-                            ExercisesView()
                         case .path:
                             if let p = pick { hero(p) }
                             if let d = due, let m = library.metas.first(where: { $0.id == d.lessonID }) { dueRow(m, d) }
@@ -41,7 +39,6 @@ struct LessonsView: View {
                 .onAppear {
                     #if DEBUG
                     if ScreenshotScene.is("openings") { mode = .openings }
-                    if ScreenshotScene.is("exercises") { mode = .exercises }
                     if ScreenshotScene.is("lesson") { open = library.metas.first { $0.id == "L06" } }
                     if ScreenshotScene.is("path") { return }
                     #endif

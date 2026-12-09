@@ -717,7 +717,8 @@ private struct WalkHeader: View {
         HStack(spacing: 4) {
             BarButton(systemImage: "chevron.left", label: "Enrere", action: back)
             EvalGraph(values: model.review?.graph ?? [], marks: marks, current: model.ply) { i in
-                if i != model.ply { model.go(i, sound: false); Haptics.step() }
+                // A firmer knock as you drag across a moment that mattered.
+                if i != model.ply { model.go(i, sound: false); marks.contains { $0.ply == i } ? Haptics.place() : Haptics.step() }
             }
             .frame(height: 44).wireFrame()
             BarButton(systemImage: "list.bullet", label: "Resum") { model.walking = false }

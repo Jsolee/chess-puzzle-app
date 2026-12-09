@@ -6,7 +6,7 @@ struct TrainView: View {
     @State private var focus: Focus?
     @AppStorage("chartHeld") private var chartHeld = ""
 
-    private enum Cover: Int, Identifiable { case puzzles, lessons, themes, openings, blindfold, sunday, daily; var id: Int { rawValue } }
+    private enum Cover: Int, Identifiable { case puzzles, lessons, themes, blindfold, sunday, daily; var id: Int { rawValue } }
     private struct Focus: Identifiable { let themes: Set<String>; var id: String { themes.sorted().joined() } }
 
     var body: some View {
@@ -19,22 +19,19 @@ struct TrainView: View {
             ScrollView {
                 VStack(spacing: 10) {
                     puzzles
+                    DailyRow { cover = .daily }
                     HStack(spacing: 10) {
                         door("Lliçons", Text("\(done) de \(LessonLibrary.shared.metas.count)"), .lessons) { GemView(gem: .amethyst).scaleEffect(1.25) }
                         door("Els temes", Text("\(mastered) de \(ThemeMap.themes.count)"), .themes) { Crystal(stone: .emerald, state: .mastered) }
                     }
                     HStack(spacing: 10) {
-                        door("Obertures", Text("Les teves"), .openings) { pieces(["bn", "wp"]) }
-                        door("A cegues", Text("Amb auriculars"), .blindfold) {
-                            Image(systemName: "headphones").font(.system(size: 40, weight: .semibold)).foregroundStyle(Theme.tin)
-                        }
-                    }
-                    DailyRow { cover = .daily }
-                    HStack(spacing: 10) {
                         if let weak {
-                            line("Tres puzzles", weak.title, icon: "scope") { focus = Focus(themes: Set(weak.tags.keys)) }
+                            tile("Tres puzzles", "scope") { focus = Focus(themes: Set(weak.tags.keys)) }
+                                .accessibilityValue(weak.title)
                         }
-                        line("Diumenge", SundayGames.current().title.current, icon: "star.fill") { cover = .sunday }
+                        tile("A cegues", "headphones") { cover = .blindfold }
+                        tile("Diumenge", "star.fill") { cover = .sunday }
+                            .accessibilityValue(SundayGames.current().title.current)
                     }
                 }
                 .padding(.horizontal, 14).padding(.vertical, 8)
@@ -49,7 +46,6 @@ struct TrainView: View {
             case .puzzles: PuzzleView(closable: true)
             case .lessons: LessonsView(closable: true)
             case .themes: ThemesView()
-            case .openings: OpeningsRecordView()
             case .blindfold: BlindfoldView()
             case .sunday: SundayGameView()
             case .daily: DailyPuzzleView()
@@ -59,10 +55,9 @@ struct TrainView: View {
         #if DEBUG
         .onAppear {
             switch ScreenshotScene.value {
-            case "atlas": cover = .openings
             case "chart": cover = .themes
             case "puzzles": cover = .puzzles
-            case "path", "openings", "exercises", "lesson": cover = .lessons
+            case "path", "openings", "lesson": cover = .lessons
             default: break
             }
         }
@@ -128,20 +123,18 @@ struct TrainView: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func line(_ title: LocalizedStringKey, _ detail: String, icon: String, action: @escaping () -> Void) -> some View {
+    private func tile(_ title: LocalizedStringKey, _ icon: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            HStack(spacing: 12) {
-                Image(systemName: icon).font(.system(size: 18, weight: .semibold)).foregroundStyle(Theme.gold).frame(width: 24)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(title).font(Theme.text(15, .semibold)).foregroundStyle(Theme.tin).lineLimit(1).minimumScaleFactor(0.8)
-                    Text(verbatim: detail).font(Theme.text(12)).foregroundStyle(Theme.muted).lineLimit(1)
-                }
-                Spacer(minLength: 0)
+            VStack(spacing: 8) {
+                Image(systemName: icon).font(.system(size: 20, weight: .semibold)).foregroundStyle(Theme.gold).frame(height: 24)
+                Text(title).font(Theme.text(13, .semibold)).foregroundStyle(Theme.tin).lineLimit(1).minimumScaleFactor(0.8)
             }
-            .frame(minHeight: 34)
-            .panel(padding: 10)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 14).padding(.horizontal, 4)
+            .glassCard(radius: 20)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
     }
 }
