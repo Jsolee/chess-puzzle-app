@@ -1,6 +1,6 @@
 # Scachs: fitxa de l'App Store i TestFlight
 
-Textos per copiar a App Store Connect. Límits entre parèntesis. Nom, subtítol i paraules clau segueixen les pautes ASO de before.click: cap paraula repetida entre els tres camps, paraules clau en singular, sense espais ni marques d'altri, i el nom propi «Scachs» amb una paraula que la gent busca.
+Textos per copiar a App Store Connect. Límits entre parèntesis. Nom, subtítol i paraules clau segueixen les pautes ASO de before.click: cap paraula repetida entre els tres camps, paraules clau en singular, sense espais ni marques d'altri.
 
 ## Dades de l'app
 - **Nom (30):** un per idioma, a cada secció de sota. El català és l'idioma principal.
@@ -15,112 +15,82 @@ Textos per copiar a App Store Connect. Límits entre parèntesis. Nom, subtítol
 
 **Nom (30):** Scachs: Escacs i Puzzles
 
-**Subtítol (30):** Lliçons, obertures i anàlisi
+**Subtítol (30):** Revisa les teves partides
 
-**Text promocional (170):** Puzzles que s'adapten a tu, les teves partides analitzades jugada a jugada i lliçons curtes que surten dels teus errors. Tot al teu iPhone, sense comptes.
+**Text promocional (170):** Les teves partides de chess.com i Lichess, revisades jugada a jugada al teu iPhone, sense límit ni subscripció. I una gemma que creix cada dia que entrenes.
 
-**Novetats de la 1.3 (4000):**
-- Un aspecte nou, com d'un manuscrit: títols en lletra gòtica, rúbriques i caixes de línia fina, en tinta d'or.
-- Avui s'obre amb el nom de l'app en gran, i la ratxa i la puntuació a dalt.
-- Totes les funcions continuen on eren.
+**Novetats de la 1.4 (4000):**
+- Un aspecte nou del tot: peces de vidre tallat en una cova a la nit.
+- Sis gemmes que s'omplen amb els dies que entrenes, i taulers de fusta i de marbre que es guanyen analitzant.
+- Tres pestanyes, Avui, Entrena i Partides, i molt menys desplaçament.
+- La revisió, refeta: el resum en una pantalla i cada jugada amb el seu perquè.
+- La teva última partida, a un toc des d'Avui.
 
-**Novetats de la 1.2 (4000):**
-- Un aspecte nou, més net: barres compactes, panells plans, el tauler emmarcat i títols gravats.
-- La revisió fa de taulell d'anàlisi: mou qualsevol peça i Stockfish et diu per què la jugada és bona o dolenta.
-- Les notes de l'entrenador surten en l'idioma de l'app.
-- A Avui, la carta dels temes és un mapa que s'il·lumina a mesura que l'explores.
-- Pots filtrar les partides per guanyades i perdudes.
-
-**Paraules clau (100):** chess,tàctica,final,mat,tauler,partida,motor,entrenador,estratègia,principiant,problema,exercici
+**Paraules clau (100):** chess,tàctica,anàlisi,motor,mat,final,obertura,lliçó,entrenador,tauler,estratègia,principiant
 
 **Descripció (4000):**
 
-Scachs és per a qui estima els escacs i juga poc. Tens deu minuts: un tauler bonic, un problema a la teva mida, i prou.
-
-LES PECES
-Són joies d'esmalt fetes per a aquesta app. Un fil de metall subjecta l'esmalt i agafa la llum: inclina el telèfon i la llum corre pel tauler. Quan resols un puzzle, una ona de llum surt de l'última jugada.
-
-PUZZLES
-100.000 posicions triades de partides reals. La dificultat s'ajusta sola, i els que t'han fallat tornen més endavant, sense comptadors de deutes.
+Revisa les teves partides jugada a jugada, resol puzzles a la teva mida i aprèn amb lliçons curtes. Sense subscripció, sense anuncis i sense crear cap compte.
 
 LES TEVES PARTIDES
-Importa partides de chess.com o de Lichess amb el teu usuari, o enganxa un PGN. Stockfish les analitza al teu iPhone, sense connexió: precisió, gràfic d'avaluació, cada jugada classificada amb la notació que ja coneixes, de brillant a pífia, i per què.
+Porta-les de chess.com o de Lichess amb el teu usuari, o comparteix-hi un PGN, un enllaç o una captura de pantalla. Stockfish les analitza al teu iPhone: precisió, gràfic de la partida, cada jugada classificada de brillant a pífia, i per què. Totes les que vulguis, sense límit diari.
 
-LLIÇONS
-50 lliçons de tres a cinc minuts, de les regles d'or per a qui comença a la mestria: finals, estratègia de mig joc, el sacrifici de qualitat, el zugzwang, en un camí on cada lliçó feta queda segellada amb cera. Preguntes curtes, correcció a l'instant, i el que falles torna al final.
+Mou qualsevol peça per provar variants, torna a jugar el moment que se't va escapar i mira amb quines obertures guanyes i amb quines perds.
 
-OBERTURES
-Vint obertures, deu amb cada color, dibuixades com un arbre que creix des de la primera jugada: de la Italiana i l'Espanyola a la Catalana, la Nimzo-Índia i la Grünfeld. Les aprens jugant-les de memòria.
+PUZZLES
+100.000 posicions triades de partides reals. La dificultat s'ajusta sola, els que falles tornen més endavant, i hi ha 45 temes que van creixent a mesura que els domines.
 
-EXERCICIS
-Practica per temes: finals de peons, de torres i de peces menors, atacs al flanc de rei, cada tàctica i cada mat amb nom. Cada capítol se t'ensenya amb una de les seves posicions, i la dificultat segueix el teu nivell, tant si comences com si jugues fort.
+LLIÇONS I OBERTURES
+70 lliçons de tres a cinc minuts, de les regles d'or a la mestria: tàctica, mats, finals i estratègia. Vint obertures, deu amb cada color, que aprens jugant-les de memòria.
 
-EL TEU ESCUT
-Scachs llegeix les teves partides i et diu quina figura medieval ets: el Cavaller que ataca, el Castellà que no regala res, el Pelegrí que canvia d'obertura cada dia. Amb el seu escut, d'esmalt i or. L'app et proposa la següent segons el que et passa als puzzles i a les partides.
+UNA GEMMA PER CONSTÀNCIA
+Cada dia que entrenes omple una peça tallada en una pedra preciosa. En són sis, i cap no es perd. Amb la ratxa d'anàlisi es guanyen a més els taulers de fusta i de marbre.
 
-SENSE SOROLL
-Sense comptes, sense anuncis, sense lligues, sense ratxes que es trenquen. Si tornes al cap de tres setmanes, el tauler és on el vas deixar.
-
-D'ON VE EL NOM
-«Scachs» és la paraula del poema «Scachs d'amor» (València, c.1475), el registre més antic que es coneix de la dama i l'alfil moderns. Es pronuncia «skaks».
+I TAMBÉ
+El puzzle del dia, joc a cegues amb auriculars, una partida clàssica cada diumenge i widgets. En català, castellà i anglès.
 
 Programari lliure: el codi és públic sota GPLv3 a https://github.com/Jsolee/chess-puzzle-app. Utilitza Stockfish. Puzzles de la base de dades de Lichess (CC0). Scachs no està afiliada a chess.com ni a Lichess. Les etiquetes de les jugades les calcula aquesta app i poden no coincidir amb les d'altres serveis.
 
 **Què cal provar (TestFlight):**
-Sobretot: com se sent. Resol uns quants puzzles amb el so activat i inclina el telèfon. Després importa una partida teva i obre'n l'anàlisi: digues si alguna etiqueta o explicació et semblen equivocades, amb la jugada. Fes una lliçó. Si alguna cosa va lenta, s'escalfa o es tanca sola, explica'm quin iPhone tens.
+La nova interfície sencera: les tres pestanyes, la gemma d'Avui, les peces al tauler i la revisió d'una partida teva. Inclina el telèfon a Avui. Digues què costa de trobar, què es veu malament i si alguna cosa va lenta o s'escalfa, i quin iPhone tens.
 
 ## Castellano
 
 **Nombre (30):** Scachs: Puzzles de Ajedrez («Scachs: Ajedrez y Puzzles» ya lo usa otra app)
 
-**Subtítulo (30):** Lecciones, aperturas, análisis
+**Subtítulo (30):** Analiza y mejora tus partidas
 
-**Texto promocional (170):** Puzzles que se adaptan a ti, tus partidas analizadas jugada a jugada y lecciones cortas que nacen de tus errores. Todo en tu iPhone, sin cuentas.
+**Texto promocional (170):** Tus partidas de chess.com y Lichess, revisadas jugada a jugada en tu iPhone, sin límite ni suscripción. Y una gema que crece cada día que entrenas.
 
-**Novedades de la 1.3 (4000):**
-- Un aspecto nuevo, de manuscrito: títulos en letra gótica, rúbricas y cajas de línea fina, en tinta de oro.
-- Hoy se abre con el nombre de la app en grande, y la racha y la puntuación arriba.
-- Todas las funciones siguen donde estaban.
+**Novedades de la 1.4 (4000):**
+- Un aspecto completamente nuevo: piezas de cristal tallado en una cueva de noche.
+- Seis gemas que se llenan con los días que entrenas, y tableros de madera y de mármol que se ganan analizando.
+- Tres pestañas, Hoy, Entrena y Partidas, y mucho menos desplazamiento.
+- La revisión, rehecha: el resumen en una pantalla y cada jugada con su porqué.
+- Tu última partida, a un toque desde Hoy.
 
-**Novedades de la 1.2 (4000):**
-- Un aspecto nuevo, más limpio: barras compactas, paneles planos, el tablero enmarcado y títulos grabados.
-- La revisión es un tablero de análisis: mueve cualquier pieza y Stockfish te dice por qué la jugada es buena o mala.
-- Las notas del entrenador salen en el idioma de la app.
-- En Hoy, el mapa de los temas se ilumina a medida que lo exploras.
-- Puedes filtrar las partidas por ganadas y perdidas.
-
-**Palabras clave (100):** chess,táctica,final,mate,tablero,partida,motor,entrenador,estrategia,principiante,problema,ejercicio
+**Palabras clave (100):** chess,táctica,análisis,motor,mate,final,apertura,lección,entrenador,tablero,estrategia,principiante
 
 **Descripción (4000):**
 
-Scachs es para quien ama el ajedrez y juega poco. Tienes diez minutos: un tablero bonito, un problema a tu medida, y ya.
-
-LAS PIEZAS
-Son joyas de esmalte hechas para esta app. Un hilo de metal sujeta el esmalte y coge la luz: inclina el teléfono y la luz corre por el tablero. Cuando resuelves un puzzle, una ola de luz sale de la última jugada.
-
-PUZZLES
-100.000 posiciones elegidas de partidas reales. La dificultad se ajusta sola, y los que has fallado vuelven más adelante, sin contadores de deudas.
+Revisa tus partidas jugada a jugada, resuelve puzzles a tu medida y aprende con lecciones cortas. Sin suscripción, sin anuncios y sin crear ninguna cuenta.
 
 TUS PARTIDAS
-Importa partidas de chess.com o de Lichess con tu usuario, o pega un PGN. Stockfish las analiza en tu iPhone, sin conexión: precisión, gráfico de evaluación, cada jugada clasificada con la notación que ya conoces, de brillante a error grave, y por qué.
+Tráelas de chess.com o de Lichess con tu usuario, o comparte un PGN, un enlace o una captura de pantalla. Stockfish las analiza en tu iPhone: precisión, gráfico de la partida, cada jugada clasificada de brillante a error grave, y por qué. Todas las que quieras, sin límite diario.
 
-LECCIONES
-50 lecciones de tres a cinco minutos, de las reglas de oro para quien empieza a la maestría: finales, estrategia de medio juego, el sacrificio de calidad, el zugzwang, en un camino donde cada lección hecha queda sellada con cera. Preguntas cortas, corrección al instante, y lo que fallas vuelve al final.
+Mueve cualquier pieza para probar variantes, vuelve a jugar el momento que se te escapó y mira con qué aperturas ganas y con cuáles pierdes.
 
-APERTURAS
-Veinte aperturas, diez con cada color, dibujadas como un árbol que crece desde la primera jugada: de la Italiana y la Española a la Catalana, la Nimzo-India y la Grünfeld. Las aprendes jugándolas de memoria.
+PUZZLES
+100.000 posiciones elegidas de partidas reales. La dificultad se ajusta sola, los que fallas vuelven más adelante, y hay 45 temas que van creciendo a medida que los dominas.
 
-EJERCICIOS
-Practica por temas: finales de peones, de torres y de piezas menores, ataques al flanco de rey, cada táctica y cada mate con nombre. Cada capítulo se presenta con una de sus posiciones, y la dificultad sigue tu nivel, tanto si empiezas como si juegas fuerte.
+LECCIONES Y APERTURAS
+70 lecciones de tres a cinco minutos, de las reglas de oro a la maestría: táctica, mates, finales y estrategia. Veinte aperturas, diez con cada color, que aprendes jugándolas de memoria.
 
-TU ESCUDO
-Scachs lee tus partidas y te dice qué figura medieval eres: el Caballero que ataca, el Alcaide que no regala nada, el Peregrino que cambia de apertura cada día. Con su escudo, de esmalte y oro. La app te propone la siguiente según lo que te pasa en los puzzles y en las partidas.
+UNA GEMA POR CONSTANCIA
+Cada día que entrenas llena una pieza tallada en una piedra preciosa. Son seis, y ninguna se pierde. Con la racha de análisis se ganan además los tableros de madera y de mármol.
 
-SIN RUIDO
-Sin cuentas, sin anuncios, sin ligas, sin rachas que se rompen. Si vuelves al cabo de tres semanas, el tablero está donde lo dejaste.
-
-DE DÓNDE VIENE EL NOMBRE
-«Scachs» es la palabra del poema «Scachs d'amor» (Valencia, c.1475), el registro más antiguo que se conoce de la dama y el alfil modernos. Se pronuncia «skaks».
+Y TAMBIÉN
+El puzzle del día, juego a ciegas con auriculares, una partida clásica cada domingo y widgets. En catalán, castellano e inglés.
 
 Software libre: el código es público bajo GPLv3 en https://github.com/Jsolee/chess-puzzle-app. Utiliza Stockfish. Puzzles de la base de datos de Lichess (CC0). Scachs no está afiliada a chess.com ni a Lichess. Las etiquetas de las jugadas las calcula esta app y pueden no coincidir con las de otros servicios.
 
@@ -128,53 +98,38 @@ Software libre: el código es público bajo GPLv3 en https://github.com/Jsolee/c
 
 **Name (30):** Scachs: Chess Puzzles & Review
 
-**Subtitle (30):** Lessons, Openings & Tactics
+**Subtitle (30):** Game analysis and lessons
 
-**Promotional text (170):** Puzzles that adapt to you, your games reviewed move by move, and short lessons drawn from your own mistakes. All on your iPhone, no accounts.
+**Promotional text (170):** Your chess.com and Lichess games reviewed move by move on your iPhone, with no limit and no subscription. And a gem that grows every day you train.
 
-**What's new in 1.3 (4000):**
-- A new look, like a manuscript: blackletter titles, rubrics and fine ruled boxes, in gold ink.
-- Today opens with the app's name set large, with your streak and rating at the top.
-- Everything you could do before is still where it was.
+**What's new in 1.4 (4000):**
+- A completely new look: cut-glass pieces in a cave at night.
+- Six gems that fill with the days you train, and wood and marble boards you earn by analysing.
+- Three tabs, Today, Train and Games, and far less scrolling.
+- The review, rebuilt: the summary on one screen and every move with its reason.
+- Your last game, one tap from Today.
 
-**What's new in 1.2 (4000):**
-- A cleaner new look: compact bars, flat panels, a framed board and engraved titles.
-- The review is an analysis board: move any piece and Stockfish tells you why the move is good or bad.
-- Coach notes follow the app's language.
-- On Today, the chart of themes lights up as you explore it.
-- Filter your games by won and lost.
-
-**Keywords (100):** endgame,checkmate,trainer,analysis,engine,coach,strategy,beginner,learn,board,study,training,daily
+**Keywords (100):** endgame,checkmate,trainer,engine,coach,opening,tactics,strategy,beginner,learn,board,study,daily
 
 **Description (4000):**
 
-Scachs is for people who love chess and rarely play. You have ten minutes: a beautiful board, a problem your size, and that's it.
-
-THE PIECES
-They are enamel jewels made for this app. A metal wire holds the enamel and catches the light: tilt your phone and light runs across the board. Solve a puzzle and a wave of light leaves your last move.
-
-PUZZLES
-100,000 positions chosen from real games. Difficulty adjusts by itself, and the ones you missed come back later, with no backlog counter.
+Review your games move by move, solve puzzles your size and learn with short lessons. No subscription, no ads and no account to create.
 
 YOUR GAMES
-Import games from chess.com or Lichess with your username, or paste a PGN. Stockfish analyzes them on your iPhone, offline: accuracy, evaluation graph, every move classified in the notation you already know, from brilliant to blunder, and why.
+Bring them from chess.com or Lichess with your username, or share a PGN, a link or a screenshot. Stockfish analyses them on your iPhone: accuracy, a graph of the game, every move classified from brilliant to blunder, and why. As many as you like, with no daily limit.
 
-LESSONS
-50 lessons of three to five minutes, from the golden rules for beginners to mastery: endgames, middlegame strategy, the exchange sacrifice, zugzwang, on a road where every lesson you finish is sealed in wax. Short questions, instant feedback, and what you miss comes back at the end.
+Move any piece to try variations, replay the moment you missed and see which openings win for you and which don't.
 
-OPENINGS
-Twenty openings, ten with each color, drawn as a tree that grows from the first move: from the Italian and the Ruy Lopez to the Catalan, the Nimzo-Indian and the Grünfeld. You learn them by playing them from memory.
+PUZZLES
+100,000 positions chosen from real games. Difficulty adjusts by itself, the ones you miss come back later, and 45 themes grow as you master them.
 
-EXERCISES
-Practice by theme: pawn, rook and minor-piece endings, kingside attacks, every tactic and every named mate. Each chapter is shown by one of its own positions, and the difficulty follows your rating, whether you are starting out or playing strong.
+LESSONS AND OPENINGS
+70 lessons of three to five minutes, from the golden rules to mastery: tactics, mates, endgames and strategy. Twenty openings, ten with each colour, learnt by playing them from memory.
 
-YOUR ARMS
-Scachs reads your games and tells you which medieval figure you are: the Knight who attacks, the Castellan who gives nothing away, the Pilgrim who changes openings every day. With a coat of arms in enamel and gold. The app suggests the next one from what happens in your puzzles and games.
+A GEM FOR KEEPING AT IT
+Every day you train fills a piece cut from a precious stone. There are six, and none is ever lost. An analysis streak also earns you the wood and marble boards.
 
-NO NOISE
-No accounts, no ads, no leagues, no streaks to break. Come back after three weeks and the board is where you left it.
-
-WHERE THE NAME COMES FROM
-"Scachs" is the word in the poem "Scachs d'amor" (Valencia, c.1475), the earliest known record of the modern queen and bishop. Say "skaks".
+AND ALSO
+A daily puzzle, blindfold play with headphones, a classic game every Sunday and widgets. In Catalan, Spanish and English.
 
 Free software: the source is public under GPLv3 at https://github.com/Jsolee/chess-puzzle-app. Uses Stockfish. Puzzles from the Lichess database (CC0). Scachs isn't affiliated with chess.com or Lichess. Move labels are computed by this app and may differ from other services.
