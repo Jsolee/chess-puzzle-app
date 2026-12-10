@@ -181,7 +181,7 @@ struct GemWidgetView: View {
     @Environment(\.widgetFamily) private var family
 
     var body: some View {
-        let gem = entry.data.gem ?? .init(art: "gem-p-aquamarine", stone: "aquamarine", title: "Scachs", fill: 0, level: 0, daysLeft: 3, trainedDay: 0)
+        let gem = entry.data.gem ?? .init(art: "rough-aquamarine", stone: "aquamarine", title: "Scachs", fill: 0, level: 0, left: 1, trainedDay: 0)
         let done = gem.trainedDay == dayNumber(entry.date)
         switch family {
         case .accessoryCircular:
@@ -211,7 +211,7 @@ struct GemWidgetView: View {
     }
 
     private func left(_ gem: WidgetData.GemSnapshot) -> Text {
-        gem.daysLeft == 0 ? Text("Les sis gemmes són teves") : gem.daysLeft == 1 ? Text("Et falta un dia") : Text("Et falten \(gem.daysLeft) dies")
+        gem.left == -1 ? Text(verbatim: "72 / 72") : gem.left == 0 ? Text("Pedra a punt de tallar") : (gem.left ?? 1) == 1 ? Text("Et falta un punt") : Text("Et falten \(gem.left ?? 1) punts")
     }
 
     /// Dull stone with the colour risen as far as the days go.

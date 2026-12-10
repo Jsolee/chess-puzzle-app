@@ -422,8 +422,23 @@ extension ImportedGame {
     /// Times you missed or walked into each motif, by Lichess theme tag. Only your own moves count,
     /// so a game where the username matches neither player adds nothing.
     var missedTacticEvidence: [String: Double] {
+        total(games.filter { $0.reviewed && $0.mySide != nil })
+    }
+
+    /// The tactic your last games cost you most, if it happened more than once: once is not yet a habit.
+    var recurringMiss: String? {
+        let recent = games.filter { $0.reviewed && $0.mySide != nil }.sorted { $0.date > $1.date }.prefix(10)
+        return Self.worst(total(Array(recent)), times: 2)?.tag
+    }
+
+    nonisolated static func worst(_ counts: [String: Double], times: Double) -> (tag: String, count: Int)? {
+        guard let top = counts.values.max(), top >= times else { return nil }
+        return (ThemeNames.primaryTag(of: counts.filter { $0.value == top }.map(\.key).sorted()), Int(top))
+    }
+
+    private func total(_ games: [ImportedGame]) -> [String: Double] {
         var total: [String: Double] = [:]
-        for game in games where game.reviewed && game.mySide != nil {
+        for game in games {
             let counts = evidenceCache[game.id] ?? review(for: game.id).map { Self.evidence(in: $0, side: game.mySide) }
             evidenceCache[game.id] = counts
             for (tag, n) in counts ?? [:] { total[tag, default: 0] += n }

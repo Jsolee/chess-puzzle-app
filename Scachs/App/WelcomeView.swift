@@ -27,7 +27,7 @@ struct WelcomeView: View {
                         try? await Task.sleep(for: .seconds(1.5))
                         withAnimation(Motion.state) { staged = true }
                         try? await Task.sleep(for: .milliseconds(500))
-                        withAnimation(Motion.reward.speed(0.5)) { forged = Gem.forge(days: Progress.shared.trainedDays) }
+                        withAnimation(Motion.reward.speed(0.5)) { forged = 1 }
                         Haptics.reflex()
                     }
                 } else {
@@ -55,10 +55,10 @@ struct WelcomeView: View {
 
     private var reward: some View {
         VStack(spacing: 0) {
-            CaveStage(gem: .aquamarine, forged: forged)
+            CaveStage(subject: .rough(.aquamarine), forged: forged)
             VStack(spacing: 6) {
-                Text("La teva primera gemma").font(Theme.title(28)).foregroundStyle(Theme.tin)
-                Text("Cada dia que entrenes l'omple una mica. Les sis són les sis peces.").font(Theme.text(16)).foregroundStyle(Theme.quiet)
+                Text("La teva primera pedra").font(Theme.title(28)).foregroundStyle(Theme.tin)
+                Text("Ja és plena: a dins hi ha la teva primera peça. Completa les sis d'un mineral i hi podràs jugar.").font(Theme.text(16)).foregroundStyle(Theme.quiet)
                     .multilineTextAlignment(.center).padding(.horizontal, 32)
             }
             .padding(.top, -30)

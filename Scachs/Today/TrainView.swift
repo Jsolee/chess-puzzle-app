@@ -21,7 +21,7 @@ struct TrainView: View {
                     puzzles
                     DailyRow { cover = .daily }
                     HStack(spacing: 10) {
-                        door("Lliçons", Text("\(done) de \(LessonLibrary.shared.metas.count)"), .lessons) { GemView(gem: .amethyst).scaleEffect(1.25) }
+                        door("Lliçons", Text("\(done) de \(LessonLibrary.shared.metas.count)"), .lessons) { GemView(subject: .figure(Mineral.amethyst.emblem)).scaleEffect(1.25) }
                         door("Els temes", Text("\(mastered) de \(ThemeMap.themes.count)"), .themes) { Crystal(stone: .emerald, state: .mastered) }
                     }
                     HStack(spacing: 10) {

@@ -2,7 +2,7 @@ import SwiftUI
 
 /// A theme's crystals: bare rock, a first shard, or the whole cluster in its group's colour.
 struct Crystal: View {
-    let stone: Gem
+    let stone: Mineral
     let state: ThemeMap.State
 
     var body: some View {
@@ -10,7 +10,7 @@ struct Crystal: View {
     }
 
     private static let cache = NSCache<NSString, UIImage>()
-    private static func image(_ stone: Gem, _ state: ThemeMap.State) -> UIImage {
+    private static func image(_ stone: Mineral, _ state: ThemeMap.State) -> UIImage {
         let name = (state == .untried ? "cluster-rough" : "cluster-\(stone.rawValue)-\(state == .started ? "half" : "lit")") as NSString
         if let image = cache.object(forKey: name) { return image }
         guard let image = Bundle.main.url(forResource: name as String, withExtension: "webp").flatMap({ UIImage(contentsOfFile: $0.path) }) else { return UIImage() }
@@ -175,7 +175,7 @@ private struct LevelUp: View {
         VStack(spacing: 8) {
             Spacer()
             ZStack {
-                if shown { Glints(color: Gem.amethyst.light, radius: 180) }
+                if shown { Glints(color: Mineral.amethyst.light, radius: 180) }
                 Crystal(stone: .amethyst, state: .mastered).frame(height: 260)
                     .scaleEffect(shown ? 1 : 0.8).blur(radius: shown ? 0 : 12).opacity(shown ? 1 : 0)
             }
@@ -188,7 +188,7 @@ private struct LevelUp: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .contentShape(Rectangle())
         .onTapGesture {}
-        .fieldBackground(light: Gem.amethyst.light)
+        .fieldBackground(light: Mineral.amethyst.light)
         .onAppear { withAnimation(Motion.reward) { shown = true }; Haptics.reflex(); Sound.reflex() }
     }
 }

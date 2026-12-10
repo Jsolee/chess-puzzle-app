@@ -32,6 +32,7 @@ struct ScachsApp: App {
                 }
             }
             .background(Theme.field)
+            .scrollIndicators(.never)
             .preferredColorScheme(.dark)
             .tint(Theme.gold)
             .toggleStyle(WireToggleStyle())

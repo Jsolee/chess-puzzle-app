@@ -4,7 +4,7 @@ import SwiftUI
 struct ShareCard: View {
     let game: ImportedGame
     let review: GameReview
-    let gem: Gem
+    let gem: Mineral
 
     var body: some View {
         VStack(spacing: 14) {

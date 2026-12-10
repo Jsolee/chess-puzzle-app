@@ -21,7 +21,7 @@ Tot el que va dins del codi ja està fet. Aquesta guia és la part que es fa a A
 | Drets de contingut | Sí que mostra contingut de tercers, i tens dret a fer-ho: partides públiques que l'usuari importa amb el seu nom, i puzzles i noms d'obertures de Lichess, que són CC0. |
 | URL de privacitat | https://github.com/Jsolee/chess-puzzle-app/blob/master/AppStore/privacy.md |
 | URL d'assistència | https://github.com/Jsolee/chess-puzzle-app/issues |
-| URL de màrqueting | https://github.com/Jsolee/chess-puzzle-app |
+| URL de màrqueting | https://scachs.pages.dev |
 
 Textos, paraules clau i text promocional en tres idiomes: `metadata.md`.
 

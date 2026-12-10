@@ -124,7 +124,7 @@ extension Temperament.Figure {
     }
 
     /// The stone that stands for the style: its piece is the one the style leans on.
-    var stone: Gem {
+    var stone: Mineral {
         switch self {
         case .knight: .emerald
         case .castellan: .sapphire
@@ -147,7 +147,7 @@ struct TemperamentBlock: View {
                 let stone = t.figure.stone
                 HStack(alignment: .center, spacing: 14) {
                     // The piece fills only part of its square, so it is drawn larger, standing on the same line.
-                    GemView(gem: stone, forged: t.figure == .squire ? 0 : 1).frame(width: 92, height: 92)
+                    GemView(subject: .figure(stone.emblem), forged: t.figure == .squire ? 0 : 1).frame(width: 92, height: 92)
                         .scaleEffect(1.35, anchor: .bottom).padding(.top, 14)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("El teu estil").font(Theme.label(13)).foregroundStyle(Theme.muted)

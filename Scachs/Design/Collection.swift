@@ -53,6 +53,7 @@ enum PieceSet: String, CaseIterable, Identifiable {
 
     static let changed = Notification.Name("PieceSet.changed")
     static func choose(_ set: PieceSet) {
+        UserDefaults.standard.removeObject(forKey: Mineral.armyKey)
         UserDefaults.standard.set(set.rawValue, forKey: key)
         NotificationCenter.default.post(name: changed, object: nil)
     }
@@ -62,35 +63,10 @@ enum PieceSet: String, CaseIterable, Identifiable {
     static var current: PieceSet { UserDefaults.standard.string(forKey: key).flatMap(PieceSet.init) ?? .crystal }
 }
 
-/// The six stones, one per piece, earned by days on which you trained. They are never lost.
-enum Gem: String, CaseIterable, Identifiable {
-    case aquamarine, amethyst, sapphire, emerald, ruby, topaz
+/// Twelve minerals, each cut into the six pieces. A figure is one of those 72; a mineral you have whole can be played with.
+enum Mineral: String, CaseIterable, Identifiable {
+    case aquamarine, amethyst, sapphire, emerald, ruby, topaz, rose, citrine, jade, lapis, opal, obsidian
     var id: String { rawValue }
-
-    var day: Int {
-        switch self {
-        case .aquamarine: 3
-        case .amethyst: 7
-        case .sapphire: 14
-        case .emerald: 30
-        case .ruby: 50
-        case .topaz: 64
-        }
-    }
-
-    var piece: PieceKind {
-        switch self {
-        case .aquamarine: .pawn
-        case .amethyst: .bishop
-        case .sapphire: .rook
-        case .emerald: .knight
-        case .ruby: .queen
-        case .topaz: .king
-        }
-    }
-
-    /// The name of its render in Resources/Gems.
-    var asset: String { ["p", "n", "b", "r", "q", "k"][Int(piece.rawValue)] + "-" + rawValue }
 
     var name: String {
         switch self {
@@ -100,27 +76,30 @@ enum Gem: String, CaseIterable, Identifiable {
         case .emerald: String(localized: "Maragda")
         case .ruby: String(localized: "Robí")
         case .topaz: String(localized: "Topazi")
+        case .rose: String(localized: "Quars rosa")
+        case .citrine: String(localized: "Citrí")
+        case .jade: String(localized: "Jade")
+        case .lapis: String(localized: "Lapislàtzuli")
+        case .opal: String(localized: "Òpal")
+        case .obsidian: String(localized: "Obsidiana")
         }
     }
 
-    /// The renders of this stone: `gem-<piece>-<stone>-00…47`.
-    /// How far up its render the colour reaches: from the foot of the piece towards its head, not the edge of the picture.
-    func level(_ forged: Double) -> Double {
-        let height: Double = [1.66, 2.0, 2.22, 1.72, 2.38, 2.74][Int(piece.rawValue)]
-        let foot = 0.052, head = (height + 0.16) / 3.04
-        return foot + (head - foot) * forged
-    }
-
-    var art: String { "gem-\(["p", "n", "b", "r", "q", "k"][Int(piece.rawValue)])-\(rawValue)" }
-
-    var title: String {
+    /// As it follows the name of a piece: "d'òpal".
+    var of: String {
         switch self {
-        case .aquamarine: String(localized: "El peó d'aiguamarina")
-        case .amethyst: String(localized: "L'alfil d'ametista")
-        case .sapphire: String(localized: "La torre de safir")
-        case .emerald: String(localized: "El cavall de maragda")
-        case .ruby: String(localized: "La dama de robí")
-        case .topaz: String(localized: "El rei de topazi")
+        case .aquamarine: String(localized: "d'aiguamarina")
+        case .amethyst: String(localized: "d'ametista")
+        case .sapphire: String(localized: "de safir")
+        case .emerald: String(localized: "de maragda")
+        case .ruby: String(localized: "de robí")
+        case .topaz: String(localized: "de topazi")
+        case .rose: String(localized: "de quars rosa")
+        case .citrine: String(localized: "de citrí")
+        case .jade: String(localized: "de jade")
+        case .lapis: String(localized: "de lapislàtzuli")
+        case .opal: String(localized: "d'òpal")
+        case .obsidian: String(localized: "d'obsidiana")
         }
     }
 
@@ -132,17 +111,104 @@ enum Gem: String, CaseIterable, Identifiable {
         case .emerald: Color(hex: 0x17D97C)
         case .ruby: Color(hex: 0xFF2D55)
         case .topaz: Color(hex: 0xFFAB2E)
+        case .rose: Color(hex: 0xFF7AB0)
+        case .citrine: Color(hex: 0xFFD43B)
+        case .jade: Color(hex: 0x4FCB8B)
+        case .lapis: Color(hex: 0x4A63F0)
+        case .opal: Color(hex: 0xBFD9FF)
+        case .obsidian: Color(hex: 0x9C86D8)
         }
     }
 
-    static func isEarned(_ g: Gem, days: Int) -> Bool { days >= g.day }
-    /// The one being forged: the first not yet earned. Nil once the six are yours.
-    static func next(days: Int) -> Gem? { allCases.first { $0.day > days } }
+    /// The piece that stands for it where one picture has to.
+    var emblem: Figure {
+        let piece: PieceKind = switch self {
+        case .aquamarine: .pawn
+        case .amethyst: .bishop
+        case .sapphire: .rook
+        case .ruby: .queen
+        case .topaz: .king
+        default: .knight
+        }
+        return Figure(piece: piece, mineral: self)
+    }
 
-    /// How far the forging of `next` has got, counted from the stone before it.
-    static func forge(days: Int) -> Double {
-        guard let g = next(days: days) else { return 1 }
-        let from = allCases.last { $0.day <= days }?.day ?? 0
-        return Double(days - from) / Double(g.day - from)
+    // MARK: Playing with it
+
+    static let armyKey = "army"
+    /// The whole series you are playing with, or nil for the pieces of your board.
+    static var army: Mineral? { UserDefaults.standard.string(forKey: armyKey).flatMap(Mineral.init) }
+
+    /// Your side in this mineral, on the crystal board.
+    func play() {
+        UserDefaults.standard.set(rawValue, forKey: Self.armyKey)
+        UserDefaults.standard.set(PieceSet.crystal.rawValue, forKey: PieceSet.key)
+        NotificationCenter.default.post(name: PieceSet.changed, object: nil)
+    }
+}
+
+extension PieceKind {
+    var artCode: String { ["p", "n", "b", "r", "q", "k"][Int(rawValue)] }
+}
+
+struct Figure: Hashable, Identifiable {
+    let piece: PieceKind
+    let mineral: Mineral
+
+    init(piece: PieceKind, mineral: Mineral) { self.piece = piece; self.mineral = mineral }
+    /// From the stored code, "n-jade".
+    init?(code: String) {
+        let parts = code.split(separator: "-")
+        guard parts.count == 2, let piece = PieceKind.allCases.first(where: { $0.artCode == parts[0] }), let mineral = Mineral(rawValue: String(parts[1])) else { return nil }
+        self.init(piece: piece, mineral: mineral)
+    }
+    var code: String { "\(piece.artCode)-\(mineral.rawValue)" }
+    var id: String { code }
+
+    var title: String {
+        switch piece {
+        case .pawn: String(localized: "El peó \(mineral.of)")
+        case .knight: String(localized: "El cavall \(mineral.of)")
+        case .bishop: String(localized: "L'alfil \(mineral.of)")
+        case .rook: String(localized: "La torre \(mineral.of)")
+        case .queen: String(localized: "La dama \(mineral.of)")
+        case .king: String(localized: "El rei \(mineral.of)")
+        }
+    }
+}
+
+/// The rules of cutting: points fill a rough stone, a full stone is cut into a figure you don't have.
+enum Cutting {
+    /// Points it takes to have earned `stones`: the first three come quickly, then one every four.
+    static func points(for stones: Int) -> Int { stones <= 3 ? stones * (stones + 1) / 2 : 6 + 4 * (stones - 3) }
+    static func stones(at points: Int) -> Int {
+        var n = 0
+        while self.points(for: n + 1) <= points { n += 1 }
+        return n
+    }
+
+    static func count(_ mineral: Mineral, in owned: [Figure]) -> Int { owned.filter { $0.mineral == mineral }.count }
+    static func isComplete(_ mineral: Mineral, in owned: [Figure]) -> Bool { count(mineral, in: owned) == 6 }
+
+    /// The two stones on offer: the series closest to whole first, then new ones.
+    static func offer(_ owned: [Figure]) -> [Mineral] {
+        let open = Mineral.allCases.enumerated().filter { (1..<6).contains(count($0.element, in: owned)) }
+            .sorted { (count($1.element, in: owned), $0.offset) < (count($0.element, in: owned), $1.offset) }.map(\.element)
+        return Array((open + Mineral.allCases.filter { count($0, in: owned) == 0 }).prefix(2))
+    }
+
+    /// What a stone of `mineral` holds. Settled before it is cut, so leaving and coming back can't reroll it; the king comes last.
+    static func inside(_ mineral: Mineral, owned: [Figure], seed: Int) -> Figure? {
+        var missing = PieceKind.allCases.filter { !owned.contains(Figure(piece: $0, mineral: mineral)) }
+        if missing.count > 1 { missing.removeAll { $0 == .king } }
+        guard !missing.isEmpty else { return nil }
+        let index = Mineral.allCases.firstIndex(of: mineral) ?? 0
+        return Figure(piece: missing[abs(seed &* 31 &+ index &* 7 &+ owned.count) % missing.count], mineral: mineral)
+    }
+
+    /// The six figures of before, earned by days trained, so nothing already won is lost.
+    static func legacy(trained: Int) -> [Figure] {
+        zip([3, 7, 14, 30, 50, 64], [Mineral.aquamarine, .amethyst, .sapphire, .emerald, .ruby, .topaz])
+            .filter { trained >= $0.0 }.map { $0.1.emblem }
     }
 }

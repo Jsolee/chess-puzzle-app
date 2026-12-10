@@ -79,7 +79,7 @@ enum SundayGames {
         task = Task { [weak self] in
             while let self, !Task.isCancelled {
                 if let target, self.ply == target.ply { self.ask(target); return }
-                guard self.ply < replay.moves.count else { self.phase = .done; return }
+                guard self.ply < replay.moves.count else { self.phase = .done; Progress.shared.recordSunday(); return }
                 self.board.play(replay.moves[self.ply])
                 self.ply += 1
                 try? await Task.sleep(for: .milliseconds(620))

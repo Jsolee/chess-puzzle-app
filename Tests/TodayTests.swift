@@ -66,14 +66,62 @@ final class TodayTests: XCTestCase {
         XCTAssertEqual(Progress(url: url).trainedDays, 2, "saved")
     }
 
-    func testGemsAreForgedByDaysAndNeverLost() {
-        XCTAssertEqual(Gem.next(days: 0), .aquamarine)
-        XCTAssertEqual(Gem.next(days: 3), .amethyst)
-        XCTAssertEqual(Gem.next(days: 23), .emerald)
-        XCTAssertNil(Gem.next(days: 64))
-        XCTAssertEqual(Gem.forge(days: 23), 9.0 / 16.0, accuracy: 0.001)
-        XCTAssertEqual(Gem.forge(days: 64), 1)
-        XCTAssertEqual(Gem.allCases.filter { Gem.isEarned($0, days: 23) }, [.aquamarine, .amethyst, .sapphire])
+    func testStonesComeQuicklyAtFirstThenEveryFourPoints() {
+        XCTAssertEqual((1...6).map(Cutting.points(for:)), [1, 3, 6, 10, 14, 18])
+        XCTAssertEqual([0, 1, 2, 3, 6, 9, 10].map(Cutting.stones(at:)), [0, 1, 1, 2, 3, 3, 4])
+    }
+
+    func testEachStoneGivesAPieceYouDontHaveAndTheKingLast() {
+        var owned: [Figure] = []
+        for seed in 0..<72 {
+            let mineral = Cutting.offer(owned)[seed % Cutting.offer(owned).count]
+            let figure = Cutting.inside(mineral, owned: owned, seed: seed)!
+            XCTAssertEqual(figure, Cutting.inside(mineral, owned: owned, seed: seed), "no rerolls")
+            XCTAssertFalse(owned.contains(figure))
+            if figure.piece == .king { XCTAssertEqual(Cutting.count(mineral, in: owned), 5) }
+            XCTAssertEqual(Figure(code: figure.code), figure)
+            owned.append(figure)
+            if owned.count == 71 { break }
+        }
+        XCTAssertEqual(Cutting.offer(owned).count, 1, "one series left")
+    }
+
+    func testTheSeriesUnderWayAreOfferedFirst() {
+        XCTAssertEqual(Cutting.offer([]), [.aquamarine, .amethyst])
+        let owned = [Figure(piece: .pawn, mineral: .jade), Figure(piece: .rook, mineral: .opal), Figure(piece: .king, mineral: .opal)]
+        XCTAssertEqual(Cutting.offer(owned), [.opal, .jade])
+    }
+
+    func testWhatWasEarnedBecomesFiguresAndAStoneWaits() {
+        XCTAssertEqual(Cutting.legacy(trained: 23).map(\.code), ["p-aquamarine", "b-amethyst", "r-sapphire"])
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("progress-\(UUID().uuidString).json")
+        // Mastered themes also count, and the app hosting the tests may have some.
+        let held = UserDefaults.standard.string(forKey: "chartHeld")
+        UserDefaults.standard.removeObject(forKey: "chartHeld")
+        defer { try? FileManager.default.removeItem(at: url); UserDefaults.standard.set(held, forKey: "chartHeld") }
+        let p = Progress(url: url)
+        XCTAssertEqual(p.stonesReady, 0)
+        p.recordDaily()
+        XCTAssertEqual(p.stonesReady, 1)
+        let figure = p.cut(.jade)
+        XCTAssertEqual(figure.map { [$0] }, Progress(url: url).figures, "saved")
+        XCTAssertEqual(p.stonesReady, 0)
+        XCTAssertNil(p.cut(.jade), "an empty hand cuts nothing")
+    }
+
+    func testTheTacticToDrillIsTheOneThatCostMost() {
+        XCTAssertNil(GameLibrary.worst([:], times: 1))
+        XCTAssertNil(GameLibrary.worst(["fork": 1], times: 2), "once is not a habit")
+        XCTAssertEqual(GameLibrary.worst(["pin": 1, "hangingPiece": 3], times: 2)?.tag, "hangingPiece")
+        XCTAssertEqual(GameLibrary.worst(["hangingPiece": 2, "fork": 2], times: 2)?.tag, "fork", "a tie goes to the more telling one")
+    }
+
+    func testTheRivalKeepsItsColourWhenYouPlayASeries() {
+        let name = { (code: String, army: Mineral, bottom: Side) in PieceImage.name(code, set: .crystal, army: army, bottom: bottom) }
+        XCTAssertEqual(name("bn", .jade, .black), "army-jade-n")
+        XCTAssertEqual(name("wn", .jade, .black), "set-marble-wn")
+        XCTAssertEqual(name("bn", .jade, .white), "set-crystal-bn")
+        XCTAssertEqual(name("bn", .obsidian, .white), "set-marble-bn")
     }
 
     func testCardsPerGameKeepTheWorst() {

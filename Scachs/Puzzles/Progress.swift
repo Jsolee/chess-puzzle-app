@@ -35,6 +35,12 @@ struct Attempt: Codable {
         var analysisDays: Set<Int>?
         /// Days on which you did anything at all. Kept so counting them doesn't walk the whole attempt log.
         var trained: Set<Int>?
+        /// Figures owned, as codes, in the order they arrived.
+        var figures: [String]?
+        var stonesCut: Int?
+        /// Days on which a game you went through had a great move of yours, and days you played the Sunday game.
+        var findDays: Set<Int>?
+        var sundays: Set<Int>?
     }
 
     private var stored: Stored
@@ -60,6 +66,7 @@ struct Attempt: Codable {
             stored.trained = Set(stored.attempts.map { PuzzleStore.dayNumber($0.date) })
                 .union(stored.dailyDays ?? []).union(stored.analysisDays ?? [])
         }
+        seedCollection()
     }
 
     private static func load(_ url: URL) -> Stored {
@@ -106,7 +113,17 @@ struct Attempt: Codable {
         absorb(attempt)
         train(on: date)
         save()
+        if context == .blind && !hinted { holdMastery(of: p.themes) }
         return rating - before
+    }
+
+    /// A theme mastered stays mastered, whether or not its screen has been opened since; its points never go back.
+    private func holdMastery(of themes: [String]) {
+        let standings = ThemeMap.standings(attempts)
+        let new = themes.filter { standings[$0]?.state == .mastered }
+        let held = Set((UserDefaults.standard.string(forKey: "chartHeld") ?? "").split(separator: ",").map(String.init))
+        guard !held.isSuperset(of: new) else { return }
+        UserDefaults.standard.set(held.union(new).sorted().joined(separator: ","), forKey: "chartHeld")
     }
 
     // MARK: Daily puzzle
@@ -138,7 +155,65 @@ struct Attempt: Codable {
         return PieceSet.allCases.first { !$0.isUnlocked(bestStreak: before) && $0.isUnlocked(bestStreak: after) }
     }
 
-    /// Days on which you trained in any way: what the gems count.
+    /// Whether you have already done a set on `theme` today.
+    func drilled(_ theme: String, on date: Date = Date()) -> Bool {
+        let today = PuzzleStore.dayNumber(date)
+        return attempts.suffix(40).filter { $0.context == .themed && $0.themes.contains(theme) && PuzzleStore.dayNumber($0.date) == today }.count >= 3
+    }
+
+    // MARK: The collection
+
+    /// Everything that fills a stone. A day trained is one; going through your own game, finding something great
+    /// in it, mastering a theme and the Sunday game add to it.
+    var points: Int {
+        let held = Set((UserDefaults.standard.string(forKey: "chartHeld") ?? "").split(separator: ",").map(String.init))
+        let mastered = ThemeMap.states(ThemeMap.standings(attempts), mastered: held).values.filter { $0 == .mastered }.count
+        return trainedDays + analysisDays.count + (stored.findDays?.count ?? 0) + (stored.sundays?.count ?? 0) + 2 * mastered
+    }
+
+    var figures: [Figure] { (stored.figures ?? []).compactMap(Figure.init(code:)) }
+    var stonesCut: Int { stored.stonesCut ?? 0 }
+    /// Full stones waiting to be cut; none once there is nothing left to find in them.
+    var stonesReady: Int { figures.count < 72 ? max(0, Cutting.stones(at: points) - stonesCut) : 0 }
+    /// Points into the stone now filling, and how many it takes.
+    var stoneProgress: (got: Int, of: Int) {
+        let from = Cutting.points(for: stonesCut), of = Cutting.points(for: stonesCut + 1) - from
+        return (min(of, max(0, points - from)), of)
+    }
+
+    func inside(_ mineral: Mineral) -> Figure? { Cutting.inside(mineral, owned: figures, seed: (stored.trained?.min() ?? 0) &+ stonesCut) }
+
+    /// Cuts a full stone of `mineral` and keeps what comes out.
+    @discardableResult
+    func cut(_ mineral: Mineral) -> Figure? {
+        guard stonesReady > 0, let figure = inside(mineral) else { return nil }
+        stored.figures = (stored.figures ?? []) + [figure.code]
+        stored.stonesCut = stonesCut + 1
+        save()
+        return figure
+    }
+
+    /// Once, on the first run with the collection: what you had earned becomes figures, and one stone is waiting.
+    private func seedCollection() {
+        guard stored.figures == nil else { return }
+        stored.figures = Cutting.legacy(trained: trainedDays).map(\.code)
+        stored.stonesCut = max(0, Cutting.stones(at: points) - 1)
+        save()
+    }
+
+    func recordFind(on date: Date = Date()) {
+        let day = PuzzleStore.dayNumber(date)
+        guard stored.findDays?.contains(day) != true else { return }
+        stored.findDays = (stored.findDays ?? []).union([day])
+        save()
+    }
+    func recordSunday(on date: Date = Date()) {
+        stored.sundays = (stored.sundays ?? []).union([PuzzleStore.dayNumber(date)])
+        train(on: date)
+        save()
+    }
+
+    /// Days on which you trained in any way.
     var trainedDays: Int { stored.trained?.count ?? 0 }
     var trainedToday: Bool { stored.trained?.contains(PuzzleStore.dayNumber(Date())) ?? false }
 

@@ -9,7 +9,8 @@ import SwiftUI
     var progress = 0.0
     var liveEvals: [Score?] = []
     var failure: String?
-    var walking = false
+    /// Leaving the walk stops its search, which would otherwise keep the engine from anyone else for seconds.
+    var walking = false { didSet { if !walking { engineTask?.cancel() } } }
     var ply = 0 { didSet { engineTask?.cancel(); analysisRun += 1; lines = []; countAnalysis() } }
     /// A board earned just now by analysing, waiting to be shown.
     var unlocked: PieceSet?
@@ -122,7 +123,9 @@ import SwiftUI
             try? await Task.sleep(for: .seconds(1.2))
             guard !Task.isCancelled, let self, self.walking, self.ply == here else { return }
             self.seen.insert(here)
-            if self.seen.count >= needed, let set = Progress.shared.recordAnalysis() { self.unlocked = set }
+            guard self.seen.count >= needed else { return }
+            if let set = Progress.shared.recordAnalysis() { self.unlocked = set }
+            if self.review?.moves.contains(where: { $0.side == self.game.mySide && ($0.moveClass == .brilliant || $0.moveClass == .great) }) == true { Progress.shared.recordFind() }
         }
     }
 
@@ -476,10 +479,13 @@ struct ReviewSummary: View {
     @State private var card: Image?
     /// Rings and graph draw themselves once, on arrival.
     @State private var drawn = false
+    /// The tactic that cost you most in this game.
+    @State private var missed: String?
+    @State private var drilling = false
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 12) {
                 VStack(spacing: 2) {
                     Text(verbatim: review.opening.map { OpeningNames.local($0.name) } ?? String(localized: "Revisió")).font(Theme.title(20)).foregroundStyle(Theme.tin)
                         .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.75)
@@ -494,6 +500,7 @@ struct ReviewSummary: View {
                     .mask(alignment: .leading) { Rectangle().scaleEffect(x: drawn ? 1 : 0.001, anchor: .leading) }
                     .wireFrame()
                 if !moments.isEmpty { momentStrip }
+                if let missed { drill(missed) }
             }
             .padding(16)
             .background(alignment: .top) { Cave(gem: resultStone).opacity(0.75).padding(.top, -110) }
@@ -511,10 +518,26 @@ struct ReviewSummary: View {
             .padding(.horizontal, 16).padding(.vertical, 8)
         }
         .sheet(isPresented: $showDetails) { details }
+        .fullScreenCover(isPresented: $drilling) { if let missed { PuzzleView(focus: [missed]) } }
         .onAppear {
+            missed = model.game.mySide.flatMap { GameLibrary.worst(GameLibrary.evidence(in: review, side: $0), times: 1)?.tag }
             Haptics.count(1.1, after: 0.15)
             withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 1.1).delay(0.15)) { drawn = true }
         }
+    }
+
+    /// One line, so the summary stays one screen.
+    private func drill(_ tag: String) -> some View {
+        Button { drilling = true } label: {
+            HStack(spacing: 10) {
+                Image(systemName: "scope").font(.system(size: 18, weight: .semibold)).foregroundStyle(Theme.warn)
+                Text("\(ThemeNames.name(tag)): 3 puzzles").font(Theme.text(16, .semibold)).foregroundStyle(Theme.tin).lineLimit(1).minimumScaleFactor(0.7)
+                Spacer(minLength: 4)
+                Manicule()
+            }
+            .panel(padding: 10).contentShape(Rectangle())
+        }
+        .buttonStyle(.card)
     }
 
     /// Counts, phases and what you can do with the game: a page of its own, so the summary stays one screen.
@@ -607,7 +630,7 @@ struct ReviewSummary: View {
         .accessibilityElement(children: .combine)
     }
 
-    private var resultStone: Gem {
+    private var resultStone: Mineral {
         switch (model.game.result, model.game.mySide) {
         case ("1-0", .white?), ("0-1", .black?): .emerald
         case ("1-0", .black?), ("0-1", .white?): .ruby

@@ -34,14 +34,14 @@ struct ProfileView: View {
 
     /// The way to the stones you've earned and the boards you can play on.
     private var vitrineRow: some View {
-        let days = progress.trainedDays
+        let figures = progress.figures
         return Button { showVitrine = true } label: {
             HStack(spacing: 12) {
-                GemView(gem: Gem.allCases.last { Gem.isEarned($0, days: days) } ?? .aquamarine, forged: days >= 3 ? 1 : Gem.forge(days: days))
+                GemView(subject: figures.last.map(Subject.figure) ?? .rough(.aquamarine))
                     .frame(width: 62, height: 62)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Vitrina").font(Theme.title(21)).foregroundStyle(Theme.tin)
-                    Text("\(Gem.allCases.filter { Gem.isEarned($0, days: days) }.count) de 6 gemmes i els teus taulers").font(Theme.text(14)).foregroundStyle(Theme.muted)
+                    Text("\(figures.count) de 72 figures i els teus taulers").font(Theme.text(14)).foregroundStyle(Theme.muted)
                 }
                 Spacer(minLength: 0)
                 Manicule()

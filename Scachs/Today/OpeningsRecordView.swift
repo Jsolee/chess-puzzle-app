@@ -164,7 +164,7 @@ struct OpeningsRecordView: View {
         }
     }
 
-    private func highlight(_ record: OpeningRecord, _ label: Text, _ stone: Gem) -> some View {
+    private func highlight(_ record: OpeningRecord, _ label: Text, _ stone: Mineral) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Crystal(stone: stone, state: .mastered).frame(width: 64)
             label.font(Theme.label(12)).foregroundStyle(Theme.muted)

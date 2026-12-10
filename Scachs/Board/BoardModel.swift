@@ -128,6 +128,38 @@ struct BoardMark: Hashable { var square: Square; var role: MarkRole }
 
     private func dragging(_ spriteIndex: Int) -> Bool { drag?.id == sprites[spriteIndex].id }
 
+    /// What to return to while a refutation is on the board.
+    private var refuted: (position: Position, last: Move?)?
+
+    /// Shows why a move was wrong: plays it, answers with the engine's best reply, and takes both back.
+    /// `told` gets the reply as it lands. Cancel the task and call `endRefutation` to cut it short.
+    func refute(_ m: Move, told: @MainActor (String) -> Void) async {
+        let before = position, after = before.applying(m), asked = ContinuousClock.now
+        AutoReview.shared.hold()
+        let lines = try? await Engine.shared.analyse(startFEN: after.fen, moves: [], multiPV: 1, nodes: nil, movetimeMs: 300, searchMoves: nil, onUpdate: nil)
+        AutoReview.shared.release()
+        // An answer that had to queue arrives when you are thinking of something else: drop it.
+        guard let reply = lines?.first?.pv.first, !Task.isCancelled, position.fen == before.fen, ContinuousClock.now - asked < .seconds(2.5) else { return }
+        refuted = (before, lastMove)
+        interactive = false
+        play(m, quiet: true)
+        try? await Task.sleep(for: .milliseconds(320))
+        guard !Task.isCancelled else { return }
+        play(reply)
+        told(after.side == .white ? String(localized: "Les blanques responen \(after.san(reply)).") : String(localized: "Les negres responen \(after.san(reply))."))
+        try? await Task.sleep(for: .milliseconds(1300))
+        guard !Task.isCancelled else { return }
+        endRefutation()
+    }
+
+    func endRefutation() {
+        guard let before = refuted else { return }
+        refuted = nil
+        set(before.position)
+        lastMove = before.last
+        interactive = true
+    }
+
     func flashWrong(_ s: Square) {
         wrongSquare = (s, CACurrentMediaTime())
         Sound.wrong(); Haptics.wrong()

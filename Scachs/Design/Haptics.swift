@@ -56,24 +56,39 @@ import SwiftUI
 
     // MARK: Moments you watch
 
-    /// Holding to cut a stone: a rumble that swells and sharpens, with ticks closing in. Stop it if the finger lifts.
-    static func charge(_ seconds: Double) -> [CHHapticPatternPlayer] {
-        var beats: [Knock] = [], t = 0.0, gap = seconds / 6
+    /// When the taps of a charge land, in seconds: closer and closer. The cracks on a stone open on them.
+    static func beats(_ seconds: Double) -> [Double] {
+        var times: [Double] = [], t = 0.0, gap = seconds / 6
         while t < seconds - 0.02 {
-            let k = Float(t / seconds)
-            beats.append((t, 0.25 + k * 0.65, 0.3 + k * 0.6))
+            times.append(t)
             t += gap; gap = max(0.045, gap * 0.8)
         }
-        return play(knocks(beats), hum: hum(0, seconds, 1, 0.4), curve: [
+        return times
+    }
+
+    /// Holding to cut a stone: a rumble that swells and sharpens, with ticks closing in. Stop it if the finger lifts.
+    static func charge(_ seconds: Double) -> [CHHapticPatternPlayer] {
+        let knocksIn = beats(seconds).map { t in let k = Float(t / seconds); return (at: t, intensity: 0.3 + k * 0.7, sharpness: 0.3 + k * 0.65) }
+        return play(knocks(knocksIn), hum: hum(0, seconds, 1, 0.4), curve: [
             curve(.hapticIntensityControl, [(0, 0.12), (Float(seconds) * 0.6, 0.45), (Float(seconds), 0.95)]),
             curve(.hapticSharpnessControl, [(0, -0.3), (Float(seconds), 0.35)]),
         ])
     }
 
-    /// The stone opens: one heavy knock, a ringing that dies away and a few splinters.
+    /// The stone opens: two heavy knocks, a ringing that dies away and splinters falling further apart.
     static func shatter() {
-        play(knocks([(0, 1, 0.45), (0.055, 0.85, 0.95), (0.19, 0.55, 0.9), (0.27, 0.42, 1), (0.34, 0.34, 0.85), (0.41, 0.26, 1), (0.52, 0.18, 0.9)]),
-             hum: hum(0.02, 0.7, 0.8, 0.55), curve: fall(from: 0.02, to: 0.72))
+        play(knocks([(0, 1, 0.35), (0.032, 1, 0.95), (0.13, 0.7, 0.9), (0.19, 0.55, 1), (0.27, 0.46, 0.85), (0.36, 0.36, 1), (0.48, 0.27, 0.9), (0.63, 0.19, 1), (0.82, 0.12, 0.95)]),
+             hum: hum(0.01, 0.9, 1, 0.3), curve: fall(from: 0.07, to: 0.9))
+    }
+
+    /// Something with weight coming to rest.
+    static func land(_ weight: Float = 0.7) { play(knocks([(0, weight, 0.3), (0.034, weight * 0.4, 0.2)])) }
+    /// A figure dropping into its place: a thunk and its little ring.
+    static func slot() { play(knocks([(0, 0.95, 0.45), (0.045, 0.5, 0.9), (0.12, 0.22, 1)])) }
+    /// A series made whole: a swell, three rising strikes and a long fade.
+    static func crown() {
+        play(knocks([(0.18, 0.55, 0.5), (0.3, 0.75, 0.7), (0.42, 1, 0.85), (0.47, 0.7, 0.4), (0.68, 0.3, 1), (0.84, 0.18, 1)]),
+             hum: hum(0, 1.2, 0.75, 0.35), curve: [curve(.hapticIntensityControl, [(0, 0.1), (0.42, 1), (0.6, 0.55), (1.2, 0.02)])])
     }
 
     /// Colour rising inside a stone, ending in a click when it settles.

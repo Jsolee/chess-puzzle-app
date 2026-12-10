@@ -13,6 +13,10 @@ struct PuzzleView: View {
     @State private var context: AttemptContext = .blind
     @State private var phase: Phase = .loading
     @State private var delta: Double = 0
+    /// What the wrong move would have got in reply.
+    @State private var why: String?
+    /// Apart from the task that plays the opponent's reply: a hint may stop the refutation but never that.
+    @State private var refuteTask: Task<Void, Never>?
     @State private var failed = false
     @State private var hinted = false
     @State private var hintLevel = 0
@@ -64,7 +68,7 @@ struct PuzzleView: View {
         .sheet(item: $openLesson) { l in LessonRunnerView(meta: l) }
         .fullScreenCover(isPresented: $showChart) { ThemesView() }
         .task { if run == nil && !over { load() } }
-        .onDisappear { replyTask?.cancel() }
+        .onDisappear { replyTask?.cancel(); refuteTask?.cancel() }
     }
 
     private var title: String {
@@ -90,7 +94,7 @@ struct PuzzleView: View {
     private var subtitle: String {
         if let idea, phase == .yourMove || phase == .wrong { return String(localized: "Pensa en això: \(idea).") }
         switch phase {
-        case .wrong: return String(localized: "Torna-hi, o mira la solució.")
+        case .wrong: return why ?? String(localized: "Torna-hi, o mira la solució.")
         case .solved where delta > 0.5: return String(localized: "Resolt. +\(Int(delta.rounded()))")
         case .solved where hinted: return String(localized: "Resolt amb pista. No compta per a la puntuació.")
         case .solved: return String(localized: "Resolt.")
@@ -103,7 +107,7 @@ struct PuzzleView: View {
     /// Whose move or how it went, the rating on the right, and how far through the set.
     private var header: some View {
         VStack(alignment: .leading, spacing: 8) {
-            BoardHeader(title: Text(verbatim: title), subtitle: Text(verbatim: subtitle), warn: phase == .wrong) {
+            BoardHeader(title: Text(verbatim: title), subtitle: SANText.prose(subtitle, size: 16), warn: phase == .wrong) {
                 if !progress.isProvisional {
                     HStack(spacing: 4) {
                         Image(systemName: "crown.fill").foregroundStyle(Theme.gold)
@@ -135,6 +139,7 @@ struct PuzzleView: View {
         let solved = session.results.compactMap { $0 }.filter { $0 }.count
         return VStack(alignment: .leading, spacing: 12) {
             Text("\(solved) de \(session.results.count)").font(Theme.text(34, .semibold)).foregroundStyle(Theme.tin)
+            StoneRow()
             if let r = recommended {
                 Button { openLesson = r.lesson } label: {
                     HStack(spacing: 12) {
@@ -164,11 +169,11 @@ struct PuzzleView: View {
     // MARK: Flow
 
     private func load() {
-        replyTask?.cancel()
+        replyTask?.cancel(); refuteTask?.cancel(); board.endRefutation()
         if focus == nil { Self.unfinished = session }
         session.harderBias = UserDefaults.standard.integer(forKey: "difficulty")
         guard let (p, ctx) = session.next() else { endSession(); return }
-        run = PuzzleRun(p); context = ctx; failed = false; hinted = false; hintLevel = 0; delta = 0; idea = nil
+        run = PuzzleRun(p); context = ctx; failed = false; hinted = false; hintLevel = 0; delta = 0; idea = nil; why = nil
         phase = .loading
         board.interactive = false; board.arrows = []; board.hint = nil; board.lastMove = nil
         board.orientation = p.solverSide
@@ -219,11 +224,15 @@ struct PuzzleView: View {
                 streak = 0
             }
             phase = .wrong
+            why = nil
+            refuteTask?.cancel()
+            refuteTask = Task { @MainActor in await board.refute(m) { why = $0 } }
         }
     }
 
     private func hint() {
         guard let r = run, let e = r.expected else { return }
+        refuteTask?.cancel(); board.endRefutation()
         hintLevel += 1
         hinted = true
         if hintLevel == 1, let name = ThemeNames.idea(of: r.puzzle.themes) { idea = name }
@@ -232,6 +241,7 @@ struct PuzzleView: View {
 
     private func reveal() {
         guard let r = run else { return }
+        refuteTask?.cancel(); board.endRefutation()
         board.interactive = false; board.hint = nil; board.arrows = []
         if !failed {
             failed = true

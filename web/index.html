@@ -2,85 +2,104 @@
 <html lang="ca">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Scachs · Aprèn de les teves partides</title>
-<meta name="description" content="Escacs per a iPhone: les teves partides revisades jugada a jugada al telèfon, puzzles a la teva mida i lliçons curtes. Sense subscripció i sense compte.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Scachs · Talla les teves peces</title>
+<meta name="description" content="Escacs per a iPhone: aprèn de les teves partides i guanya, pedra a pedra, les peces amb què jugues. Sense subscripció i sense compte.">
 <meta name="theme-color" content="#030306">
 <meta property="og:title" content="Scachs">
-<meta property="og:description" content="Learn from your own games. Game review on your iPhone, puzzles and lessons.">
-<meta property="og:image" content="https://chess-puzzle-app.vercel.app/a/og.jpg">
+<meta property="og:description" content="Learn from your own games and cut the pieces you play with.">
+<meta property="og:image" content="https://scachs.pages.dev/a/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="apple-itunes-app" content="app-id=6829113197">
 <link rel="icon" href="a/icon.png">
 <link rel="apple-touch-icon" href="a/icon.png">
-<link rel="preload" as="image" href="a/cave-emerald.jpg">
-<link rel="preload" as="image" href="a/knight-00.webp">
+<link rel="preload" as="image" href="a/cave-jade.jpg">
 <style>
-:root{--field:#030306;--ink:#f5f6fb;--muted:#9aa1ba;--rule:#23253a;--good:#3fe39a;--aqua:#35c8ee;--ease:cubic-bezier(.22,1,.36,1)}
+:root{--field:#030306;--ink:#f5f6fb;--muted:#9aa1ba;--rule:#23253a;--accent:#4fcb8b;--ease:cubic-bezier(.22,1,.36,1)}
 *{box-sizing:border-box;margin:0;padding:0}
-html{background:var(--field);color:var(--ink);scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+html{background:var(--field);color:var(--ink);scroll-behavior:smooth;-webkit-text-size-adjust:100%;scrollbar-width:none}
+html::-webkit-scrollbar{display:none}
 body{font:500 18px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif;overflow-x:hidden;-webkit-font-smoothing:antialiased}
-img{display:block;max-width:100%;height:auto}
+img,canvas{display:block;max-width:100%}
 a{color:inherit}
-:focus-visible{outline:2px solid var(--ink);outline-offset:4px;border-radius:6px}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--ink);outline-offset:4px;border-radius:8px}
 .skip{position:absolute;left:-999px}.skip:focus{left:16px;top:16px;z-index:9;background:var(--ink);color:var(--field);padding:10px 14px}
-h1,h2{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",system-ui,sans-serif;font-weight:700;letter-spacing:-.02em;line-height:1.02;text-wrap:balance}
-h2{font-size:clamp(36px,5.2vw,72px)}
+h1,h2{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",system-ui,sans-serif;font-weight:700;font-stretch:expanded;letter-spacing:-.02em;line-height:1;text-wrap:balance}
+h2{font-size:clamp(34px,5.4vw,78px)}
 p{color:var(--muted);text-wrap:pretty}
-header{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:22px clamp(18px,4vw,48px);z-index:3}
+header{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:18px clamp(14px,4vw,48px);z-index:5}
 header b{font-size:20px}
-.lang{display:flex;gap:4px}
-.lang button{background:none;border:0;color:var(--muted);font:inherit;font-size:15px;min-height:44px;padding:0 10px;cursor:pointer}
+.lang{display:flex}
+.lang button{color:var(--muted);font-size:15px;min-height:44px;padding:0 10px}
 .lang button[aria-pressed=true]{color:var(--ink)}
-@media(max-width:420px){header{padding:14px 14px}.lang{gap:0}.lang button{font-size:13px;padding:0 6px}}
-.get{display:inline-flex;align-items:center;gap:10px;min-height:56px;padding:0 30px;border-radius:16px;background:var(--ink);color:var(--field);font-weight:700;text-decoration:none;transition:transform .25s var(--ease)}
+@media(max-width:420px){.lang button{font-size:13px;padding:0 6px}}
+.get{display:inline-flex;align-items:center;justify-content:center;min-height:56px;padding:0 30px;border-radius:999px;background:var(--ink);color:var(--field);font-weight:700;text-decoration:none;transition:transform .25s var(--ease)}
 .get:hover{transform:translateY(-3px)}
 
-.hero{position:relative;height:100svh;min-height:660px;overflow:hidden;text-align:center;padding:84px 18px 0}
-.hero h1{position:relative;z-index:2;max-width:13ch;margin:0 auto;font-size:clamp(44px,min(8vw,11.5svh),116px)}
-.stage{position:absolute;left:50%;bottom:0;transform:translateX(-50%);height:min(78svh,132vw);aspect-ratio:1206/1399;touch-action:pan-y;cursor:ew-resize}
-.stage .cave{position:absolute;inset:0;width:100%;height:100%;-webkit-mask-image:radial-gradient(60% 58% at 50% 58%,#000 52%,transparent 100%);mask-image:radial-gradient(60% 58% at 50% 58%,#000 52%,transparent 100%)}
-.stage .stone{position:absolute;left:15%;width:70%;bottom:19.5%;user-select:none;-webkit-user-drag:none}
-.hero .under{position:absolute;z-index:2;left:18px;right:18px;bottom:34px;display:flex;flex-direction:column;align-items:center;gap:18px}
-.hero .under p{max-width:36em;color:#c3c8dc;text-shadow:0 1px 12px #000,0 0 4px #000}
-@media(min-width:1100px){.hero .under{flex-direction:row;justify-content:space-between;align-items:flex-end;left:48px;right:48px;bottom:48px;text-align:left}.hero .under p{max-width:19em}}
-@media(max-width:700px){.stage{bottom:170px;height:min(54svh,128vw)}.hero .under p{font-size:16px}}
+/* The stone */
+.hero{--w:min(100vw - 28px,560px,50svh);position:relative;min-height:100svh;display:flex;flex-direction:column;align-items:center;text-align:center;padding:76px 14px 20px;overflow:hidden;isolation:isolate}
+.hero h1{font-size:clamp(40px,min(7vw,10.5svh),108px);max-width:12ch;position:relative;z-index:3}
+@media(min-width:900px){.hero h1{max-width:none}}
+.hero .lead{max-width:30em;margin-top:14px;color:#c3c8dc;position:relative;z-index:3;font-size:clamp(15px,1.5vw,19px)}
+.stage{position:relative;flex:none;width:var(--w);aspect-ratio:900/1044;margin-top:calc(var(--w) * -.22);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.stage .cave{position:absolute;inset:-6% -28% 0;width:156%;max-width:none;height:106%;object-fit:cover;-webkit-mask-image:radial-gradient(50% 50% at 50% 55%,#000 45%,transparent 100%);mask-image:radial-gradient(50% 50% at 50% 55%,#000 45%,transparent 100%);transition:opacity .5s var(--ease)}
+.stage #gem{position:absolute;left:11%;width:78%;bottom:18.6%;aspect-ratio:1;filter:drop-shadow(0 0 28px color-mix(in srgb,var(--accent) 55%,transparent));touch-action:pan-y;cursor:pointer}
+#sparks{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;mix-blend-mode:screen}
+.under{position:relative;z-index:3;width:min(100%,600px);margin-top:calc(var(--w) * -.14);display:flex;flex-direction:column;align-items:center;gap:10px}
+.name{font-size:clamp(22px,3.4vw,34px);color:var(--ink);font-weight:700;font-stretch:expanded;line-height:1.1;min-height:1.2em}
+.slots{display:grid;grid-template-columns:repeat(6,1fr);width:min(100%,340px)}
+.slots img{width:100%;height:auto;aspect-ratio:1;transition:transform .45s var(--ease),filter .3s}
+.slots img.no{filter:brightness(0) invert(1) opacity(.1)}
+.slots img.new{animation:drop .55s var(--ease)}
+@keyframes drop{from{transform:translateY(-70px) scale(2.2);opacity:0}}
+.hold{position:relative;min-height:56px;min-width:250px;padding:0 30px;border-radius:999px;border:1px solid var(--rule);background:#12131c;font-weight:700;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
+.hold i{position:absolute;left:0;top:0;bottom:0;width:calc(var(--c,0) * 100%);background:var(--accent)}
+.hold span{position:relative;text-shadow:0 1px 6px rgba(0,0,0,.7)}
+.hold.solid{background:var(--ink);color:var(--field)}.hold.solid span{text-shadow:none}
+.swatches{display:grid;grid-template-columns:repeat(6,44px);justify-content:center;gap:2px}
+@media(min-width:700px){.swatches{grid-template-columns:repeat(12,44px)}}
+.swatches button{width:44px;height:44px;border-radius:50%;padding:3px;border:1px solid transparent;transition:transform .25s var(--ease)}
+.swatches button:hover{transform:translateY(-3px)}
+.swatches button[aria-pressed=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,transparent)}
 
-section:not(.hero){padding:clamp(72px,11vw,160px) clamp(18px,5vw,72px)}
+section:not(.hero){padding:clamp(70px,10vw,150px) clamp(16px,5vw,72px)}
+.center{text-align:center}.center p{margin:18px auto 0;max-width:33em}
 .split{max-width:1180px;margin:0 auto;display:grid;gap:56px;align-items:center}
-@media(min-width:900px){.split{grid-template-columns:1fr 1fr;gap:80px}}
-.split p{margin-top:20px;max-width:30em}
+@media(min-width:900px){.split{grid-template-columns:1fr 1fr;gap:80px}.flip>div:first-child{order:2}}
+.split p{margin-top:18px;max-width:30em}
+.split h2+p+h2{margin-top:56px;font-size:clamp(28px,3.2vw,46px)}
 
-.board{display:grid;grid-template-columns:repeat(8,1fr);width:min(100%,520px);aspect-ratio:1;border-radius:14px;overflow:hidden;border:1px solid var(--rule);margin:0 auto}
-.sq{position:relative;border:0;background:#515a89;cursor:pointer;aspect-ratio:1;padding:0;transition:background .2s}
+/* The board */
+.board{display:grid;grid-template-columns:repeat(8,1fr);width:min(100%,560px);aspect-ratio:1;margin:44px auto 0;border-radius:16px;overflow:hidden;border:1px solid var(--rule)}
+.sq{position:relative;background:#515a89;aspect-ratio:1;padding:0;transition:background .2s}
 .sq.d{background:#313860}
-.sq img{position:absolute;left:-4%;bottom:0;width:108%;max-width:none;pointer-events:none}
-.sq.sel{background:#2f8f79}
-.sq.last{background:#2f7a74}
+.sq img{position:absolute;left:-14%;bottom:-2%;width:128%;max-width:none;pointer-events:none;height:auto}
+.sq.sel,.sq.last{background:color-mix(in srgb,var(--accent) 52%,#313860)}
 .shake{animation:shake .34s var(--ease)}
 @keyframes shake{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
-.forge{position:relative;width:min(70%,340px);aspect-ratio:1;margin:26px auto 0}
-.forge img{position:absolute;inset:0;width:100%}
-.forge .dull{filter:saturate(0) brightness(.9);opacity:.34}
-.forge .lit{clip-path:inset(calc(100% - var(--level,5.2%)) 0 0 0);transition:clip-path 1.4s var(--ease)}
-.say{min-height:3.2em;margin-top:16px;font-size:20px;color:var(--ink)}
-.again{background:none;border:1px solid var(--rule);color:var(--ink);font:inherit;font-size:15px;border-radius:12px;min-height:44px;padding:0 18px;cursor:pointer;visibility:hidden}
+.say{min-height:3.4em;margin:18px auto 0;max-width:30em;color:var(--ink);text-align:center}
+.again{display:block;margin:0 auto;border:1px solid var(--rule);border-radius:999px;min-height:44px;padding:0 20px;font-size:15px;visibility:hidden}
+
+/* The wall of figures */
+.wall{max-width:1100px;margin:52px auto 0;display:grid;gap:2px}
+@media(min-width:1000px){.wall{grid-template-columns:1fr 1fr;column-gap:48px}}
+.row{display:grid;grid-template-columns:repeat(6,1fr);position:relative;padding-top:26px;border-bottom:1px solid var(--rule)}
+.row b{position:absolute;left:0;top:6px;font-size:14px;font-weight:600;color:var(--muted)}
+.row b::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--c);margin-right:8px}
+.row canvas{width:100%;aspect-ratio:1;transition:transform .45s var(--ease)}
+.row canvas:hover{transform:translateY(-10px) scale(1.12)}
+
+/* The line is a real game's evaluation */
+.graph{display:block;width:100%;height:clamp(70px,11vw,160px)}
 
 .phones{position:relative;display:flex;justify-content:center;align-items:flex-start;gap:clamp(12px,3vw,26px)}
 .phone{width:min(46%,300px);border-radius:12% / 5.6%;border:6px solid #2b2d3d;overflow:hidden;background:#000;box-shadow:0 40px 80px rgba(0,0,0,.6)}
 .phones .phone+.phone{margin-top:64px}
-.one{display:flex;justify-content:center}.one .phone{width:min(80%,320px)}
-@media(min-width:900px){.flip>div:first-child{order:2}}
+.phone img{width:100%;height:auto}
 
-.gems{max-width:1180px;margin:48px auto 0;display:grid;grid-template-columns:repeat(3,1fr);gap:8px 12px;list-style:none;text-align:center}
-@media(min-width:900px){.gems{grid-template-columns:repeat(6,1fr)}}
-.gems img{width:100%;transition:transform .5s var(--ease)}
-.gems li:hover img{transform:translateY(-10px)}
-.gems span{display:block;font-size:15px;color:var(--muted)}
-.center{text-align:center}.center p{margin:18px auto 0;max-width:34em}
-.sets{max-width:900px;margin:40px auto 0;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-
-footer{text-align:center;padding:80px 18px 48px;border-top:1px solid var(--rule)}
+footer{text-align:center;padding:90px 18px 48px}
+footer h2{margin-bottom:36px}
 footer .links{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 26px;margin:40px 0 18px;font-size:15px}
 footer .links a{min-height:44px;display:inline-flex;align-items:center}
 footer small{display:block;color:var(--muted);font-size:13px;max-width:44em;margin:0 auto}
@@ -91,7 +110,7 @@ footer small{display:block;color:var(--muted);font-size:13px;max-width:44em;marg
 </style>
 </head>
 <body>
-<a class="skip" href="#puzzle" data-t="skip">Salta al puzzle</a>
+<a class="skip" href="#board-title" data-t="skip">Salta al tauler</a>
 <header>
   <b translate="no">Scachs</b>
   <nav class="lang" aria-label="Idioma">
@@ -103,34 +122,36 @@ footer small{display:block;color:var(--muted);font-size:13px;max-width:44em;marg
 
 <main>
 <section class="hero">
-  <h1 data-t="h1">Aprèn de les teves partides</h1>
-  <div class="stage" id="stage">
-    <img class="cave" src="a/cave-emerald.jpg" alt="" width="1206" height="1399">
-    <img class="stone" id="knight" src="a/knight-00.webp" width="480" height="480" alt="Un cavall d'escacs tallat en maragda sobre una roca" data-ta="knight">
+  <h1 data-t="h1">Talla les teves peces</h1>
+  <p class="lead" data-t="lead">Escacs per a iPhone. Aprèn de les teves partides i guanya, pedra a pedra, les peces amb què jugues.</p>
+  <canvas id="sparks"></canvas>
+  <div class="stage">
+    <img class="cave" id="cave" src="a/cave-jade.jpg" alt="">
+    <canvas id="gem" width="720" height="720" role="img" aria-label="Una pedra de jade per tallar"></canvas>
   </div>
   <div class="under">
-    <p data-t="lead">Escacs per a iPhone. Les teves partides revisades jugada a jugada, puzzles a la teva mida i lliçons curtes, sense subscripció i sense compte.</p>
-    <a class="get" href="https://apps.apple.com/app/id6829113197" data-t="get">Descarrega-la a l'App Store</a>
+    <div class="name" id="name" role="status"></div>
+    <div class="slots" id="slots" aria-hidden="true"></div>
+    <button class="hold" id="hold"><i></i><span id="holdText"></span></button>
+    <div class="swatches" id="swatches" role="group" aria-label="Tria el mineral" data-ta="pick"></div>
   </div>
 </section>
 
-<section id="puzzle" style="scroll-margin-top:20px">
-  <div class="center rise" style="margin-bottom:40px">
-    <h2 data-t="mateTitle">Mat en una</h2>
-    <p data-t="mateText">Juguen les blanques. Toca una peça i després la casella on la vols.</p>
-  </div>
-  <div class="split">
-    <div class="rise"><div class="board" id="board" role="group" aria-label="Mat en una" data-ta="boardLabel"></div></div>
-    <div class="rise center">
-      <div class="forge" id="forge">
-        <img class="dull" src="a/gem-aquamarine.webp" alt="">
-        <img class="lit" src="a/gem-aquamarine.webp" alt="">
-      </div>
-      <p class="say" id="say" role="status"></p>
-      <button class="again" id="again" data-t="again">Torna-hi</button>
-    </div>
-  </div>
+<section class="center">
+  <h2 id="board-title" class="rise" data-t="boardTitle" style="scroll-margin-top:30px">Juga amb el teu joc</h2>
+  <p class="rise" data-t="boardText">Mat en una. Les blanques són les teves peces: toca'n una i després la casella.</p>
+  <div class="rise"><div class="board" id="board" role="group" aria-label="Mat en una" data-ta="boardLabel"></div></div>
+  <p class="say" id="say" role="status"></p>
+  <button class="again" id="again" data-t="again">Torna-hi</button>
 </section>
+
+<section class="center">
+  <h2 class="rise" data-t="wallTitle">Dotze minerals, setanta-dues figures</h2>
+  <p class="rise" data-t="wallText">Cada dia que entrenes omple una pedra. Cap figura no caduca ni es compra, i amb les sis d'un mineral hi jugues.</p>
+  <div class="wall" id="wall"></div>
+</section>
+
+<svg class="graph" id="graph" viewBox="0 0 820 120" preserveAspectRatio="none" aria-hidden="true"></svg>
 
 <section>
   <div class="split flip">
@@ -141,44 +162,28 @@ footer small{display:block;color:var(--muted);font-size:13px;max-width:44em;marg
     <div class="rise">
       <h2 data-t="revTitle">Cada jugada, amb el perquè</h2>
       <p data-t="revText">Porta les partides de chess.com o de Lichess amb el teu usuari. Stockfish les analitza al teu iPhone: precisió, moments clau i què hi havia millor. Totes les que vulguis.</p>
+      <h2 data-t="missTitle">I el que se t'escapa, tres puzzles</h2>
+      <p data-t="missText">Si una tàctica et costa partides, l'app te la posa al davant fins que la veus venir.</p>
     </div>
   </div>
 </section>
 
-<section class="center">
-  <h2 class="rise" data-t="gemTitle">Una gemma per cada tram que aguantes</h2>
-  <p class="rise" data-t="gemText">Cada dia que entrenes n'omple una mica. N'hi ha sis, i cap no es perd.</p>
-  <ul class="gems rise">
-    <li><img src="a/gem-aquamarine.webp" alt="" loading="lazy"><span data-t="d3">Dia 3</span></li>
-    <li><img src="a/gem-amethyst.webp" alt="" loading="lazy"><span data-t="d7">Dia 7</span></li>
-    <li><img src="a/gem-sapphire.webp" alt="" loading="lazy"><span data-t="d14">Dia 14</span></li>
-    <li><img src="a/gem-emerald.webp" alt="" loading="lazy"><span data-t="d30">Dia 30</span></li>
-    <li><img src="a/gem-ruby.webp" alt="" loading="lazy"><span data-t="d50">Dia 50</span></li>
-    <li><img src="a/gem-topaz.webp" alt="" loading="lazy"><span data-t="d64">Dia 64</span></li>
-  </ul>
-</section>
-
 <section>
   <div class="split">
-    <div class="one rise"><div class="phone"><img data-shot="openings" src="a/openings-ca.webp" width="660" height="1435" loading="lazy" alt="Les obertures amb què guanyes i amb què perds"></div></div>
+    <div class="phones rise">
+      <div class="phone"><img data-shot="openings" src="a/openings-ca.webp" width="660" height="1435" loading="lazy" alt="Les obertures amb què guanyes i amb què perds"></div>
+      <div class="phone"><img data-shot="boards" src="a/boards-ca.webp" width="660" height="1435" loading="lazy" alt="La vitrina amb les sèries de figures"></div>
+    </div>
     <div class="rise">
       <h2 data-t="opTitle">On guanyes i on perds</h2>
       <p data-t="opText">Les obertures de les teves partides, amb la que millor et va i la que més et costa. I 70 lliçons i 100.000 puzzles per posar-hi remei.</p>
     </div>
   </div>
 </section>
-
-<section class="center">
-  <h2 class="rise" data-t="setTitle">Cristall, ceràmica, fusta i marbre</h2>
-  <p class="rise" data-t="setText">La fusta i el marbre es guanyen analitzant partides uns quants dies seguits.</p>
-  <div class="sets rise">
-    <img src="a/set-crystal.webp" alt="" loading="lazy"><img src="a/set-ceramic.webp" alt="" loading="lazy">
-    <img src="a/set-wood.webp" alt="" loading="lazy"><img src="a/set-marble.webp" alt="" loading="lazy">
-  </div>
-</section>
 </main>
 
 <footer>
+  <h2 class="rise" data-t="end">La primera pedra t'espera</h2>
   <a class="get" href="https://apps.apple.com/app/id6829113197" data-t="get">Descarrega-la a l'App Store</a>
   <div class="links">
     <a href="https://github.com/Jsolee/chess-puzzle-app" data-t="code">Codi font</a>
@@ -191,78 +196,284 @@ footer small{display:block;color:var(--muted);font-size:13px;max-width:44em;marg
 <script>
 document.documentElement.classList.add('js');
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const T = {
- es:{title:'Scachs · Aprende de tus partidas',skip:'Ir al puzle',h1:'Aprende de tus partidas',knight:'Un caballo de ajedrez tallado en esmeralda sobre una roca',lead:'Ajedrez para iPhone. Tus partidas revisadas jugada a jugada, puzles a tu medida y lecciones cortas, sin suscripción y sin cuenta.',get:'Descárgala en el App Store',mateTitle:'Mate en una',mateText:'Juegan las blancas. Toca una pieza y después la casilla donde la quieres.',boardLabel:'Mate en una',again:'Otra vez',won:'Mate. Así se llena la gema, un día tras otro.',lost:'Esa no es. Mira la última fila.',revTitle:'Cada jugada, con su porqué',revText:'Trae las partidas de chess.com o de Lichess con tu usuario. Stockfish las analiza en tu iPhone: precisión, momentos clave y qué había mejor. Todas las que quieras.',gemTitle:'Una gema por cada tramo que aguantas',gemText:'Cada día que entrenas llena un poco. Hay seis, y ninguna se pierde.',d3:'Día 3',d7:'Día 7',d14:'Día 14',d30:'Día 30',d50:'Día 50',d64:'Día 64',opTitle:'Dónde ganas y dónde pierdes',opText:'Las aperturas de tus partidas, con la que mejor te va y la que más te cuesta. Y 70 lecciones y 100.000 puzles para ponerle remedio.',setTitle:'Cristal, cerámica, madera y mármol',setText:'La madera y el mármol se ganan analizando partidas varios días seguidos.',code:'Código fuente',privacy:'Privacidad',help:'Soporte',legal:'Software libre bajo GPLv3, con Stockfish. Puzles de la base de datos de Lichess (CC0). Scachs no está afiliada a chess.com ni a Lichess.'},
- en:{title:'Scachs · Learn from your own games',skip:'Skip to the puzzle',h1:'Learn from your own games',knight:'A chess knight cut from emerald, standing on a rock',lead:'Chess for iPhone. Your games reviewed move by move, puzzles your size and short lessons, with no subscription and no account.',get:'Get it on the App Store',mateTitle:'Mate in one',mateText:'White to play. Tap a piece, then the square you want it on.',boardLabel:'Mate in one',again:'Try again',won:'Mate. That is how the gem fills, one day after another.',lost:'Not that one. Look at the back rank.',revTitle:'Every move, explained',revText:'Bring your games from chess.com or Lichess with your username. Stockfish analyses them on your iPhone: accuracy, key moments and what was better. As many as you like.',gemTitle:'A gem for every stretch you keep going',gemText:'Each day you train fills a little. There are six, and none is ever lost.',d3:'Day 3',d7:'Day 7',d14:'Day 14',d30:'Day 30',d50:'Day 50',d64:'Day 64',opTitle:'Where you win and lose',opText:'The openings from your own games, with your best and your hardest. And 70 lessons and 100,000 puzzles to do something about it.',setTitle:'Crystal, ceramic, wood and marble',setText:'Wood and marble are earned by analysing games a few days in a row.',code:'Source code',privacy:'Privacy',help:'Support',legal:'Free software under GPLv3, using Stockfish. Puzzles from the Lichess database (CC0). Scachs is not affiliated with chess.com or Lichess.'}
+const $ = id => document.getElementById(id);
+
+const MINERALS = {aquamarine:'#35c9ee',amethyst:'#9b4dff',sapphire:'#2f6bff',emerald:'#17d97c',ruby:'#ff2d55',topaz:'#ffab2e',
+                  rose:'#ff7ab0',citrine:'#ffd43b',jade:'#4fcb8b',lapis:'#4a63f0',opal:'#bfd9ff',obsidian:'#9c86d8'};
+const NAMES = {
+  ca:{aquamarine:['Aiguamarina',"d'aiguamarina"],amethyst:['Ametista',"d'ametista"],sapphire:['Safir','de safir'],emerald:['Maragda','de maragda'],ruby:['Robí','de robí'],topaz:['Topazi','de topazi'],rose:['Quars rosa','de quars rosa'],citrine:['Citrí','de citrí'],jade:['Jade','de jade'],lapis:['Lapislàtzuli','de lapislàtzuli'],opal:['Òpal',"d'òpal"],obsidian:['Obsidiana',"d'obsidiana"]},
+  es:{aquamarine:['Aguamarina','de aguamarina'],amethyst:['Amatista','de amatista'],sapphire:['Zafiro','de zafiro'],emerald:['Esmeralda','de esmeralda'],ruby:['Rubí','de rubí'],topaz:['Topacio','de topacio'],rose:['Cuarzo rosa','de cuarzo rosa'],citrine:['Citrino','de citrino'],jade:['Jade','de jade'],lapis:['Lapislázuli','de lapislázuli'],opal:['Ópalo','de ópalo'],obsidian:['Obsidiana','de obsidiana']},
+  en:{aquamarine:['Aquamarine','aquamarine'],amethyst:['Amethyst','amethyst'],sapphire:['Sapphire','sapphire'],emerald:['Emerald','emerald'],ruby:['Ruby','ruby'],topaz:['Topaz','topaz'],rose:['Rose quartz','rose quartz'],citrine:['Citrine','citrine'],jade:['Jade','jade'],lapis:['Lapis lazuli','lapis lazuli'],opal:['Opal','opal'],obsidian:['Obsidian','obsidian']}
 };
-const ca = {title:document.title,won:'Mat. Així s\'omple la gemma, un dia rere l\'altre.',lost:'Aquesta no. Mira l\'última fila.'};
-document.querySelectorAll('[data-t]').forEach(e => ca[e.dataset.t] = e.textContent);
-document.querySelectorAll('[data-ta]').forEach(e => ca[e.dataset.ta] = e.getAttribute('alt') ?? e.getAttribute('aria-label'));
-T.ca = ca;
+const PIECE = {ca:{p:'El peó %',n:'El cavall %',b:"L'alfil %",r:'La torre %',q:'La dama %',k:'El rei %'},
+               es:{p:'El peón %',n:'El caballo %',b:'El alfil %',r:'La torre %',q:'La dama %',k:'El rey %'},
+               en:{p:'The % pawn',n:'The % knight',b:'The % bishop',r:'The % rook',q:'The % queen',k:'The % king'}};
+
+const T = {
+ ca:{series:'La sèrie %',hold:'Mantén per tallar-la',holding:'Aguanta',more:"Talla'n una altra",play:'Juga-hi',whole:'El joc % és teu',won:"Mat. A l'app, cada dia que entrenes omple la pedra següent.",lost:"Aquesta no. Mira l'última fila.",stone:'Una pedra % per tallar'},
+ es:{series:'La serie %',hold:'Mantén para tallarla',holding:'Aguanta',more:'Talla otra',play:'Juega con él',whole:'El juego % es tuyo',won:'Mate. En la app, cada día que entrenas llena la piedra siguiente.',lost:'Esa no es. Mira la última fila.',stone:'Una piedra % por tallar',
+  title:'Scachs · Talla tus piezas',skip:'Ir al tablero',h1:'Talla tus piezas',lead:'Ajedrez para iPhone. Aprende de tus partidas y gana, piedra a piedra, las piezas con las que juegas.',pick:'Elige el mineral',boardTitle:'Juega con tu juego',boardText:'Mate en una. Las blancas son tus piezas: toca una y después la casilla.',boardLabel:'Mate en una',again:'Otra vez',wallTitle:'Doce minerales, setenta y dos figuras',wallText:'Cada día que entrenas llena una piedra. Ninguna figura caduca ni se compra, y con las seis de un mineral juegas.',revTitle:'Cada jugada, con su porqué',revText:'Trae las partidas de chess.com o de Lichess con tu usuario. Stockfish las analiza en tu iPhone: precisión, momentos clave y qué había mejor. Todas las que quieras.',missTitle:'Y lo que se te escapa, tres puzles',missText:'Si una táctica te cuesta partidas, la app te la pone delante hasta que la ves venir.',opTitle:'Dónde ganas y dónde pierdes',opText:'Las aperturas de tus partidas, con la que mejor te va y la que más te cuesta. Y 70 lecciones y 100.000 puzles para ponerle remedio.',end:'Tu primera piedra te espera',get:'Descárgala en el App Store',code:'Código fuente',privacy:'Privacidad',help:'Soporte',legal:'Software libre bajo GPLv3, con Stockfish. Puzles de la base de datos de Lichess (CC0). Scachs no está afiliada a chess.com ni a Lichess.'},
+ en:{series:'The % series',hold:'Hold to cut it',holding:'Keep holding',more:'Cut another',play:'Play with it',whole:'The % set is yours',won:'Mate. In the app, every day you train fills the next stone.',lost:'Not that one. Look at the back rank.',stone:'An uncut % stone',
+  title:'Scachs · Cut your own pieces',skip:'Skip to the board',h1:'Cut your own pieces',lead:'Chess for iPhone. Learn from your own games and win, stone by stone, the pieces you play with.',pick:'Pick the mineral',boardTitle:'Play with your set',boardText:'Mate in one. White is your pieces: tap one, then the square.',boardLabel:'Mate in one',again:'Try again',wallTitle:'Twelve minerals, seventy-two figures',wallText:'Every day you train fills a stone. No figure expires or is sold, and with all six of a mineral you play.',revTitle:'Every move, explained',revText:'Bring your games from chess.com or Lichess with your username. Stockfish analyses them on your iPhone: accuracy, key moments and what was better. As many as you like.',missTitle:'And what slips past you, three puzzles',missText:'If a tactic keeps costing you games, the app puts it in front of you until you see it coming.',opTitle:'Where you win and lose',opText:'The openings from your own games, with your best and your hardest. And 70 lessons and 100,000 puzzles to do something about it.',end:'Your first stone is waiting',get:'Get it on the App Store',code:'Source code',privacy:'Privacy',help:'Support',legal:'Free software under GPLv3, using Stockfish. Puzzles from the Lichess database (CC0). Scachs is not affiliated with chess.com or Lichess.'}
+};
+T.ca.title = document.title;
+document.querySelectorAll('[data-t]').forEach(e => T.ca[e.dataset.t] = e.textContent);
+document.querySelectorAll('[data-ta]').forEach(e => T.ca[e.dataset.ta] = e.getAttribute('aria-label'));
 let lang = 'ca';
-function speak(l){
-  lang = l; const t = T[l];
-  document.documentElement.lang = l; document.title = t.title;
-  document.querySelectorAll('[data-t]').forEach(e => e.textContent = t[e.dataset.t]);
-  document.querySelectorAll('[data-ta]').forEach(e => e.setAttribute(e.tagName === 'IMG' ? 'alt' : 'aria-label', t[e.dataset.ta]));
-  document.querySelectorAll('[data-shot]').forEach(e => e.src = `a/${e.dataset.shot}-${l}.webp`);
-  document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === l));
+
+const images = {};
+function img(src){
+  if (!images[src]) { const i = new Image(); i.src = src; images[src] = i; }
+  return images[src];
 }
-document.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => speak(b.dataset.lang));
-const asked = new URLSearchParams(location.search).get('lang') || (navigator.language || 'en').slice(0,2);
-speak(T[asked] ? asked : 'en');
+const ready = i => i.complete && i.naturalWidth ? Promise.resolve() : new Promise(r => { i.addEventListener('load', r, {once:true}); i.addEventListener('error', r, {once:true}); });
 
-// The stone turns with the pointer. Frames 36..47 then 0..11 are one sweep from left to right.
-const knight = document.getElementById('knight'), frames = [];
-const frame = x => (36 + Math.round(Math.max(0, Math.min(1, x)) * 23)) % 48;
-const turn = x => { const f = frames[frame(x)]; if (f && f.complete) knight.src = f.src; };
-addEventListener('load', () => {
-  for (let i = 0; i < 48; i++) { const im = new Image(); im.src = `a/knight-${String(i).padStart(2,'0')}.webp`; frames.push(im); }
+/* ---------- the stone you cut ---------- */
+const gem = $('gem'), g = gem.getContext('2d'), sparks = $('sparks'), s = sparks.getContext('2d'), hold = $('hold');
+const owned = {}, ORDER = ['p','n','b','r','q','k'], HOLD = 1800;
+let mineral = 'jade', shown = null /* the figure out of the stone */, pressed = 0, charge = 0, burst = 0, spinUntil = 0, phase = 0, running = false, last = 0;
+const mine = () => owned[mineral] ||= [];
+
+// A repeatable stream, so every frame puts the same splinter in the same place.
+function dice(seed){ let x = seed * 2654435761 >>> 0 || 1; return (a = 0, b = 1) => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return a + (x % 10000) / 10000 * (b - a); }; }
+
+function frame(sheet, count, at){
+  const cell = sheet.naturalWidth / 4, i = Math.floor(at) % count, j = (i + 1) % count;
+  g.globalAlpha = 1; g.drawImage(sheet, (i % 4) * cell, Math.floor(i / 4) * cell, cell, cell, 0, 0, 720, 720);
+  g.globalAlpha = at - Math.floor(at); g.drawImage(sheet, (j % 4) * cell, Math.floor(j / 4) * cell, cell, cell, 0, 0, 720, 720);
+  g.globalAlpha = 1;
+}
+
+function drawGem(now){
+  const sheet = shown ? img(`a/turn-${shown}-${mineral}.webp`) : img(`a/rough-${mineral}.webp`);
+  if (!sheet.complete || !sheet.naturalWidth) return;
+  g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,720,720); g.globalCompositeOperation = 'source-over';
+  const count = shown ? 12 : 16, shake = still || shown ? 0 : charge * charge;
+  g.translate(360 + Math.sin(now / 16) * shake * 12, 360 + Math.cos(now / 21) * shake * 8);
+  g.rotate(Math.sin(now / 19) * shake * .045);
+  const grow = shown ? 1 - (still ? 0 : Math.exp(-7 * (now - burst) / 1000) * Math.cos(10 * (now - burst) / 1000) * .5) : 1 + charge * .06;
+  g.scale(grow, grow); g.translate(-360, -360);
+  frame(sheet, count, phase * count);
+  if (!shown && charge > 0) {
+    // Light finding its way out: cracks, only where there is stone.
+    g.globalCompositeOperation = 'source-atop';
+    g.fillStyle = `rgba(255,255,255,${charge * .28})`; g.fillRect(0,0,720,720);
+    const roll = dice(7);
+    g.strokeStyle = '#fff'; g.lineCap = 'round'; g.lineJoin = 'round'; g.lineWidth = 2 + charge * 5;
+    g.shadowColor = MINERALS[mineral]; g.shadowBlur = 16;
+    for (let i = 0; i < 12; i++) {
+      let angle = i * 2.4 + roll(-.4,.4), x = 720 * (.5 + roll(-.08,.08)), y = 720 * (.64 + roll(-.08,.08));
+      const points = [[x,y]];
+      for (let k = 0; k < 5; k++) { angle += roll(-.7,.7); const step = 720 * roll(.04,.09); x += Math.cos(angle) * step; y += Math.sin(angle) * step; points.push([x,y]); }
+      if (charge < i / 13) continue;
+      const open = Math.min(1, (charge - i / 13) / .12 + .25) * 5;
+      g.beginPath(); g.moveTo(...points[0]);
+      for (let k = 1; k <= Math.ceil(open); k++) g.lineTo(...points[k]);
+      g.stroke();
+    }
+    g.shadowBlur = 0;
+  }
+}
+
+function drawSparks(now){
+  const box = sparks.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
+  if (sparks.width !== Math.round(box.width * dpr)) { sparks.width = box.width * dpr; sparks.height = box.height * dpr; }
+  s.setTransform(dpr,0,0,dpr,0,0); s.clearRect(0,0,box.width,box.height);
   if (still) return;
-  frames[47].decode().then(() => {
-    const start = performance.now();
-    (function sweep(now){
-      const k = Math.min(1, (now - start) / 1800), e = 1 - Math.pow(1 - k, 4);
-      turn(.5 + Math.sin(e * Math.PI * 2) * .5 * (1 - e * .4));
-      if (k < 1) requestAnimationFrame(sweep);
-    })(start);
-  }).catch(() => {});
-});
-addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && scrollY < innerHeight) turn(e.clientX / innerWidth); }, {passive:true});
-const stage = document.getElementById('stage');
-stage.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') { const r = stage.getBoundingClientRect(); turn((e.clientX - r.left) / r.width); } }, {passive:true});
+  const at = gem.getBoundingClientRect(), cx = at.left - box.left + at.width / 2, cy = at.top - box.top + at.height * .62, colour = MINERALS[mineral];
+  if (!shown && charge > .02) {
+    const roll = dice(11);
+    for (let i = 0; i < 60; i++) {
+      const angle = roll(0, 6.283), speed = roll(.5,1.1), shift = roll(), size = roll(1.4,3.4), k = (now / 1000 * speed + shift) % 1;
+      const reach = at.width * (.75 * (1 - k * k) + .12);
+      s.globalAlpha = charge * Math.min(1, k * 2.5); s.fillStyle = colour;
+      s.beginPath(); s.arc(cx + Math.cos(angle) * reach, cy + Math.sin(angle) * reach, size / 2, 0, 6.283); s.fill();
+    }
+  }
+  const t = (now - burst) / 1000;
+  if (burst && t < 2.4) {
+    if (t < .9) { const k = 1 - Math.pow(1 - t / .9, 3); s.globalAlpha = Math.pow(1 - t / .9, 1.4); s.strokeStyle = colour; s.lineWidth = 24 * (1 - k) + 2; s.beginPath(); s.arc(cx, cy, at.width * (.15 + .9 * k), 0, 6.283); s.stroke(); }
+    const roll = dice(3);
+    for (let i = 0; i < 110; i++) {
+      const angle = roll(0,6.283), speed = roll(260,1250), spin = roll(-9,9), long = roll(7,32), life = roll(1,2.4);
+      if (t >= life) continue;
+      const flown = speed * (1 - Math.exp(-2.8 * t)) / 2.8, glint = Math.abs(Math.sin(spin * t * 1.7 + i));
+      s.save(); s.translate(cx + Math.cos(angle) * flown, cy + Math.sin(angle) * flown + 150 * t * t); s.rotate(spin * t);
+      s.globalAlpha = Math.min(1, (life - t) / (life * .5)) * (.65 + glint * .35); s.fillStyle = glint > .8 ? '#fff' : colour;
+      s.beginPath(); s.moveTo(0,-long/2); s.lineTo(long*.3,long/2); s.lineTo(-long*.24,long*.3); s.closePath(); s.fill(); s.restore();
+    }
+    if (t < .3) { const flash = s.createRadialGradient(cx,cy,0,cx,cy,box.height * .6); flash.addColorStop(0,'#fff'); flash.addColorStop(1,'transparent'); s.globalAlpha = .85 * Math.pow(1 - t / .3, 2); s.fillStyle = flash; s.fillRect(0,0,box.width,box.height); }
+  }
+  s.globalAlpha = 1;
+}
 
-// Mate in one: Re8#.
+// Nothing loops on its own: the frame runs only while something is happening.
+function tick(now){
+  const dt = Math.min(50, now - last); last = now;
+  if (pressed) { charge = Math.min(1, (now - pressed) / HOLD); if (charge >= 1) cut(now); }
+  else if (charge > 0) charge = Math.max(0, charge - dt / 400);
+  const spinning = now < spinUntil;
+  if (spinning && !still) phase = (phase + dt / 5200 * (1 + Math.max(0, 1.2 - (now - burst) / 700) * 4)) % 1;
+  hold.style.setProperty('--c', shown ? 0 : charge);
+  drawGem(now); drawSparks(now);
+  if (pressed || charge > 0 || spinning || (burst && now - burst < 2600)) requestAnimationFrame(tick);
+  else running = false;
+}
+function wake(){ if (!running) { running = true; last = performance.now(); requestAnimationFrame(tick); } }
+function turnFor(ms){ spinUntil = performance.now() + ms; wake(); }
+
+function press(){
+  if (pressed || shown) return;
+  if (still) { cut(performance.now()); return; }
+  pressed = performance.now(); label(); turnFor(HOLD + 200); navigator.vibrate?.([12,260,14,220,16,180,18,140,22,110,26,90,30,70,34]);
+}
+function release(){ if (!pressed) return; pressed = 0; label(); navigator.vibrate?.(0); wake(); }
+
+async function cut(now){
+  pressed = 0; charge = 0;
+  const missing = ORDER.filter(p => !mine().includes(p));
+  const pool = missing.length > 1 ? missing.filter(p => p !== 'k') : missing;
+  const piece = pool[Math.floor(Math.random() * pool.length)];
+  mine().push(piece);
+  const sheet = img(`a/turn-${piece}-${mineral}.webp`), at = mineral;
+  await ready(sheet);
+  if (at !== mineral) return;
+  shown = piece; burst = performance.now(); phase = 0; turnFor(5000);
+  navigator.vibrate?.([60,30,40,60,20,70,14,90,10]);
+  slots(piece); label(); drawBoardPieces();
+}
+
+function label(){
+  const t = T[lang], of = NAMES[lang][mineral][1], whole = mine().length === 6;
+  $('name').textContent = shown ? (whole ? t.whole.replace('%', of) : PIECE[lang][shown].replace('%', of)) : t.series.replace('%', of);
+  $('holdText').textContent = shown ? (whole ? t.play : t.more) : pressed ? t.holding : t.hold;
+  hold.classList.toggle('solid', !!shown);
+  gem.setAttribute('aria-label', shown ? $('name').textContent : t.stone.replace('%', of));
+}
+function slots(fresh){
+  $('slots').replaceChildren(...ORDER.map(p => {
+    const i = new Image(); i.src = `a/fig-${p}-${mineral}.webp`; i.alt = ''; i.width = i.height = 220;
+    i.className = mine().includes(p) ? (p === fresh ? 'new' : '') : 'no';
+    return i;
+  }));
+}
+async function pick(m){
+  mineral = m; shown = null; burst = 0; charge = 0; pressed = 0; phase = 0;
+  document.documentElement.style.setProperty('--accent', MINERALS[m]);
+  $('cave').src = `a/cave-${m}.jpg`;
+  document.querySelectorAll('#swatches button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m));
+  slots(); label(); drawBoardPieces();
+  await ready(img(`a/rough-${m}.webp`));
+  if (m === mineral) { turnFor(2600); }
+}
+function next(){
+  if (mine().length === 6) { document.getElementById('board-title').scrollIntoView(); return; }
+  shown = null; burst = 0; phase = 0; label(); turnFor(1800);
+}
+
+for (const [i, target] of [hold, gem].entries()) {
+  target.addEventListener('pointerdown', e => { if (e.button) return; if (!shown) press(); });
+  for (const type of ['pointerup','pointercancel','pointerleave']) target.addEventListener(type, release);
+  target.addEventListener('contextmenu', e => e.preventDefault());
+}
+let heldOnShown = false;
+hold.addEventListener('pointerdown', () => heldOnShown = !!shown, true);
+hold.addEventListener('click', e => { if (e.detail && heldOnShown) next(); });
+hold.addEventListener('keydown', e => { if (e.repeat || !['Enter',' '].includes(e.key)) return; e.preventDefault(); shown ? next() : press(); });
+hold.addEventListener('keyup', e => { if (['Enter',' '].includes(e.key)) { e.preventDefault(); release(); } });
+gem.addEventListener('pointermove', e => { if (pressed || !e.movementX || still) return; phase = (phase + e.movementX / 900 + 1) % 1; wake(); if (!running) drawGem(performance.now()); });
+
+$('swatches').replaceChildren(...Object.keys(MINERALS).map(m => {
+  const b = document.createElement('button'); b.dataset.m = m;
+  b.innerHTML = `<img src="a/swatch-${m}.webp" alt="" width="40" height="40">`;
+  b.onclick = () => pick(m);
+  return b;
+}));
+
+/* ---------- mate in one: Re8# ---------- */
 const START = {g8:'bk',a5:'br',d4:'bn',a7:'bp',f7:'bp',g7:'bp',h7:'bp',g1:'wk',e1:'wr',a2:'wp',b2:'wp',f2:'wp',g2:'wp',h2:'wp'};
-const board = document.getElementById('board'), say = document.getElementById('say'), again = document.getElementById('again'), forge = document.getElementById('forge');
-let pos, from, done;
-function draw(marks = []){
+const board = $('board'), say = $('say'), again = $('again');
+let pos, from, done, marks = [];
+const picture = code => code[0] === 'w' ? `a/w-${code[1]}-${mineral}.webp` : `a/onyx-${code[1]}.webp`;
+function draw(){
   board.replaceChildren();
   for (let r = 8; r >= 1; r--) for (let f = 0; f < 8; f++) {
-    const s = 'abcdefgh'[f] + r, b = document.createElement('button');
-    b.className = 'sq' + ((f + r) % 2 ? ' d' : '') + (s === from ? ' sel' : '') + (marks.includes(s) ? ' last' : '');
-    b.setAttribute('aria-label', s + (pos[s] ? ' ' + pos[s] : '')); b.dataset.s = s;
-    if (pos[s]) { const i = new Image(); i.src = `a/${pos[s]}.webp`; i.alt = ''; b.append(i); }
-    b.onclick = () => tap(s);
+    const sq = 'abcdefgh'[f] + r, b = document.createElement('button');
+    b.className = 'sq' + ((f + r) % 2 ? ' d' : '') + (sq === from ? ' sel' : '') + (marks.includes(sq) ? ' last' : '');
+    b.setAttribute('aria-label', sq + (pos[sq] ? ' ' + pos[sq] : '')); b.dataset.s = sq;
+    if (pos[sq]) { const i = new Image(); i.src = picture(pos[sq]); i.alt = ''; i.dataset.code = pos[sq]; i.loading = 'lazy'; b.append(i); }
+    b.onclick = () => tap(sq);
     board.append(b);
   }
 }
-function tap(s){
+function drawBoardPieces(){ board.querySelectorAll('img').forEach(i => i.src = picture(i.dataset.code)); }
+function tap(sq){
   if (done) return;
-  if (pos[s]?.[0] === 'w') { from = s; draw(); board.querySelector(`[data-s=${s}]`).focus(); return; }
+  if (pos[sq]?.[0] === 'w') { from = sq; draw(); board.querySelector(`[data-s=${sq}]`).focus(); return; }
   if (!from) return;
-  if (from === 'e1' && s === 'e8') {
-    delete pos.e1; pos.e8 = 'wr'; from = null; done = true; draw(['e1','e8','g8']);
-    forge.style.setProperty('--level', '58%'); say.textContent = T[lang].won; again.style.visibility = 'visible';
-    if (forge.getBoundingClientRect().bottom > innerHeight) setTimeout(() => forge.scrollIntoView({block:'center', behavior: still ? 'auto' : 'smooth'}), 500);
-    navigator.vibrate?.([18, 40, 12, 30, 8]);
+  if (from === 'e1' && sq === 'e8') {
+    delete pos.e1; pos.e8 = 'wr'; from = null; done = true; marks = ['e1','e8','g8']; draw();
+    say.textContent = T[lang].won; again.style.visibility = 'visible'; navigator.vibrate?.([18,40,12,30,8]);
   } else {
     from = null; draw(); say.textContent = T[lang].lost; navigator.vibrate?.(40);
     board.classList.remove('shake'); void board.offsetWidth; board.classList.add('shake');
   }
 }
-function reset(){ pos = {...START}; from = null; done = false; say.textContent = ''; again.style.visibility = 'hidden'; forge.style.removeProperty('--level'); draw(); }
-again.onclick = reset; reset();
+function reset(){ pos = {...START}; from = null; done = false; marks = []; say.textContent = ''; again.style.visibility = 'hidden'; draw(); }
+again.onclick = reset;
+
+/* ---------- the wall ---------- */
+const wall = $('wall');
+wall.replaceChildren(...Object.keys(MINERALS).map(m => {
+  const row = document.createElement('div'); row.className = 'row rise'; row.dataset.m = m; row.style.setProperty('--c', MINERALS[m]);
+  row.append(document.createElement('b'), ...ORDER.map(p => {
+    const c = document.createElement('canvas'); c.width = c.height = 220; c.dataset.f = `${p}-${m}`;
+    c.setAttribute('role','img');
+    c.addEventListener('pointerenter', () => spin(c)); c.addEventListener('click', () => spin(c));
+    return c;
+  }));
+  return row;
+}));
+async function still0(c){ const i = img(`a/fig-${c.dataset.f}.webp`); await ready(i); c.getContext('2d').clearRect(0,0,220,220); c.getContext('2d').drawImage(i,0,0,220,220); }
+// One turn there and back when you touch it.
+async function spin(c){
+  if (still || c.dataset.busy) return; c.dataset.busy = 1;
+  const sheet = img(`a/turn-${c.dataset.f}.webp`); await ready(sheet);
+  const x = c.getContext('2d'), start = performance.now();
+  (function step(now){
+    const k = Math.min(1, (now - start) / 1500), i = Math.floor((1 - Math.pow(1 - k, 3)) * 12) % 12, cell = sheet.naturalWidth / 4;
+    x.clearRect(0,0,220,220); x.drawImage(sheet, (i % 4) * cell, Math.floor(i / 4) * cell, cell, cell, 0, 0, 220, 220);
+    k < 1 ? requestAnimationFrame(step) : delete c.dataset.busy;
+  })(start);
+}
+const rows = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.querySelectorAll('canvas').forEach(still0); rows.unobserve(e.target); } }), {rootMargin:'400px'});
+wall.querySelectorAll('.row').forEach(r => rows.observe(r));
+
+/* ---------- a real game's evaluation, as the horizon ---------- */
+const EVAL = [54,54,54,54,54,52,56,55,54,52,58,60,71,64,75,75,72,73,83,80,84,65,81,75,81,63,82,72,73,67,82,84,84,86,85,72,73,55,69,69,83,44,48,24,44,44,48,27,26,27,27,9,48,48,85,47,74,55,56,47,64,64,74,57,57,50,89,83,95,54,71,27,21,13,13,13,11,11,11,11,11,10,10];
+const line = 'M' + EVAL.map((v,i) => `${(i * 10).toFixed(0)},${(112 - v).toFixed(0)}`).join('L');
+$('graph').innerHTML = `<path d="${line}L820,120L0,120Z" fill="color-mix(in srgb,var(--accent) 12%,transparent)"/><path d="${line}" fill="none" stroke="var(--accent)" stroke-width="2" vector-effect="non-scaling-stroke"/>`;
+
+/* ---------- language ---------- */
+function speak(l){
+  lang = l; const t = T[l];
+  document.documentElement.lang = l; document.title = t.title;
+  document.querySelectorAll('[data-t]').forEach(e => e.textContent = t[e.dataset.t]);
+  document.querySelectorAll('[data-ta]').forEach(e => e.setAttribute('aria-label', t[e.dataset.ta]));
+  document.querySelectorAll('[data-shot]').forEach(e => e.src = `a/${e.dataset.shot}-${l}.webp`);
+  document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === l));
+  document.querySelectorAll('#swatches button').forEach(b => b.setAttribute('aria-label', NAMES[l][b.dataset.m][0]));
+  wall.querySelectorAll('.row').forEach(r => {
+    r.querySelector('b').textContent = NAMES[l][r.dataset.m][0];
+    r.querySelectorAll('canvas').forEach(c => c.setAttribute('aria-label', PIECE[l][c.dataset.f[0]].replace('%', NAMES[l][r.dataset.m][1])));
+  });
+  label(); if (done !== undefined && say.textContent) say.textContent = done ? t.won : t.lost;
+}
+document.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => speak(b.dataset.lang));
+reset();
+const asked = new URLSearchParams(location.search).get('lang') || (navigator.language || 'en').slice(0,2);
+speak(T[asked] ? asked : 'en');
+pick('jade');
 
 const seen = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); seen.unobserve(e.target); } }), {rootMargin:'0px 0px -80px'});
 document.querySelectorAll('.rise').forEach(e => seen.observe(e));

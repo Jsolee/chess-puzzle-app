@@ -19,7 +19,7 @@ Implementation: `Scachs/Design/Theme.swift` and `Scachs/Design/Components.swift`
 - **Buttons:** one white capsule for the thing to do (`.plaque`), glass capsules for the rest, tools in a floating glass `Dock`. The tab bar is a pill of glass. In the review dock the tools are icons only, named for VoiceOver.
 - **Haptics** (`Haptics.swift`): every button knocks low as it goes down (`press`, `CardButtonStyle`), tabs and segments tick. Moments you watch get shapes, not knocks: `charge` swells while you hold to cut, `shatter` when the stone opens, `fill` while colour rises, `count` while a review's figures roll up, `verdict` once you stop on a brilliant, best or bad move, `mate`.
 - **Outside the app:** a gem widget (Home and Lock Screen), one optional daily notice with the stone's picture, only on days not yet trained (`Reminder.swift`), and the review summary as a picture to share (`ShareCard`).
-- **Web:** `web/index.html`, served at chess-puzzle-app.vercel.app (`vercel.json`): the cave and a knight that turns with the pointer, and a mate in one that fills a gem.
+- **Web:** `web/index.html`, at scachs.pages.dev (Cloudflare Pages): the first screen is a rough stone you hold to cut, in any of the twelve minerals; then a mate in one played with that set, the 72 figures, and real captures. Nothing loops on its own.
 - **Motion:** three tokens in `Motion` (press, state, reward). The signatures are the gem's slow sway and the reflex wave. `Reduce Motion` stills the sway, the tilt and the glints.
 - **No period theme:** nothing medieval, no maps, heraldry, wax or blackletter. Icons are SF Symbols.
 - **Themes:** 45 puzzle themes in five groups, each a crystal that grows: bare rock, a first shard, the whole cluster (`ThemesView`, art in `cluster-*.webp`).

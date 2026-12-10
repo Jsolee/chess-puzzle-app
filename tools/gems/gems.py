@@ -18,6 +18,10 @@ RES, SAMPLES, ELEV, AZ = opt('--res', 700), opt('--samples', 128), opt('--elev',
 
 # absorption colour, absorption density, glow colour, glow strength, ior
 GEMS = {
+    'rose':       ((1.00, 0.52, 0.66), 0.75, (0.95, 0.35, 0.55), 0.14, 1.55),
+    'citrine':    ((1.00, 0.86, 0.12), 0.90, (1.00, 0.72, 0.02), 0.14, 1.55),
+    'tanzanite':  ((0.28, 0.20, 0.98), 1.10, (0.30, 0.12, 0.95), 0.18, 1.69),
+    'fireopal':   ((1.00, 0.30, 0.05), 1.00, (1.00, 0.22, 0.02), 0.20, 1.45),
     'diamond':    ((0.93, 0.97, 1.00), 0.15, (0.55, 0.70, 1.00), 0.10, 1.85),
     'obsidian':   ((0.10, 0.07, 0.22), 2.40, (0.20, 0.10, 0.55), 0.05, 1.75),
     'aquamarine': ((0.22, 0.82, 0.95), 0.95, (0.10, 0.65, 0.90), 0.16, 1.62),
@@ -256,7 +260,24 @@ def knight():
     return boolean(lathe(BASE + [(0.44, 0.36)], twist=0.25), [head], 'UNION')
 
 
-PIECES = {'p': pawn, 'n': knight, 'b': bishop, 'r': rook, 'q': queen, 'k': king}
+def rough():
+    """An uncut stone: a broken lump sitting on a flat face, waiting to be cut."""
+    from mathutils import noise
+    bm = bmesh.new()
+    bmesh.ops.create_icosphere(bm, subdivisions=3, radius=1.0)
+    for v in bm.verts:
+        n = v.co.normalized()
+        cells = noise.voronoi(n * 1.7 + Vector((4.1, 1.3, 7.9)))[0]
+        v.co = n * (0.82 + (cells[1] - cells[0]) * 0.42 + noise.fractal(n * 2.2, 0.9, 2.1, 4) * 0.12)
+        v.co.x *= 0.98
+        v.co.y *= 0.88
+        v.co.z *= 1.04
+        v.co.z = max(v.co.z + 0.86, 0.0)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.03)
+    return obj_from(bm, 'rough')
+
+
+PIECES = {'p': pawn, 'n': knight, 'b': bishop, 'r': rook, 'q': queen, 'k': king, 'x': rough}
 
 
 def gem_material(name):
@@ -393,7 +414,85 @@ def marble_material(name, offset=(0, 0, 0), scale=1.0, flat=False):
     return ramp_material(name, setup, 0.55, 0.0, 0.15) if flat else ramp_material(name, setup, 0.10, 1.0)
 
 
+def special(name):
+    """Minerals a clear-cut glass can't do: opaque or layered stones and metal."""
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    pr = nt.nodes['Principled BSDF']
+    N = nt.nodes.new
+    tc = N('ShaderNodeTexCoord')
+    def ramp(source, stops):
+        r = N('ShaderNodeValToRGB')
+        e = r.color_ramp.elements
+        e[0].position, e[0].color = stops[0][0], (*stops[0][1], 1)
+        e[1].position, e[1].color = stops[-1][0], (*stops[-1][1], 1)
+        for at, col in stops[1:-1]:
+            n = e.new(at)
+            n.color = (*col, 1)
+        nt.links.new(source, r.inputs['Fac'])
+        return r.outputs['Color']
+    def noise(scale, detail=8.0, distortion=0.0):
+        n = N('ShaderNodeTexNoise')
+        n.inputs['Scale'].default_value, n.inputs['Detail'].default_value = scale, detail
+        n.inputs['Distortion'].default_value = distortion
+        nt.links.new(tc.outputs['Object'], n.inputs['Vector'])
+        return n.outputs['Fac']
+    if name == 'jade':
+        nt.links.new(ramp(noise(1.6, 10, 1.4), [(0.35, (0.012, 0.10, 0.045)), (0.52, (0.07, 0.36, 0.17)), (0.70, (0.45, 0.72, 0.45))]), pr.inputs['Base Color'])
+        pr.inputs['Roughness'].default_value = 0.14
+        pr.inputs['Coat Weight'].default_value = 1.0
+        pr.inputs['Subsurface Weight'].default_value = 0.35
+        pr.inputs['Subsurface Scale'].default_value = 0.25
+        nt.links.new(ramp(noise(1.6, 10, 1.4), [(0.4, (0.0, 0.05, 0.02)), (0.75, (0.08, 0.30, 0.14))]), pr.inputs['Emission Color'])
+        pr.inputs['Emission Strength'].default_value = 0.35
+    elif name == 'lapis':
+        gold = ramp(noise(26, 2), [(0.0, (0.004, 0.016, 0.19)), (0.66, (0.012, 0.045, 0.40)), (0.70, (0.95, 0.66, 0.18)), (1.0, (0.95, 0.66, 0.18))])
+        nt.links.new(gold, pr.inputs['Base Color'])
+        nt.links.new(ramp(noise(26, 2), [(0.66, (0, 0, 0)), (0.71, (1, 1, 1))]), pr.inputs['Metallic'])
+        pr.inputs['Roughness'].default_value = 0.16
+        pr.inputs['Coat Weight'].default_value = 1.0
+    elif name == 'opal':
+        play = ramp(noise(2.6, 3, 0.8), [(0.30, (0.20, 0.75, 0.95)), (0.42, (0.35, 0.95, 0.55)), (0.50, (0.98, 0.86, 0.30)), (0.58, (1.0, 0.42, 0.62)), (0.70, (0.55, 0.40, 1.0))])
+        mix = N('ShaderNodeMix')
+        mix.data_type = 'RGBA'
+        mix.inputs['A'].default_value = (0.82, 0.86, 0.92, 1)
+        nt.links.new(ramp(noise(5.5, 2), [(0.40, (0, 0, 0)), (0.62, (1, 1, 1))]), mix.inputs['Factor'])
+        nt.links.new(play, mix.inputs['B'])
+        nt.links.new(mix.outputs['Result'], pr.inputs['Base Color'])
+        nt.links.new(mix.outputs['Result'], pr.inputs['Emission Color'])
+        pr.inputs['Emission Strength'].default_value = 0.30
+        pr.inputs['Roughness'].default_value = 0.06
+        pr.inputs['Coat Weight'].default_value = 1.0
+        pr.inputs['Transmission Weight'].default_value = 0.35
+    elif name == 'gold':
+        pr.inputs['Base Color'].default_value = (1.0, 0.66, 0.22, 1)
+        pr.inputs['Metallic'].default_value = 1.0
+        pr.inputs['Roughness'].default_value = 0.14
+    elif name == 'melon':
+        # Watermelon tourmaline: green at the foot, rose at the head.
+        sep = N('ShaderNodeSeparateXYZ')
+        nt.links.new(tc.outputs['Object'], sep.inputs[0])
+        div = N('ShaderNodeMath')
+        div.operation = 'DIVIDE'
+        div.inputs[1].default_value = 2.2
+        nt.links.new(sep.outputs['Z'], div.inputs[0])
+        col = ramp(div.outputs[0], [(0.20, (0.02, 0.55, 0.22)), (0.45, (0.55, 0.85, 0.45)), (0.55, (0.98, 0.72, 0.68)), (0.80, (0.95, 0.10, 0.36))])
+        nt.links.new(col, pr.inputs['Base Color'])
+        nt.links.new(col, pr.inputs['Emission Color'])
+        pr.inputs['Emission Strength'].default_value = 0.22
+        pr.inputs['Transmission Weight'].default_value = 0.85
+        pr.inputs['Roughness'].default_value = 0.02
+        pr.inputs['IOR'].default_value = 1.62
+    return m
+
+
+SPECIAL = ('jade', 'lapis', 'opal', 'gold', 'melon')
+
+
 def any_material(name, seed):
+    if name in SPECIAL:
+        return special(name)
     if name in BOARD:
         return board_material(name)
     if name in WOODS:
@@ -648,7 +747,7 @@ for kind, name in JOBS:
     bev = ob.modifiers.new('bevel', 'BEVEL')
     bev.width, bev.segments, bev.limit_method, bev.angle_limit = 0.016, 3 if SMOOTH else 1, 'ANGLE', math.radians(25 if SMOOTH else 12)
     ob.data.materials.clear()
-    ob.data.materials.append(any_material(gem, 'pnbrqk'.index(piece) + 1))
+    ob.data.materials.append(any_material(gem, 'pnbrqkx'.index(piece) + 1))
     wide = opt('--wide', 1.0)
     # On the board the small pieces are drawn up so they don't vanish into their squares.
     tall = {'p': 1.17, 'n': 1.13, 'b': 1.04, 'r': 1.14, 'q': 1.0, 'k': 1.0}[piece] if BOARDCUT else 1.0
@@ -666,7 +765,7 @@ for kind, name in JOBS:
     cam.rotation_euler = (target - cam.location).to_track_quat('-Z', 'Y').to_euler()
     sway, base_z = opt('--sway', 0), ob.rotation_euler.z
     for i in range(max(sway, 1)):
-        ob.rotation_euler.z = base_z + math.radians(30) * math.sin(math.tau * i / max(sway, 1))
+        ob.rotation_euler.z = base_z + math.radians(opt('--amp', 30.0)) * math.sin(math.tau * i / max(sway, 1))
         bpy.context.scene.render.filepath = f'{OUT}/{piece}-{gem}' + (f'-{i:02d}' if sway else '') + '.png'
         bpy.ops.render.render(write_still=True)
     print('DONE', piece, gem)

@@ -36,6 +36,10 @@ struct DailyPuzzleView: View {
 
     @State private var offerReminder = Reminder.minutes == nil
     @State private var reminderDenied = false
+    /// What the wrong move would have got in reply.
+    @State private var why: String?
+    /// Apart from the task that plays the opponent's reply: a hint may stop the refutation but never that.
+    @State private var refuteTask: Task<Void, Never>?
     private enum Phase { case loading, yourMove, wrong, solved, revealed }
     private var progress: Progress { .shared }
 
@@ -51,7 +55,7 @@ struct DailyPuzzleView: View {
         .fieldBackground()
         .topBar(Text("Puzzle del dia")) { BarButton(systemImage: "xmark", label: "Tanca") { dismiss() } } trailing: { EmptyView() }
         .task { if run == nil { start() } }
-        .onDisappear { replyTask?.cancel() }
+        .onDisappear { replyTask?.cancel(); refuteTask?.cancel() }
     }
 
 
@@ -68,7 +72,7 @@ struct DailyPuzzleView: View {
     private var subtitle: String {
         if let idea, phase == .yourMove || phase == .wrong { return String(localized: "Pensa en això: \(idea).") }
         switch phase {
-        case .wrong: return String(localized: "Torna-hi, o mira la solució.")
+        case .wrong: return why ?? String(localized: "Torna-hi, o mira la solució.")
         case .solved: return String(localized: "Resolt.")
         case .revealed: return String(localized: "Quan el resolguis, compta per a la ratxa.")
         default: return " "
@@ -77,7 +81,7 @@ struct DailyPuzzleView: View {
 
     private var header: some View {
         BoardHeader(rubric: Text(verbatim: day.formatted(.dateTime.day().month(.wide))),
-                    title: Text(verbatim: title), subtitle: Text(verbatim: subtitle), warn: phase == .wrong)
+                    title: Text(verbatim: title), subtitle: SANText.prose(subtitle, size: 16), warn: phase == .wrong)
             .animation(.easeOut(duration: 0.2), value: phase)
     }
 
@@ -95,6 +99,7 @@ struct DailyPuzzleView: View {
             wideButton("Torna-hi") { start() }
         case .solved:
             VStack(alignment: .leading, spacing: 18) {
+                StoneRow()
                 if showStreak { StreakPanel(days: progress.dailyDays, date: day) }
                 if offerReminder {
                     Button {
@@ -126,7 +131,9 @@ struct DailyPuzzleView: View {
     // MARK: Flow
 
     private func start() {
-        replyTask?.cancel()
+        replyTask?.cancel(); refuteTask?.cancel()
+        why = nil
+        board.endRefutation()
         let p = PuzzleStore.shared.daily(for: day)
         run = PuzzleRun(p)
         hinted = false; hintLevel = 0; idea = nil
@@ -179,6 +186,9 @@ struct DailyPuzzleView: View {
             board.flashWrong(m.to)
             log(r.puzzle, solved: false)
             phase = .wrong
+            why = nil
+            refuteTask?.cancel()
+            refuteTask = Task { @MainActor in await board.refute(m) { why = $0 } }
         }
     }
 
@@ -191,6 +201,7 @@ struct DailyPuzzleView: View {
 
     private func hint() {
         guard let r = run, let e = r.expected else { return }
+        refuteTask?.cancel(); board.endRefutation()
         hintLevel += 1
         hinted = true
         if hintLevel == 1, let name = ThemeNames.idea(of: r.puzzle.themes) { idea = name }
@@ -199,6 +210,7 @@ struct DailyPuzzleView: View {
 
     private func reveal() {
         guard let r = run else { return }
+        refuteTask?.cancel(); board.endRefutation()
         board.interactive = false; board.hint = nil; board.arrows = []
         log(r.puzzle, solved: false)
         replyTask?.cancel()

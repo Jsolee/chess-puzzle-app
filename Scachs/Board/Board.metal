@@ -17,7 +17,7 @@ struct TileState { float4 tint; float dot; float wrong; float pad0; float pad1; 
 struct PieceInstance { float2 center; float scale; float kind; float side; float alpha; float lift; float pad; };
 
 struct VOut { float4 position [[position]]; float2 uv; };
-struct POut { float4 position [[position]]; float2 uv; float2 boardUV; float alpha; float lift; float side; };
+struct POut { float4 position [[position]]; float2 uv; float2 boardUV; float alpha; float lift; float side; float pale; };
 
 static inline float sstep(float a, float b, float x) { float t = clamp((x - a) / (b - a), 0.0, 1.0); return t * t * (3.0 - 2.0 * t); }
 
@@ -98,7 +98,7 @@ static POut pieceQuad(uint vid, constant PieceInstance &P, float size, float2 of
     o.position = float4(b.x / 4.0 - 1.0, 1.0 - b.y / 4.0, 0, 1);
     o.uv = float2((P.kind + q.x) / 6.0, (P.side + q.y) / 2.0);
     o.boardUV = b / 8.0;
-    o.alpha = P.alpha; o.lift = P.lift; o.side = P.side;
+    o.alpha = P.alpha; o.lift = P.lift; o.side = P.side; o.pale = P.pad;
     return o;
 }
 
@@ -115,8 +115,8 @@ fragment float4 pieceFragment(POut in [[stage_in]], constant Uniforms &U [[buffe
     float2 d = float2(5.0 / 2304.0, 5.0 / 768.0);
     float near = max(max(atlas.sample(s, in.uv + float2(d.x, 0), bias(-0.3)).a, atlas.sample(s, in.uv - float2(d.x, 0), bias(-0.3)).a),
                      max(atlas.sample(s, in.uv + float2(0, d.y), bias(-0.3)).a, atlas.sample(s, in.uv - float2(0, d.y), bias(-0.3)).a));
-    float rim = saturate(near - t.a) * (in.side < 0.5 ? 0.55 : 0.42) * in.alpha;
-    float3 rimColour = in.side < 0.5 ? float3(0.006, 0.008, 0.022) : float3(0.55, 0.66, 0.92);
+    float rim = saturate(near - t.a) * (in.pale < 0.5 ? 0.55 : 0.42) * in.alpha;
+    float3 rimColour = in.pale < 0.5 ? float3(0.006, 0.008, 0.022) : float3(0.55, 0.66, 0.92);
     if (a < 0.002 && rim < 0.002) discard_fragment();
     float lum = dot(t.rgb, float3(0.333)) / max(t.a, 0.001);
     float3 rgb = t.rgb * in.alpha + sweepAt(in.boardUV, U.tilt, 0.09) * lum * lum * 0.6 * a;

@@ -32,17 +32,17 @@ import UserNotifications
         let center = UNUserNotificationCenter.current()
         center.removePendingNotificationRequests(withIdentifiers: ids)
         guard let minutes else { return }
-        let days = Progress.shared.trainedDays
-        let gem = Gem.next(days: days)
+        let ready = Progress.shared.stonesReady > 0
+        let stone = Cutting.offer(Progress.shared.figures).first.map(Subject.rough)
         for offset in 0..<ids.count {
             if offset == 0 && Progress.shared.trainedToday { continue }
             guard let day = Calendar.current.date(byAdding: .day, value: offset, to: now),
                   let at = Calendar.current.date(bySettingHour: minutes / 60, minute: minutes % 60, second: 0, of: day), at > now else { continue }
             let content = UNMutableNotificationContent()
-            if let gem {
-                content.title = gem.title
-                content.body = gem.day - days == 1 ? String(localized: "Avui la pots acabar.") : String(localized: "Un puzzle i s'omple una mica més.")
-                if let picture = picture(gem, id: offset) { content.attachments = [picture] }
+            if let stone {
+                content.title = ready ? String(localized: "Tens una pedra per tallar") : stone.title
+                content.body = ready ? String(localized: "A dins hi ha una peça nova.") : String(localized: "Un puzzle i s'omple una mica més.")
+                if let picture = picture(stone, id: offset) { content.attachments = [picture] }
             } else {
                 content.title = String(localized: "El puzzle d'avui")
                 content.body = String(localized: "T'espera al tauler.")
@@ -54,8 +54,8 @@ import UserNotifications
     }
 
     /// The stone itself, shown beside the words. The system takes the file, so each notice gets its own copy.
-    private static func picture(_ gem: Gem, id: Int) -> UNNotificationAttachment? {
-        guard let source = Bundle.main.url(forResource: "\(gem.art)-00", withExtension: "webp"),
+    private static func picture(_ stone: Subject, id: Int) -> UNNotificationAttachment? {
+        guard let source = Bundle.main.url(forResource: "\(stone.art)-00", withExtension: "webp"),
               let data = UIImage(contentsOfFile: source.path)?.pngData() else { return nil }
         let url = URL.temporaryDirectory.appending(path: "reminder-\(id).png")
         try? data.write(to: url)

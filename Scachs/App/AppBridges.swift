@@ -14,8 +14,10 @@ enum WidgetSnapshot {
         data.dailyDays = days.sorted()
         data.streak = DailyStreak(days: days, today: today).current
         data.showStreak = UserDefaults.standard.object(forKey: "showStreak") as? Bool ?? true
-        let trained = Progress.shared.trainedDays, gem = Gem.next(days: trained) ?? .topaz
-        data.gem = .init(art: gem.art, stone: gem.rawValue, title: gem.title, fill: Gem.forge(days: trained), level: gem.level(Gem.forge(days: trained)), daysLeft: max(0, gem.day - trained),
+        let progress = Progress.shared, (got, of) = progress.stoneProgress, ready = progress.stonesReady > 0
+        let offered = Cutting.offer(progress.figures).first
+        let stone = Subject.rough(offered ?? .obsidian), fill = ready || offered == nil ? 1 : Double(got) / Double(of)
+        data.gem = .init(art: stone.art, stone: stone.mineral.rawValue, title: offered == nil ? String(localized: "Tens les 72 figures") : stone.title, fill: fill, level: stone.level(fill), left: offered == nil ? -1 : ready ? 0 : of - got,
                          trainedDay: Progress.shared.trainedToday ? today : 0)
         if !data.puzzles.contains(where: { $0.day == today + daysAhead - 1 }) {
             data.puzzles = (0..<daysAhead).compactMap { mate(day: today + $0) }

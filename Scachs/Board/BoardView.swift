@@ -121,7 +121,7 @@ struct BoardView: View {
             VStack(spacing: 0) {
                 ForEach([PieceKind.queen, .knight, .rook, .bishop], id: \.self) { k in
                     Button { model.choosePromotion(k) } label: {
-                        PieceImage(piece: Piece(kind: k, side: side)).padding(t * 0.04).frame(width: t, height: t)
+                        PieceImage(piece: Piece(kind: k, side: side), bottom: model.orientation).padding(t * 0.04).frame(width: t, height: t)
                     }
                     .accessibilityLabel(Self.spoken(pr.to, Piece(kind: k, side: side)))
                 }
@@ -136,15 +136,24 @@ struct BoardView: View {
 /// A lit piece for places outside the Metal board, from the set in use.
 struct PieceImage: View {
     let piece: Piece
+    /// On a board, the side at the bottom: it is the one that wears your series.
+    var bottom: Side? = nil
     @AppStorage(PieceSet.key) private var set = PieceSet.crystal
     var body: some View {
-        Image(uiImage: PieceImage.load(set.image(PieceImage.code(piece)))).resizable().interpolation(.high).aspectRatio(contentMode: .fit)
+        Image(uiImage: PieceImage.load(PieceImage.name(PieceImage.code(piece), set: set, army: bottom == nil ? nil : Mineral.army, bottom: bottom ?? .white))).resizable().interpolation(.high).aspectRatio(contentMode: .fit)
     }
     static func code(_ piece: Piece) -> String { (piece.side == .white ? "w" : "b") + ["p", "n", "b", "r", "q", "k"][Int(piece.kind.rawValue)] }
+    /// The picture for `code`, colour and piece like "wn". With a whole series in play the bottom side wears it, and the
+    /// rival keeps its own colour: white marble, or black onyx (black marble against obsidian, which onyx would vanish into).
+    static func name(_ code: String, set: PieceSet, army: Mineral?, bottom: Side) -> String {
+        guard let army else { return set.image(code) }
+        if code.hasPrefix(bottom == .white ? "w" : "b") { return "army-\(army.rawValue)-\(code.suffix(1))" }
+        return (code.hasPrefix("w") || army == .obsidian ? PieceSet.marble : .crystal).image(code)
+    }
     private static var cache: [String: UIImage] = [:]
     static func load(_ name: String) -> UIImage {
         if let i = cache[name] { return i }
-        let url = Bundle.main.url(forResource: name, withExtension: "png", subdirectory: "Pieces") ?? Bundle.main.url(forResource: name, withExtension: "png")
+        let url = Bundle.main.url(forResource: name, withExtension: "png") ?? Bundle.main.url(forResource: name, withExtension: "webp")
         let i = url.flatMap { UIImage(contentsOfFile: $0.path) } ?? UIImage()
         cache[name] = i
         return i

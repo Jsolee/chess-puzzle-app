@@ -84,13 +84,19 @@ struct TodayView: View {
     var openTab: (Int) -> Void = { _ in }
     /// The fill on screen while it is catching up with the days; nil otherwise.
     @State private var shownForge: Double?
-    @State private var celebrating: Gem?
+    @State private var cutting = false
+    @State private var visible = false
+    @AppStorage("toured") private var toured = false
+    @State private var miss: String?
+    /// The tactic being drilled, kept apart: `miss` can change under the set while you do it.
+    @State private var drilling: Drill?
     @Namespace private var zoom
     private var library: GameLibrary { .shared }
     private var auto: AutoReview { .shared }
 
     private static let opened = Date()
     private enum Cover: Int, Identifiable { case daily, moment, vitrine, profile; var id: Int { rawValue } }
+    private struct Drill: Identifiable { let tag: String; var id: String { tag } }
 
     var body: some View {
         GeometryReader { screen in
@@ -127,13 +133,16 @@ struct TodayView: View {
             case .profile: ProfileView(closable: true)
             }
         }
-        .fullScreenCover(item: $celebrating) { gem in
-            GemUnlockView(gem: gem, showVitrine: { celebrating = nil; Task { try? await Task.sleep(for: .milliseconds(400)); cover = .vitrine } }) { celebrating = nil }
-        }
-        .onAppear { notice() }
+        .fullScreenCover(isPresented: $cutting, onDismiss: { WidgetSnapshot.write() }) { CutView { cutting = false } }
+        .onAppear { visible = true; notice() }
+        .onDisappear { visible = false }
+        .onChange(of: toured) { _, _ in notice() }
+        // However it was opened, this stone has been offered: it doesn't come up by itself again.
+        .onChange(of: cutting) { _, open in if open { UserDefaults.standard.set(Progress.shared.stonesCut, forKey: "stoneOffered") } }
         // The review opens from the root, so Avui never "reappears" when it closes.
         .onChange(of: ShareCenter.shared.game == nil) { _, closed in
             guard closed else { return }
+            miss = library.recurringMiss
             Task { try? await Task.sleep(for: .milliseconds(450)); notice() }
         }
         .onChange(of: cover) { _, now in
@@ -148,15 +157,19 @@ struct TodayView: View {
             if ScreenshotScene.is("vitrine") { cover = .vitrine }
             if ScreenshotScene.is("profile") { cover = .profile }
             if ScreenshotScene.is("moment") { cover = .moment }
+            if ScreenshotScene.is("collection") { cover = .vitrine }
+            if ScreenshotScene.is("whole") { cutting = true }
         }
         #endif
         .onChange(of: scenePhase) { _, phase in if phase == .active { Task { await refresh() } } }
-        .onChange(of: auto.finished) { _, _ in model.load() }
+        .onChange(of: auto.finished) { _, _ in model.load(); miss = library.recurringMiss }
+        .fullScreenCover(item: $drilling, onDismiss: { notice() }) { PuzzleView(focus: [$0.tag]) }
     }
 
     private func refresh() async {
         library.harvestOldReviews()
         model.load()
+        miss = library.recurringMiss
         await library.refreshIfStale()
         auto.kick()
         WidgetSnapshot.write()
@@ -167,42 +180,11 @@ struct TodayView: View {
 
     // MARK: The stone
 
-    /// The one being forged, or the last once the six are yours.
-    private var stone: Gem { Gem.next(days: Progress.shared.trainedDays) ?? .topaz }
-
-    /// The cave with the stone you are forging, your last game under it and the one thing to do next.
+    /// The cave with the stone you are filling, your last game under it and the one thing to do next.
     private var forge: some View {
-        let days = Progress.shared.trainedDays, next = Gem.next(days: days), gem = stone
-        return VStack(spacing: 0) {
-            Button { cover = .vitrine } label: {
-                VStack(spacing: 0) {
-                    CaveStage(gem: gem, forged: shownForge ?? Gem.forge(days: days))
-                        .matchedTransitionSource(id: "vitrine", in: zoom)
-                    VStack(spacing: 8) {
-                        Text(verbatim: gem.title).font(Theme.title(24)).foregroundStyle(Theme.tin).multilineTextAlignment(.center)
-                        if let next {
-                            let from = Gem.allCases.last { $0.day <= days }?.day ?? 0
-                            HStack(spacing: 3) {
-                                ForEach(0..<(next.day - from), id: \.self) { i in
-                                    Capsule().fill(i < days - from ? gem.light : .white.opacity(0.13)).frame(maxWidth: 14).frame(height: 4)
-                                        .shadow(color: gem.light.opacity(i < days - from ? 0.9 : 0), radius: 3)
-                                }
-                            }
-                            .padding(.horizontal, 48)
-                            (next.day - days == 1 ? Text("Et falta un dia") : Text("Et falten \(next.day - days) dies"))
-                                .font(Theme.text(13)).foregroundStyle(Theme.muted)
-                        } else {
-                            Text("Les sis gemmes són teves").font(Theme.text(13)).foregroundStyle(Theme.muted)
-                        }
-                    }
-                    // The cave's last tenth is already black, so the name sits up into it.
-                    .padding(.top, -34)
-                }
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.card)
-            .accessibilityElement(children: .combine)
-            .accessibilityHint(Text("Obre la vitrina"))
+        VStack(spacing: 0) {
+            StoneStage(shown: shownForge) { if Progress.shared.stonesReady > 0 { cutting = true } else { cover = .vitrine } }
+                .matchedTransitionSource(id: "vitrine", in: zoom)
             Spacer(minLength: 18)
             lastGame.padding(.horizontal, 20)
             // The one thing to do sits low, under the thumb.
@@ -229,6 +211,8 @@ struct TodayView: View {
                         Text(verbatim: "\(Int(accuracy.rounded()))").font(Theme.text(16, .semibold)).foregroundStyle(Theme.tin).monospacedDigit()
                     } else {
                         Image(systemName: game == nil ? "plus" : "play.fill").font(.system(size: 15, weight: .bold)).foregroundStyle(Theme.tin)
+                            // A triangle centred by its box looks left of centre.
+                            .offset(x: game == nil ? 0 : 1.5)
                     }
                 }
                 .frame(width: 48, height: 48)
@@ -262,36 +246,48 @@ struct TodayView: View {
 
     /// Always one thing to do: today's puzzle, then a moment of your own games, then more puzzles.
     @ViewBuilder private var nextStep: some View {
-        if !Progress.shared.dailyDays.contains(PuzzleStore.dayNumber(Date())) {
+        if Progress.shared.stonesReady > 0 {
+            Button { cutting = true } label: { Text("Talla la pedra") }.buttonStyle(.plaque).modifier(Shine())
+        } else if !Progress.shared.dailyDays.contains(PuzzleStore.dayNumber(Date())) {
             Button { cover = .daily } label: { Text("El puzzle d'avui") }.buttonStyle(.plaque).modifier(Shine())
         } else if model.card != nil {
             Button { cover = .moment } label: { Text("Un moment de la teva partida") }.buttonStyle(.plaque).modifier(Shine())
+        } else if let miss, !Progress.shared.drilled(miss) {
+            VStack(spacing: 8) {
+                Text("Se t'escapa a les últimes partides").font(Theme.text(13)).foregroundStyle(Theme.muted)
+                Button { drilling = Drill(tag: miss) } label: { Text("\(ThemeNames.name(miss)): 3 puzzles") }.buttonStyle(.plaque).modifier(Shine())
+            }
         } else {
             Button { openTab(1) } label: { Text("Més puzzles") }.buttonStyle(.plaque).modifier(Shine())
         }
     }
 
-    /// What has happened since you last looked: a stone finished gets its moment; a day added fills in front of you.
+    /// What has happened since you last looked: a stone filled is offered for cutting; points added fill in front of you.
+    /// Nothing else is on the screen, so something may come up by itself.
+    private var free: Bool { visible && toured && cover == nil && !cutting && drilling == nil && ShareCenter.shared.game == nil }
+
     private func notice() {
-        guard cover == nil, celebrating == nil else { return }
-        let days = Progress.shared.trainedDays
-        let seen = UserDefaults.standard.integer(forKey: "gemDaysSeen")
-        guard days > seen else { return }
-        UserDefaults.standard.set(days, forKey: "gemDaysSeen")
-        if let earned = Gem.allCases.last(where: { $0.day > seen && $0.day <= days }) {
-            // Not over the opening animation, nor while the screen it was earned on is still closing.
+        guard free else { return }
+        let progress = Progress.shared, points = progress.points
+        let seen = UserDefaults.standard.integer(forKey: "pointsSeen")
+        UserDefaults.standard.set(points, forKey: "pointsSeen")
+        if progress.stonesReady > 0 {
+            // It comes up by itself once per stone; after that it waits on the button.
+            guard UserDefaults.standard.object(forKey: "stoneOffered") as? Int != progress.stonesCut else { return }
+            // Not over the opening animation, nor while the screen it was filled on is still closing.
             let wait = max(0.6, 1.9 - Date().timeIntervalSince(Self.opened))
             Task {
                 try? await Task.sleep(for: .seconds(wait))
-                if cover == nil { celebrating = earned }
+                if free { cutting = true }
             }
             return
         }
-        let from = Gem.next(days: seen) == Gem.next(days: days) ? Gem.forge(days: seen) : 0
-        shownForge = from
+        guard points > seen else { return }
+        let (got, of) = progress.stoneProgress
+        shownForge = Double(max(0, got - (points - seen))) / Double(of)
         Task {
             try? await Task.sleep(for: .milliseconds(450))
-            withAnimation(Motion.reward.speed(0.5)) { shownForge = Gem.forge(days: days) }
+            withAnimation(Motion.reward.speed(0.5)) { shownForge = Double(got) / Double(of) }
             Haptics.fill(1.1)
             try? await Task.sleep(for: .seconds(2))
             shownForge = nil

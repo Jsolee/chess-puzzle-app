@@ -17,7 +17,7 @@ Review your own games, solve puzzles your size and learn with short lessons. A n
 
 **Lessons and openings.** 70 lessons of three to five minutes, and twenty openings drawn as a tree and learnt from memory.
 
-**Gems.** Six pieces cut from precious stones, filled by the days you train and never lost. A streak of analysing games earns the wood and marble boards.
+**The collection.** Training fills a rough stone; cutting it gives one of 72 figures, six pieces in each of twelve minerals, never lost. A mineral you have whole can be played with on the board. A streak of analysing games earns the wood and marble boards.
 
 **And also** a daily puzzle, blindfold play with earbuds, a classic game every Sunday, widgets and a share extension. In Catalan, Spanish and English.
 
@@ -44,6 +44,7 @@ Then open `Scachs.xcodeproj`. The Stockfish target always builds optimised.
 - `Scachs/`: the app. [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) has the map.
 - `Engine/`: Stockfish 19 and the C bridge.
 - `tools/`: reproducible data builds (puzzles, openings, lessons), the lesson checkers, the art (`gems/`) and the label calibration ([`docs/CALIBRATION.md`](docs/CALIBRATION.md)).
+- `web/`: the landing, at https://scachs.pages.dev. Its pictures come from `tools/web_assets.py`; publish with `wrangler pages deploy web --project-name scachs`.
 - `brand/`: the identity used up to version 1.3.
 - `AppStore/`: store text, screenshots, privacy policy and [`SUBMIT.md`](AppStore/SUBMIT.md). `scripts/testflight.sh` archives and uploads.
 

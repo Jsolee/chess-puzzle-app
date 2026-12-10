@@ -58,7 +58,8 @@ struct WidgetData: Codable, Equatable {
         var fill: Double
         /// `fill` as a height of the render.
         var level: Double
-        var daysLeft: Int
+        /// Points still to go; none when it is full. Optional so the other widgets still read a file from before it.
+        var left: Int?
         /// The last day on which anything at all was trained, for the tick.
         var trainedDay: Int
     }

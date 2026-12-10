@@ -6,7 +6,7 @@ enum ThemeMap {
     struct Group {
         let name: LocalizedStringResource
         /// The colour of its crystals, by the stone's name.
-        let stone: Gem
+        let stone: Mineral
         /// theme, how advanced it is (0 first to meet, 1 last)
         let themes: [(String, Double)]
     }
