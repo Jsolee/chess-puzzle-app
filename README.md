@@ -3,10 +3,10 @@
 Review your own games, solve puzzles your size and learn with short lessons. A native iOS app with Stockfish running on the device: no subscription, no ads, no account.
 
 <p align="center">
-  <img src="AppStore/screenshots/en/01.png" width="24%" alt="Scachs: learn from your own games">
-  <img src="AppStore/screenshots/en/02.png" width="24%" alt="Your games, reviewed">
-  <img src="AppStore/screenshots/en/04.png" width="24%" alt="A gem that fills every day you train">
-  <img src="AppStore/screenshots/en/07.png" width="24%" alt="45 puzzle themes as growing crystals">
+  <img src="AppStore/screenshots/en/01.jpg" width="24%" alt="Scachs: learn from your own games">
+  <img src="AppStore/screenshots/en/02.jpg" width="24%" alt="Your games, reviewed">
+  <img src="AppStore/screenshots/en/04.jpg" width="24%" alt="A gem that fills every day you train">
+  <img src="AppStore/screenshots/en/07.jpg" width="24%" alt="45 puzzle themes as growing crystals">
 </p>
 
 ## What's in it

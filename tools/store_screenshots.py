@@ -1,150 +1,333 @@
-"""Composes the nine store screenshots per language into AppStore/screenshots/<lang>/.
+"""The store screenshots: nine posters that side by side are one picture.
 
-Usage: python3 tools/store_screenshots.py <raw dir> <knight render.png> [ca es en]
-<raw dir>/<lang>/{review,walk,home,puzzles,train,themes,openings,boards}.png are simulator captures (DEBUG `-scene`);
-the knight is `tools/gems/gems.py` job n:amethyst.
+A cave range whose crest is a real game's evaluation graph crosses all nine; real 3D iPhones (Fresnel) stand
+in front of it, some across two posters; gems stand on the peaks.
+
+Usage: python3 tools/store_screenshots.py <raw dir> <work dir> [ca es en]
+  <raw dir>/<lang>/{review,walk,home,puzzles,train,themes,openings,boards}.png  simulator captures (DEBUG `-scene`)
+  <work dir>/{back,front}.png   from tools/store/ridge.py
+  <work dir>/hero/*.png         `gems.py` stones at --res 900 (b-amethyst, k-topaz, p-aquamarine, q-ruby, r-sapphire)
+  <work dir>/big/*.png          `gems.py` n:emerald, n:maple, n:carrara
+Writes AppStore/screenshots/<lang>/01..09.jpg and <work dir>/panorama-<lang>.png.
 """
+import hashlib
+import json
 import os
+import subprocess
 import sys
-from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageChops
-REPO=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-RAW=KNIGHT=''
-ART=REPO+'/Scachs/Resources/Art'
-W,H=1206,2622
 
-def font(size, weight):
-    f=ImageFont.truetype('/System/Library/Fonts/SFNS.ttf', size)
-    f.set_variation_by_axes([100, 96 if size>60 else 28, 400, weight])
-    return f
+import numpy as np
+from PIL import Image
 
-GLOW={'sapphire':(40,80,255),'emerald':(30,200,120),'aquamarine':(40,180,230),'amethyst':(130,70,240),'ruby':(230,40,90),'topaz':(240,150,40)}
-SHOTS=[('review','emerald'),('walk','amethyst'),('home','sapphire'),('puzzles','aquamarine'),('train','sapphire'),('themes','ruby'),('openings','emerald'),('boards','topaz')]
-TEXT={
- 'ca':{'cover':('Scachs','Aprèn de les teves\npròpies partides'),
-  'review':('Les teves partides,\nrevisades','Precisió i moments clau, al teu iPhone'),
-  'walk':('Cada jugada,\namb el perquè',"Què hi havia millor, i per què"),
-  'home':('Una gemma\nper constància',"Cada dia que entrenes, s'omple"),
-  'puzzles':('Puzzles\na la teva mida','100.000 posicions de partides reals'),
-  'train':('Tot per\nmillorar','Puzzles, lliçons, temes i joc a cegues'),
-  'themes':('45 temes\nque creixen','Cada tàctica i cada mat, un cristall'),
-  'openings':('On guanyes\ni on perds','Les obertures de les teves partides'),
-  'boards':('Guanya fusta\ni marbre','Analitzant uns quants dies seguits')},
- 'es':{'cover':('Scachs','Aprende de tus\npropias partidas'),
-  'review':('Tus partidas,\nrevisadas','Precisión y momentos clave, en tu iPhone'),
-  'walk':('Cada jugada,\ncon su porqué','Qué había mejor, y por qué'),
-  'home':('Una gema\npor constancia','Cada día que entrenas, se llena'),
-  'puzzles':('Puzzles\na tu medida','100.000 posiciones de partidas reales'),
-  'train':('Todo para\nmejorar','Puzzles, lecciones, temas y juego a ciegas'),
-  'themes':('45 temas\nque crecen','Cada táctica y cada mate, un cristal'),
-  'openings':('Dónde ganas\ny dónde pierdes','Las aperturas de tus partidas'),
-  'boards':('Gana madera\ny mármol','Analizando varios días seguidos')},
- 'en':{'cover':('Scachs','Learn from your\nown games'),
-  'review':('Your games,\nreviewed','Accuracy and key moments, on your iPhone'),
-  'walk':('Every move,\nexplained','What was better, and why'),
-  'home':('A gem for\nkeeping at it','It fills every day you train'),
-  'puzzles':('Puzzles\nyour size','100,000 positions from real games'),
-  'train':('Everything\nto improve','Puzzles, lessons, themes and blindfold'),
-  'themes':('45 themes\nthat grow','Every tactic and mate, a crystal'),
-  'openings':('Where you win\nand lose','The openings from your own games'),
-  'boards':('Earn wood\nand marble','By analysing a few days in a row')},
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ART = f'{REPO}/Scachs/Resources/Art'
+FRESNEL = '/Applications/Fresnel.app/Contents/MacOS/fresnel'
+CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+PANEL, H, N = 1206, 2622, 9
+W = PANEL * N
+GRAPH = json.load(open(f'{REPO}/tools/store/graph.json'))
+TOP, SPAN = 2250, 1100
+
+TONE = ['#4df0a4', '#4df0a4', '#ff6584', '#6f9dff', '#55d6f7', '#b592ff', '#ff6584', '#4df0a4', '#ffc15e']
+
+# (screen, centre x on the panorama, top, width, [pitch, yaw, roll]). Panel seams are every 1206 px.
+PHONES = [
+    ('review', 1370, 800, 900, [3, 18, 6]),
+    ('walk', 3540, 730, 920, [3, -17, -6]),
+    ('home', 4650, 850, 860, [2, 15, 5]),
+    ('puzzles', 5990, 740, 920, [3, -17, -6]),
+    ('train', 7060, 840, 860, [2, 15, 5]),
+    ('themes', 8330, 740, 900, [3, -14, -5]),
+    ('openings', 9390, 850, 860, [2, 15, 5]),
+    ('boards', 10390, 730, 880, [3, -15, -5]),
+]
+# (render, centre x, height, how far the foot sinks into the crest)
+PIECES = [
+    ('big/n-emerald', 500, 1110, 40),
+    ('hero/b-amethyst', 2420, 820, 30),
+    ('hero/k-topaz', 5300, 720, 30),
+    ('hero/p-aquamarine', 6520, 430, 22),
+    ('hero/r-sapphire', 7660, 620, 26),
+    ('hero/q-ruby', 8850, 640, 30),
+]
+# Standing in front of the last phone: (render, centre x, foot y, height)
+FRONT = [('big/n-maple', 9930, 2560, 640), ('big/n-carrara', 10700, 2600, 560)]
+GLOW = {'emerald': '#28e08a', 'amethyst': '#8a4bff', 'topaz': '#ff9a1f', 'aquamarine': '#28bdf5', 'sapphire': '#2f62ff',
+        'ruby': '#ff2455', 'maple': '#d99a52', 'carrara': '#dfe6f5'}
+# (id, stone, centre x, y, tilt)
+CHIPS = [
+    ('review', 'great', 1900, 2250, -5),
+    ('walk', 'blunder', 2990, 2300, 4),
+    ('home', 'best', 4230, 2470, -4),
+    ('puzzles', 'brilliant', 5420, 2190, 4),
+    ('themes', 'excellent', 7920, 2440, -4),
+    ('boards', 'book', 10270, 2480, 3),
+]
+GLYPH = {'brilliant': '!!', 'great': '!', 'best': '★', 'excellent': '✓', 'mistake': '?', 'miss': '✕', 'blunder': '??', 'book': '♞'}
+
+TEXT = {
+    'ca': {
+        'brand': ('Aprèn de les teves *pròpies partides*', 'Escacs al teu iPhone, sense compte'),
+        'review': ('Les teves partides, *revisades*', 'Precisió i moments clau, al telèfon'),
+        'walk': ('Cada jugada, *amb el perquè*', 'Què hi havia millor, i per què'),
+        'home': ('Una gemma *per constància*', "Cada dia que entrenes, s'omple"),
+        'puzzles': ('Puzzles *a la teva mida*', '100.000 posicions de partides reals'),
+        'train': ('Tot per *millorar*', 'Lliçons, temes, obertures i a cegues'),
+        'themes': ('45 temes *que creixen*', 'Cada tàctica i cada mat, un cristall'),
+        'openings': ('On guanyes *i on perds*', 'Les obertures de les teves partides'),
+        'boards': ('Guanya *fusta i marbre*', 'Analitzant uns quants dies seguits'),
+        'chips': {'review': 'Jugada genial', 'walk': 'Pífia: hi havia g3', 'home': 'Et falten 3 dies', 'puzzles': 'Mat en 1',
+                  'themes': 'Tema dominat', 'boards': 'Fusta desbloquejada'},
+    },
+    'es': {
+        'brand': ('Aprende de tus *propias partidas*', 'Ajedrez en tu iPhone, sin cuenta'),
+        'review': ('Tus partidas, *revisadas*', 'Precisión y momentos clave, en el teléfono'),
+        'walk': ('Cada jugada, *con su porqué*', 'Qué había mejor, y por qué'),
+        'home': ('Una gema *por constancia*', 'Cada día que entrenas, se llena'),
+        'puzzles': ('Puzzles *a tu medida*', '100.000 posiciones de partidas reales'),
+        'train': ('Todo para *mejorar*', 'Lecciones, temas, aperturas y a ciegas'),
+        'themes': ('45 temas *que crecen*', 'Cada táctica y cada mate, un cristal'),
+        'openings': ('Dónde ganas *y dónde pierdes*', 'Las aperturas de tus partidas'),
+        'boards': ('Gana *madera y mármol*', 'Analizando varios días seguidos'),
+        'chips': {'review': 'Jugada genial', 'walk': 'Error grave: había g3', 'home': 'Te faltan 3 días', 'puzzles': 'Mate en 1',
+                  'themes': 'Tema dominado', 'boards': 'Madera desbloqueada'},
+    },
+    'en': {
+        'brand': ('Learn from your *own games*', 'Chess on your iPhone, no account'),
+        'review': ('Your games, *reviewed*', 'Accuracy and key moments, on your phone'),
+        'walk': ('Every move, *explained*', 'What was better, and why'),
+        'home': ('A gem for *keeping at it*', 'It fills every day you train'),
+        'puzzles': ('Puzzles *your size*', '100,000 positions from real games'),
+        'train': ('Everything *to improve*', 'Lessons, themes, openings and blindfold'),
+        'themes': ('45 themes *that grow*', 'Every tactic and mate, a crystal'),
+        'openings': ('Where you win *and lose*', 'The openings from your own games'),
+        'boards': ('Earn *wood and marble*', 'By analysing a few days in a row'),
+        'chips': {'review': 'Great move', 'walk': 'Blunder: g3 was there', 'home': '3 days to go', 'puzzles': 'Mate in 1',
+                  'themes': 'Theme mastered', 'boards': 'Wood unlocked'},
+    },
 }
+ORDER = ['brand', 'review', 'walk', 'home', 'puzzles', 'train', 'themes', 'openings', 'boards']
 
-def fade(size, stops):
-    """vertical alpha ramp from (y, alpha) stops"""
-    w,h=size
-    col=Image.new('L',(1,h))
-    for y in range(h):
-        t=y/(h-1)
-        for (a,va),(b,vb) in zip(stops,stops[1:]):
-            if a<=t<=b:
-                col.putpixel((0,y), int(va+(vb-va)*((t-a)/(b-a) if b>a else 0))); break
-    return col.resize((w,h))
 
-def ground(gem, cave_top=0):
-    bg=Image.new('RGB',(W,H),(3,3,6))
-    cave=Image.open(f'{ART}/cave-{gem}.jpg').convert('RGB')
-    cave=cave.resize((W, round(cave.height*W/cave.width)), Image.LANCZOS)
-    bg.paste(cave,(0,cave_top), fade(cave.size,[(0,170),(0.12,255),(0.7,255),(1,0)]))
-    return bg.convert('RGBA')
+def crest(x):
+    g = GRAPH['graph']
+    t = (x + 100) / (W + 200) * (len(g) - 1)
+    i = max(0, min(len(g) - 2, int(t)))
+    u = min(1.0, max(0.0, t - i))
+    p0, p1, p2, p3 = g[max(0, i - 1)], g[i], g[i + 1], g[min(len(g) - 1, i + 2)]
+    v = 0.5 * (2 * p1 + (p2 - p0) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u * u + (3 * p1 - p0 - 3 * p2 + p3) * u ** 3)
+    return TOP - v * SPAN / 100
 
-def glow(bg, box, colour, alpha, blur):
-    g=Image.new('RGBA',bg.size,(0,0,0,0))
-    ImageDraw.Draw(g).ellipse(box, fill=colour+(alpha,))
-    bg.alpha_composite(g.filter(ImageFilter.GaussianBlur(blur)))
 
-def centred(draw, text, y, f, fill, spacing):
-    for line in text.split('\n'):
-        w=draw.textlength(line, font=f)
-        draw.text(((W-w)/2, y), line, font=f, fill=fill)
-        y+=spacing
-    return y
+# ---------- 3D phones ----------
 
-def headline(bg, title, sub):
-    shade=Image.new('RGBA',(W,760),(2,2,5,0))
-    shade.putalpha(fade((W,760),[(0,225),(0.6,170),(1,0)]))
-    bg.alpha_composite(shade)
-    d=ImageDraw.Draw(bg)
-    size=112
-    while max(d.textlength(l,font=font(size,760)) for l in title.split('\n'))>W-110: size-=4
-    y=centred(d,title,150,font(size,760),(248,248,252),int(size*1.12))
-    s=46
-    while d.textlength(sub,font=font(s,450))>W-100: s-=2
-    centred(d,sub,y+34,font(s,450),(178,184,205),60)
+def scene(screen, rotation, bg):
+    return {
+        'size': '1500x2800', 'quality': 3, 'background': {'colors': [bg, bg], 'space': 'screen'},
+        'effects': {'set': 'void', 'lighting': 'studio', 'ground': 'none', 'dof': 0, 'bloom': 0, 'vignette': 0, 'grain': 0,
+                    'glint': 0.8, 'tonemap': 'agx'},
+        'shots': [{'duration': 1, 'camera': {'pitch': 0, 'distance': 4.6, 'fov': 24},
+                   'devices': [{'model': 'iphone', 'color': 'titanium', 'screen': screen, 'rotation': rotation}]}],
+    }
 
-def rounded(size, r):
-    m=Image.new('L',(size[0]*3,size[1]*3),0)
-    ImageDraw.Draw(m).rounded_rectangle((0,0,size[0]*3-1,size[1]*3-1), radius=r*3, fill=255)
-    return m.resize(size, Image.LANCZOS)
 
-def phone(bg, shot, top):
-    sw=920; sh=round(shot.height*sw/shot.width)
-    shot=shot.convert('RGB').resize((sw,sh), Image.LANCZOS)
-    d=ImageDraw.Draw(shot)
-    d.rounded_rectangle((sw/2-140, 26, sw/2+140, 106), radius=40, fill=(0,0,0))
-    b=18; fw,fh=sw+2*b, sh+2*b; x=(W-fw)//2
-    shadow=Image.new('RGBA',bg.size,(0,0,0,0))
-    ImageDraw.Draw(shadow).rounded_rectangle((x,top+30,x+fw,top+fh+30), radius=140, fill=(0,0,0,230))
-    bg.alpha_composite(shadow.filter(ImageFilter.GaussianBlur(50)))
-    rim=Image.new('RGBA',(fw,fh),(0,0,0,0))
-    ramp=Image.new('RGB',(fw,fh)); rd=ImageDraw.Draw(ramp)
-    for y in range(fh):
-        t=y/fh; v=int(150-95*min(t*2.4,1))
-        rd.line((0,y,fw,y), fill=(v,v+3,v+14))
-    rim.paste(ramp,(0,0),rounded((fw,fh),136))
-    inner=Image.new('RGBA',(sw+8,sh+8),(0,0,0,255))
-    rim.paste(inner,(b-4,b-4),rounded((sw+8,sh+8),122))
-    rim.paste(shot,(b,b),rounded((sw,sh),118))
-    bg.alpha_composite(rim,(x,top))
+def matte(black, white, out):
+    """The phone without its backdrop, from the same shot over black and over white."""
+    k = np.asarray(Image.open(black).convert('RGB'), np.float64)
+    w = np.asarray(Image.open(white).convert('RGB'), np.float64)
+    k0, w0 = k[0, 0].copy(), w[0, 0].copy()
+    alpha = np.clip((1 - (w - k) / (w0 - k0)).mean(axis=2), 0, 1)
+    alpha = np.clip(alpha / 0.55, 0, 1)          # the metal reflects the backdrop; inside the outline it is solid
+    safe = np.maximum(alpha, 1e-3)[..., None]
+    rgb = np.clip((k - (1 - alpha[..., None]) * k0) / safe, 0, 255)
+    rgba = np.dstack([rgb, alpha * 255]).astype(np.uint8)
+    image = Image.fromarray(rgba)
+    image.crop(image.getchannel('A').point(lambda a: 255 if a > 8 else 0).getbbox()).save(out)
 
-def cover(lang):
-    title,sub=TEXT[lang]['cover']
-    top=520
-    bg=ground('amethyst', top)
-    cave_h=round(W*1.16); foot=top+int(cave_h*0.7683)
-    glow(bg,(170,foot-1000,1036,foot+60),GLOW['amethyst'],120,150)
-    k=Image.open(KNIGHT).convert('RGBA')
-    k=k.crop(k.getchannel('A').point(lambda a:255 if a>20 else 0).getbbox())
-    kh=1080; k=k.resize((round(k.width*kh/k.height),kh), Image.LANCZOS)
-    bg.alpha_composite(k,((W-k.width)//2+14, foot-kh+46))
-    d=ImageDraw.Draw(bg)
-    centred(d,title,230,font(250,800),(250,250,255),0)
-    centred(d,sub,2190,font(82,650),(235,236,246),100)
-    return bg.convert('RGB')
 
-def page(lang,name,gem):
-    bg=ground(gem, -120)
-    glow(bg,(60,700,1146,1900),GLOW[gem],70,190)
-    title,sub=TEXT[lang][name]
-    phone(bg, Image.open(f'{RAW}/{lang}/{name}.png'), 610)
-    headline(bg,title,sub)
-    return bg.convert('RGB')
+def phone(work, lang, raw, rotation):
+    os.makedirs(f'{work}/phones', exist_ok=True)
+    key = hashlib.sha1(open(raw, 'rb').read() + json.dumps(rotation).encode()).hexdigest()[:10]
+    out = f'{work}/phones/{lang}-{os.path.basename(raw)[:-4]}-{key}.png'
+    if not os.path.exists(out):
+        shots = []
+        for bg in ('#000000', '#ffffff'):
+            path, png = f'{work}/phones/scene.json', f'{work}/phones/{bg[1:]}.png'
+            json.dump(scene(raw, rotation, bg), open(path, 'w'))
+            subprocess.run([FRESNEL, 'render', path, png, '--time', '0.5'], check=True, capture_output=True)
+            shots.append(png)
+        matte(shots[0], shots[1], out)
+    return out
 
-if __name__=='__main__':
-    RAW,KNIGHT=sys.argv[1],sys.argv[2]
-    langs=sys.argv[3:] or ['ca','es','en']
-    for lang in langs:
-        out=f'{REPO}/AppStore/screenshots/{lang}'
-        cover(lang).save(f'{out}/01.png', optimize=True)
-        for i,(name,gem) in enumerate(SHOTS, start=2):
-            page(lang,name,gem).save(f'{out}/{i:02d}.png', optimize=True)
-        print('composed',lang)
+
+# ---------- the panorama ----------
+
+def trimmed(work, name):
+    out = f'{work}/{name}-cut.png'
+    image = Image.open(f'{work}/{name}.png').convert('RGBA')
+    image = image.crop(image.getchannel('A').point(lambda a: 255 if a > 20 else 0).getbbox())
+    image.save(out)
+    return out, image.width / image.height
+
+
+def file(path):
+    return 'file://' + path
+
+
+def sky():
+    """Light in the air behind each stretch of the range, and dust in it."""
+    glows = ''.join(
+        f'<ellipse cx="{(i + 0.5) * PANEL}" cy="{crest((i + 0.5) * PANEL) - 160}" rx="760" ry="620" fill="url(#g{i})"/>'
+        for i in range(N))
+    defs = ''.join(
+        f'<radialGradient id="g{i}"><stop offset="0" stop-color="{c}" stop-opacity="0.30"/><stop offset="0.55" stop-color="{c}" stop-opacity="0.09"/>'
+        f'<stop offset="1" stop-color="{c}" stop-opacity="0"/></radialGradient>' for i, c in enumerate(TONE))
+    rng = np.random.default_rng(5)
+    dust = ''.join(
+        f'<circle cx="{x:.0f}" cy="{y:.0f}" r="{r:.1f}" fill="#dfe8ff" opacity="{o:.2f}"/>'
+        for x, y, r, o in zip(rng.uniform(0, W, 520), rng.uniform(520, 2000, 520), rng.uniform(0.8, 3.4, 520), rng.uniform(0.08, 0.5, 520)))
+    return f'<svg class="full" width="{W}" height="{H}"><defs>{defs}</defs>{glows}{dust}</svg>'
+
+
+def line():
+    points = ' '.join(f'{x},{crest(x) - 18:.1f}' for x in range(-20, W + 40, 18))
+    stops = ''.join(f'<stop offset="{(i + 0.5) / N:.4f}" stop-color="{c}"/>' for i, c in enumerate(TONE))
+    return (f'<svg class="full" width="{W}" height="{H}"><defs><linearGradient id="l" gradientUnits="userSpaceOnUse" x1="0" x2="{W}" y1="0" y2="0">{stops}</linearGradient></defs>'
+            f'<polyline points="{points}" fill="none" stroke="url(#l)" stroke-width="34" opacity="0.42" style="filter:blur(22px)"/>'
+            f'<polyline points="{points}" fill="none" stroke="url(#l)" stroke-width="12" opacity="0.95" style="filter:blur(3px)"/>'
+            f'<polyline points="{points}" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round"/></svg>')
+
+
+def stone(cls, x, y, size):
+    return (f'<div class="stone" style="left:{x - size / 2:.0f}px;top:{y - size / 2:.0f}px;width:{size}px;height:{size}px">'
+            f'<img src="{file(ART)}/stone-{cls}.png"><b style="font-size:{size * 0.42:.0f}px">{GLYPH[cls]}</b></div>')
+
+
+def marks():
+    """The stones of the moves that mattered, sitting on the graph where they happened."""
+    out, last = [], -400
+    n = len(GRAPH['graph']) - 1
+    for ply, cls in GRAPH['marks']:
+        if cls == 'best':
+            continue
+        x = (ply + 1) / n * (W + 200) - 100
+        if 0 < x < W and x - last > 190:
+            out.append(stone(cls, x, crest(x) - 18, 92))
+            last = x
+    return ''.join(out)
+
+
+def pieces(work):
+    out = []
+    for name, x, height, sink in PIECES:
+        path, ratio = trimmed(work, name)
+        colour = GLOW[name.split('-')[-1]]
+        width = height * ratio
+        foot = min(crest(x - width * 0.3), crest(x), crest(x + width * 0.3)) + sink + (crest(x) - min(crest(x - width * 0.3), crest(x), crest(x + width * 0.3))) * 0.5
+        out.append(f'<div class="halo" style="left:{x - height * 0.55:.0f}px;top:{foot - height * 0.8:.0f}px;width:{height * 1.1:.0f}px;height:{height * 0.9:.0f}px;background:radial-gradient(closest-side,{colour}66,{colour}00)"></div>'
+                   f'<div class="pool" style="left:{x - width * 0.75:.0f}px;top:{foot - width * 0.16:.0f}px;width:{width * 1.5:.0f}px;height:{width * 0.36:.0f}px;background:radial-gradient(closest-side,{colour}cc,{colour}00)"></div>'
+                   f'<img class="piece" src="{file(path)}" style="left:{x - width / 2:.0f}px;top:{foot - height:.0f}px;height:{height}px">')
+    return ''.join(out)
+
+
+def front(work):
+    out = []
+    for name, x, foot, height in FRONT:
+        path, ratio = trimmed(work, name)
+        out.append(f'<img class="piece" src="{file(path)}" style="left:{x - height * ratio / 2:.0f}px;top:{foot - height}px;height:{height}px">')
+    return ''.join(out)
+
+
+def words(lang):
+    out = []
+    for i, key in enumerate(ORDER):
+        title, sub = TEXT[lang][key]
+        title = title.replace('*', '<em style="color:%s">' % TONE[i], 1).replace('*', '</em>', 1)
+        brand = f'<div class="brand"><img src="{file(REPO)}/web/a/icon.png"><span>Scachs</span></div>' if key == 'brand' else ''
+        out.append(f'<div class="copy{" first" if brand else ""}" style="left:{i * PANEL + 88}px">{brand}<h1>{title}</h1><p>{sub}</p></div>')
+    return ''.join(out)
+
+
+def chips(lang):
+    return ''.join(
+        f'<div class="chip" style="left:{x}px;top:{y}px;transform:translate(-50%,-50%) rotate({tilt}deg)">'
+        f'<i style="background-image:url({file(ART)}/stone-{cls}.png)"><b>{GLYPH[cls]}</b></i>{TEXT[lang]["chips"][key]}</div>'
+        for key, cls, x, y, tilt in CHIPS)
+
+
+def page(lang, work, phones):
+    devices = ''.join(
+        f'<img class="phone" src="{file(phones[name])}" style="left:{x - width / 2}px;top:{top}px;width:{width}px">'
+        for name, x, top, width, _ in PHONES)
+    return f'''<!doctype html><html lang="{lang}"><head><meta charset="utf-8"><style>
+@font-face{{font-family:Scachs;src:url(file:///System/Library/Fonts/SFNS.ttf);font-weight:100 900}}
+*{{margin:0;padding:0;box-sizing:border-box}}
+html,body{{width:{W}px;height:{H}px;overflow:hidden;background:#030307;font-family:Scachs,sans-serif;font-optical-sizing:auto;-webkit-font-smoothing:antialiased}}
+.full{{position:absolute;left:0;top:0;display:block}}
+img{{display:block}}
+.layer{{position:absolute;left:0;top:0;width:{W}px;height:{H}px}}
+.back{{opacity:.78;filter:brightness(1.05) saturate(1.1)}}
+.front{{filter:brightness(1.22) saturate(1.18) contrast(1.04)}}
+.mist{{position:absolute;left:0;width:{W}px;top:1500px;height:700px;background:linear-gradient(transparent,rgba(80,100,160,.10) 55%,transparent)}}
+.floor{{position:absolute;left:0;width:{W}px;top:2300px;height:{H - 2300}px;background:linear-gradient(transparent,rgba(3,3,7,.85))}}
+.stone{{position:absolute;filter:drop-shadow(0 0 22px rgba(255,255,255,.45))}}
+.stone img{{width:100%;height:100%}}
+.stone b,.chip b{{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;text-shadow:0 2px 6px rgba(0,0,0,.55)}}
+.halo,.pool{{position:absolute;border-radius:50%}}
+.pool{{mix-blend-mode:screen}}
+.piece{{position:absolute;filter:drop-shadow(0 30px 40px rgba(0,0,0,.65)) brightness(1.08) saturate(1.08)}}
+.phone{{position:absolute;filter:drop-shadow(0 60px 80px rgba(0,0,0,.78)) drop-shadow(0 8px 22px rgba(0,0,0,.6))}}
+.chip{{position:absolute;display:flex;align-items:center;gap:22px;padding:22px 40px 22px 24px;border-radius:40px;background:#f6f7fc;color:#0a0b12;font-size:44px;font-weight:700;white-space:nowrap;box-shadow:0 34px 60px rgba(0,0,0,.6),0 4px 14px rgba(0,0,0,.4)}}
+.chip i{{position:relative;width:74px;height:74px;background-size:cover;font-style:normal}}
+.chip b{{font-size:32px}}
+.top{{position:absolute;left:0;top:0;width:{W}px;height:760px;background:linear-gradient(rgba(3,3,7,.92),rgba(3,3,7,.55) 62%,transparent)}}
+.copy{{position:absolute;top:170px;width:1030px;color:#f7f8fd}}
+.copy.first{{top:128px}}
+h1{{font-size:112px;line-height:1.04;font-weight:750;letter-spacing:-.022em;text-wrap:balance}}
+h1 em{{font-style:normal}}
+p{{margin-top:30px;font-size:46px;font-weight:450;color:#a9afc8;letter-spacing:-.005em}}
+.brand{{display:flex;align-items:center;gap:26px;margin-bottom:46px;font-size:62px;font-weight:750}}
+.brand img{{width:96px;height:96px;border-radius:23px;box-shadow:0 0 0 1px rgba(255,255,255,.14)}}
+.first h1{{font-size:104px}}
+</style></head><body>
+{sky()}
+<img class="layer back" src="{file(work)}/back.png">
+<div class="mist"></div>
+<img class="layer front" src="{file(work)}/front.png">
+{line()}
+{marks()}
+{pieces(work)}
+<div class="floor"></div>
+{devices}
+{front(work)}
+{chips(lang)}
+<div class="top"></div>
+{words(lang)}
+<script>
+document.fonts.ready.then(() => {{ for (const h of document.querySelectorAll('h1')) {{
+  let size = parseFloat(getComputedStyle(h).fontSize);
+  const lines = () => Math.round(h.offsetHeight / (size * 1.04));
+  while ((lines() > 2 || h.scrollWidth > h.clientWidth) && size > 70) h.style.fontSize = (size -= 3) + 'px';
+}} }});
+</script>
+</body></html>'''
+
+
+def main():
+    raw, work = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2])
+    for lang in sys.argv[3:] or ['ca', 'es', 'en']:
+        phones = {name: phone(work, lang, f'{raw}/{lang}/{name}.png', rotation) for name, _, _, _, rotation in PHONES}
+        html, png = f'{work}/panorama-{lang}.html', f'{work}/panorama-{lang}.png'
+        open(html, 'w').write(page(lang, work, phones))
+        subprocess.run([CHROME, '--headless=new', '--hide-scrollbars', '--force-device-scale-factor=1', '--allow-file-access-from-files',
+                        f'--window-size={W},{H}', '--virtual-time-budget=20000', f'--screenshot={png}', file(html)],
+                       check=True, capture_output=True)
+        panorama = Image.open(png).convert('RGB')
+        assert panorama.size == (W, H), panorama.size
+        for i in range(N):
+            panorama.crop((i * PANEL, 0, (i + 1) * PANEL, H)).save(f'{REPO}/AppStore/screenshots/{lang}/{i + 1:02d}.jpg', quality=94, subsampling=0, optimize=True)
+        print('composed', lang)
+
+
+if __name__ == '__main__':
+    main()
