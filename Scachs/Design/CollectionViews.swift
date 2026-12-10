@@ -15,7 +15,7 @@ struct GemView: View, Animatable {
     /// Until every frame is decoded the stone stands still, so the sway never stutters in.
     @State private var ready = false
 
-    private static let frames = 48
+    private nonisolated static let frames = 48
     /// Seconds for the sway to go there and back.
     private static let period = 7.0
 
