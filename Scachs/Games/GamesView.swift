@@ -40,6 +40,7 @@ struct GamesView: View {
     private var emptyState: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
+                Crystal(stone: .sapphire, state: .started).frame(height: 150).frame(maxWidth: .infinity)
                 Text("Porta aquí les teves partides de chess.com o de Lichess. Stockfish les analitza al teu iPhone, sense connexió.")
                     .font(Theme.text(18)).foregroundStyle(Theme.tin.opacity(0.88)).fixedSize(horizontal: false, vertical: true)
                 AccountFields().padding(.top, 10)
@@ -73,7 +74,7 @@ struct GamesView: View {
                 }
                 .panel(padding: 10).contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.card)
             .listRowBackground(Color.clear).listRowSeparator(.hidden).listRowInsets(.init(top: 8, leading: 14, bottom: 0, trailing: 14))
             SectionPicker(items: [("Totes", Filter.all), ("Guanyades", .won), ("Perdudes", .lost)], selection: $filter)
                 .listRowBackground(Color.clear).listRowSeparator(.hidden).listRowInsets(.init(top: 12, leading: 14, bottom: 4, trailing: 14))
@@ -90,7 +91,7 @@ struct GamesView: View {
                     .font(Theme.text(15)).frame(minHeight: 44).contentShape(Rectangle())
                     .panel(Theme.warn.opacity(0.14), padding: 10)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.card)
                 .listRowBackground(Color.clear).listRowSeparator(.hidden).listRowInsets(.init(top: 4, leading: 14, bottom: 4, trailing: 14))
             }
             ForEach(library.games.filter { filter == .all || GameRow.won($0) == (filter == .won) }) { game in

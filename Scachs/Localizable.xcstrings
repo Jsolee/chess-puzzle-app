@@ -1279,6 +1279,23 @@
         }
       }
     },
+    "A quina hora": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At what time"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A qué hora"
+          }
+        }
+      }
+    },
     "Abans de moure": {
       "extractionState": "manual",
       "localizations": {
@@ -2724,6 +2741,40 @@
         }
       }
     },
+    "Avisa'm demà a les nou del vespre": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remind me tomorrow at nine"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avísame mañana a las nueve"
+          }
+        }
+      }
+    },
+    "Avisa'm si no he entrenat": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remind me if I haven't trained"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avísame si no he entrenado"
+          }
+        }
+      }
+    },
     "Avui": {
       "extractionState": "manual",
       "localizations": {
@@ -2737,6 +2788,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hoy"
+          }
+        }
+      }
+    },
+    "Avui la pots acabar.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can finish it today."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoy la puedes terminar."
           }
         }
       }
@@ -3281,6 +3349,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Compartir el PGN"
+          }
+        }
+      }
+    },
+    "Comparteix el resum": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share the summary"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compartir el resumen"
           }
         }
       }
@@ -4148,6 +4233,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Eliminación del defensor"
+          }
+        }
+      }
+    },
+    "Els avisos estan desactivats als ajustos del telèfon.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notifications are off in your phone's settings."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las notificaciones están desactivadas en los ajustes del teléfono."
           }
         }
       }
@@ -6430,6 +6532,23 @@
         }
       }
     },
+    "La pedra que estàs tallant i els dies que li falten.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The stone you're cutting and the days it needs."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La piedra que estás tallando y los días que le faltan."
+          }
+        }
+      }
+    },
     "La posició empitjora una mica: hi havia alguna cosa millor.": {
       "extractionState": "manual",
       "localizations": {
@@ -6528,6 +6647,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "La secuencia más probable es %@."
+          }
+        }
+      }
+    },
+    "La teva gemma": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your gem"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu gema"
           }
         }
       }
@@ -10476,6 +10612,23 @@
         }
       }
     },
+    "T'espera al tauler.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It's waiting on the board."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Te espera en el tablero."
+          }
+        }
+      }
+    },
     "Tan bona com la primera opció del motor.": {
       "extractionState": "manual",
       "localizations": {
@@ -11101,6 +11254,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Un peón sin peones contrarios delante quiere llegar a dama. Cada paso que da obliga al rival a vigilarlo."
+          }
+        }
+      }
+    },
+    "Un puzzle i s'omple una mica més.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One puzzle fills it a little more."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un puzle y se llena un poco más."
           }
         }
       }

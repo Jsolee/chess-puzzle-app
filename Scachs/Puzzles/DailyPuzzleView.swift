@@ -34,6 +34,8 @@ struct DailyPuzzleView: View {
     @AppStorage("showStreak") private var showStreak = true
     private let day = Date()
 
+    @State private var offerReminder = Reminder.minutes == nil
+    @State private var reminderDenied = false
     private enum Phase { case loading, yourMove, wrong, solved, revealed }
     private var progress: Progress { .shared }
 
@@ -94,6 +96,20 @@ struct DailyPuzzleView: View {
         case .solved:
             VStack(alignment: .leading, spacing: 18) {
                 if showStreak { StreakPanel(days: progress.dailyDays, date: day) }
+                if offerReminder {
+                    Button {
+                        Task {
+                            let allowed = await Reminder.turnOn()
+                            withAnimation(Motion.state) { offerReminder = false; reminderDenied = !allowed }
+                        }
+                    } label: {
+                        Label("Avisa'm demà a les nou del vespre", systemImage: "bell.fill")
+                    }
+                    .buttonStyle(.plaque(secondary: true))
+                }
+                if reminderDenied {
+                    Text("Els avisos estan desactivats als ajustos del telèfon.").font(Theme.text(13)).foregroundStyle(Theme.warn)
+                }
                 wideButton("Fet") { dismiss() }
             }
             .transition(.opacity)
@@ -268,7 +284,7 @@ struct DailyRow: View {
                 }
                 .panel(padding: 10).contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.card)
             .accessibilityLabel(showStreak && streak.current > 0 ? "Puzzle del dia. Ratxa de \(streak.current)." : "Puzzle del dia")
         }
     }

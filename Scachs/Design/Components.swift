@@ -1,3 +1,4 @@
+import CoreHaptics
 import SwiftUI
 
 // The pieces every screen is built from: a night ground lit from above, cards of smoked glass with a lit top edge,
@@ -17,6 +18,7 @@ struct HoldButton: View {
     let done: () -> Void
     @State private var progress: CGFloat = 0
     @State private var task: Task<Void, Never>?
+    @State private var rumble: [CHHapticPatternPlayer] = []
     private static let seconds = 1.2
 
     var body: some View {
@@ -43,17 +45,16 @@ struct HoldButton: View {
     private func start() {
         guard task == nil else { return }
         withAnimation(.linear(duration: Self.seconds)) { progress = 1 }
+        rumble = Haptics.charge(Self.seconds)
         task = Task {
-            for beat in 0..<8 {
-                Haptics.tap(0.2 + Float(beat) * 0.1, sharpness: 0.25 + Float(beat) * 0.09)
-                try? await Task.sleep(for: .seconds(Self.seconds / 8))
-                if Task.isCancelled { return }
-            }
-            done()
+            try? await Task.sleep(for: .seconds(Self.seconds))
+            if !Task.isCancelled { done() }
         }
     }
 
     private func cancel() {
+        rumble.forEach { try? $0.stop(atTime: CHHapticTimeImmediate) }
+        rumble = []
         task?.cancel()
         task = nil
         withAnimation(.easeOut(duration: 0.25)) { progress = 0 }
@@ -208,6 +209,7 @@ struct BarButton: View {
             Image(systemName: systemImage).font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.tin).frame(width: 38, height: 38)
                 .glassEffect(.regular.interactive(), in: Circle()).frame(width: 44, height: 44)
         }
+        .buttonStyle(.card)
         .accessibilityLabel(label)
     }
 }
@@ -305,6 +307,7 @@ struct PlaqueButtonStyle: ButtonStyle {
             .contentShape(Capsule())
             .scaleEffect(pressed ? 0.96 : 1)
             .animation(Motion.press, value: pressed)
+            .pressHaptic(pressed)
     }
 }
 
@@ -329,6 +332,7 @@ struct ToolButtonStyle: ButtonStyle {
             .overlay(shape.strokeBorder(on ? Theme.gold.opacity(0.8) : .white.opacity(0.08), lineWidth: 1))
             .opacity(enabled ? 1 : 0.38)
             .contentShape(shape)
+            .pressHaptic(configuration.isPressed && enabled)
     }
 }
 
@@ -429,6 +433,7 @@ struct SectionPicker<Value: Hashable>: View {
         .padding(3)
         .background(Capsule().fill(.white.opacity(0.07)))
         .frame(minHeight: 46)
+        .onChange(of: selection) { Haptics.select() }
     }
 }
 

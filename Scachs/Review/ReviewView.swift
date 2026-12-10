@@ -397,10 +397,22 @@ struct ReviewView: View {
             model.start()
             #if DEBUG
             if ScreenshotScene.is("unlock") { model.unlocked = .wood }
-            if ScreenshotScene.is("walk") { model.openMoment(model.review?.moves.first { $0.isKey }.map { $0.ply + 1 } ?? 1) }
+            if ScreenshotScene.is("walk") {
+                let wanted = UserDefaults.standard.integer(forKey: "walkPly")
+                model.openMoment(wanted > 0 ? wanted : model.review?.moves.first { $0.isKey }.map { $0.ply + 1 } ?? 1)
+            }
             #endif
         }
         .onDisappear { model.stop() }
+        // Once you stop on a move, feel what it was worth.
+        .onChange(of: model.ply) { _, ply in
+            guard model.walking, model.branch.isEmpty else { return }
+            Task {
+                try? await Task.sleep(for: .milliseconds(160))
+                // A retry hides the verdict on purpose, so the hand mustn't give it away.
+                if model.ply == ply, !model.retrying, let verdict = model.move?.moveClass { Haptics.verdict(verdict) }
+            }
+        }
     }
 
     /// The room takes the colour of what is on screen: the result in the summary, the verdict on each move.
@@ -461,6 +473,7 @@ struct ReviewSummary: View {
     private static let telling: Set<MoveClass> = [.brilliant, .great, .miss, .blunder, .mistake]
     @State private var allClasses = false
     @State private var showDetails = false
+    @State private var card: Image?
     /// Rings and graph draw themselves once, on arrival.
     @State private var drawn = false
 
@@ -498,7 +511,10 @@ struct ReviewSummary: View {
             .padding(.horizontal, 16).padding(.vertical, 8)
         }
         .sheet(isPresented: $showDetails) { details }
-        .onAppear { withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 1.1).delay(0.15)) { drawn = true } }
+        .onAppear {
+            Haptics.count(1.1, after: 0.15)
+            withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 1.1).delay(0.15)) { drawn = true }
+        }
     }
 
     /// Counts, phases and what you can do with the game: a page of its own, so the summary stays one screen.
@@ -511,6 +527,12 @@ struct ReviewSummary: View {
                 }
                 if !review.phases.isEmpty { phases }
                 AnalysisStreakCard()
+                if let card {
+                    ShareLink(item: card, preview: SharePreview("\(model.game.white) – \(model.game.black)", image: card)) {
+                        Label("Comparteix el resum", systemImage: "photo").frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.plaque)
+                }
                 HStack(spacing: 10) {
                     ShareLink(item: model.game.pgn, preview: SharePreview("\(model.game.white) – \(model.game.black)")) {
                         Label("Comparteix el PGN", systemImage: "square.and.arrow.up").frame(maxWidth: .infinity)
@@ -527,6 +549,11 @@ struct ReviewSummary: View {
         }
         .fieldBackground()
         .presentationDragIndicator(.visible)
+        .task {
+            let renderer = ImageRenderer(content: ShareCard(game: model.game, review: review, gem: resultStone))
+            renderer.scale = 3
+            card = renderer.uiImage.map(Image.init(uiImage:))
+        }
     }
 
     private var keyMarks: [(ply: Int, cls: MoveClass)] {
@@ -632,7 +659,7 @@ struct ReviewSummary: View {
                             .frame(width: 96).padding(.vertical, 9)
                             .glassCard(tint: c.fill)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.card)
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel(Text(verbatim: "\(c.displayName), \(m.san)"))
                         .accessibilityAddTraits(.isButton)

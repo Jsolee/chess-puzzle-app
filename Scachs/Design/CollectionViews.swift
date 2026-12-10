@@ -66,11 +66,7 @@ struct GemView: View, Animatable {
     }
 
     /// How far up the picture the colour reaches: from the foot of the piece towards its head, not from the edge of the picture.
-    private var level: Double {
-        let height: Double = [1.66, 2.0, 2.22, 1.72, 2.38, 2.74][Int(gem.piece.rawValue)]
-        let foot = 0.052, head = (height + 0.16) / 3.04
-        return foot + (head - foot) * forged
-    }
+    private var level: Double { gem.level(forged) }
 
     /// The bright skin on top of the colour.
     private var meniscus: some View {
@@ -281,7 +277,7 @@ private struct Celebration<Prize: View, Actions: View>: View {
     private func reveal() {
         withAnimation(Motion.state) { sealed = false }
         withAnimation(Motion.reward.delay(0.1)) { arrived = true }
-        Haptics.reflex()
+        Haptics.shatter()
         Sound.reflex()
     }
 }
@@ -338,7 +334,7 @@ struct VitrineView: View {
                                 .glassCard(tint: chosen == set ? Theme.good : .white)
                                 .contentShape(Rectangle())
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(.card)
                             .accessibilityElement(children: .combine)
                             .accessibilityAddTraits(chosen == set ? [.isButton, .isSelected] : .isButton)
                         }

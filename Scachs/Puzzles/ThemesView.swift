@@ -106,7 +106,7 @@ struct ThemesView: View {
                         .glassCard(tint: state == .mastered ? group.stone.light : .white, radius: 18)
                         .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.card)
                     .matchedTransitionSource(id: theme, in: zoom)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(Text(verbatim: ThemeNames.name(theme)))

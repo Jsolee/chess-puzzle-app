@@ -200,7 +200,7 @@ struct TodayView: View {
                 }
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.card)
             .accessibilityElement(children: .combine)
             .accessibilityHint(Text("Obre la vitrina"))
             Spacer(minLength: 18)
@@ -256,7 +256,7 @@ struct TodayView: View {
             .panel(padding: 12)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.card)
         .accessibilityElement(children: .combine)
     }
 
@@ -292,7 +292,7 @@ struct TodayView: View {
         Task {
             try? await Task.sleep(for: .milliseconds(450))
             withAnimation(Motion.reward.speed(0.5)) { shownForge = Gem.forge(days: days) }
-            Haptics.reflex()
+            Haptics.fill(1.1)
             try? await Task.sleep(for: .seconds(2))
             shownForge = nil
         }

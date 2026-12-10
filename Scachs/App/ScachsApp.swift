@@ -68,7 +68,7 @@ struct RootView: View {
         .overlay(alignment: .bottom) {
             if !barHidden { ScachsTabBar(tab: $tab).transition(.move(edge: .bottom)) }
         }
-        .onChange(of: tab) { Haptics.step() }
+        .onChange(of: tab) { Haptics.select() }
         .onPreferenceChange(TabBarHidden.self) { hidden in withAnimation(.easeOut(duration: 0.2)) { barHidden = hidden } }
         // The board is a UIKit view, so the overlay alone doesn't keep its touches from it.
         .allowsHitTesting(toured)
@@ -88,6 +88,9 @@ struct RootView: View {
         .fullScreenCover(item: Binding(get: { share.fen.map(SharedPosition.init) }, set: { share.fen = $0?.fen })) { PositionEditor(pieces: $0.pieces) }
         .alert(item: $share.failure) { Alert(title: Text(verbatim: $0.message)) }
         .task { Sound.start(); InboxReader.drain() }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .background { WidgetSnapshot.write(); Reminder.schedule() }
+        }
         #if DEBUG
         .onAppear {
             switch ScreenshotScene.value {

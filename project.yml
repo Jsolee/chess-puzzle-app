@@ -93,7 +93,7 @@ targets:
       - path: Shared
       - path: Scachs/Localizable.xcstrings
       - path: Scachs/Resources/Art
-        includes: ["set-crystal-*.png"]
+        includes: ["set-crystal-*.png", "gem-*-00.webp", "cave-*.jpg"]
         buildPhase: resources
     entitlements:
       path: ScachsWidgets/ScachsWidgets.entitlements

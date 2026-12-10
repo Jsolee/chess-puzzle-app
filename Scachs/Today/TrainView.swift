@@ -92,7 +92,7 @@ struct TrainView: View {
             .glassCard(radius: 24)
             .contentShape(RoundedRectangle(cornerRadius: 24))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.card)
         .accessibilityElement(children: .combine)
     }
 
@@ -119,7 +119,7 @@ struct TrainView: View {
             .glassCard(radius: 22)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.card)
         .accessibilityElement(children: .combine)
     }
 
@@ -134,7 +134,7 @@ struct TrainView: View {
             .glassCard(radius: 20)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.card)
         .accessibilityElement(children: .combine)
     }
 }

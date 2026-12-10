@@ -49,7 +49,7 @@ struct ProfileView: View {
             .panel(padding: 10)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.card)
     }
 
     /// The rating and how it has moved, on one panel.
@@ -164,6 +164,9 @@ struct SettingsView: View {
     @AppStorage("haptics") private var haptics = true
     @AppStorage("difficulty") private var difficulty = 0
     @AppStorage("showStreak") private var showStreak = true
+    @State private var reminder = Reminder.minutes != nil
+    @State private var reminderTime = Calendar.current.date(bySettingHour: (Reminder.minutes ?? 21 * 60) / 60, minute: (Reminder.minutes ?? 0) % 60, second: 0, of: Date()) ?? Date()
+    @State private var reminderDenied = false
     @State private var showAbout = false
     @Environment(\.dismiss) private var dismiss
 
@@ -179,7 +182,15 @@ struct SettingsView: View {
         }
         .toggleStyle(WireToggleStyle())
         .tint(Theme.gold)
+        .task {
+            if reminder, await Reminder.denied { Reminder.turnOff(); reminder = false; reminderDenied = true }
+        }
         .presentationDetents([.medium, .large])
+    }
+
+    private func minutes(of time: Date) -> Int {
+        let c = Calendar.current.dateComponents([.hour, .minute], from: time)
+        return (c.hour ?? 21) * 60 + (c.minute ?? 0)
     }
 
     private var settings: some View {
@@ -189,6 +200,30 @@ struct SettingsView: View {
             Toggle("Vibració", isOn: $haptics).font(Theme.text(17)).padding(.vertical, 4)
             Rectangle().fill(Theme.hairline).frame(height: 0.5)
             Toggle("Mostra la ratxa", isOn: $showStreak).font(Theme.text(17)).padding(.vertical, 4)
+            Rectangle().fill(Theme.hairline).frame(height: 0.5)
+            Toggle("Avisa'm si no he entrenat", isOn: $reminder).font(Theme.text(17)).padding(.vertical, 4)
+                .onChange(of: reminder) { _, on in
+                    guard on != (Reminder.minutes != nil) else { return }
+                    if on {
+                        Task {
+                            let allowed = await Reminder.turnOn(at: minutes(of: reminderTime))
+                            if !allowed { reminder = false; reminderDenied = true }
+                        }
+                    } else { Reminder.turnOff() }
+                }
+            if reminder {
+                DatePicker("A quina hora", selection: $reminderTime, displayedComponents: .hourAndMinute)
+                    .font(Theme.text(17)).padding(.vertical, 4)
+                    .onChange(of: reminderTime) { _, time in
+                        Task {
+                            let allowed = await Reminder.turnOn(at: minutes(of: time))
+                            if !allowed { reminder = false; reminderDenied = true }
+                        }
+                    }
+            }
+            if reminderDenied {
+                Text("Els avisos estan desactivats als ajustos del telèfon.").font(Theme.text(13)).foregroundStyle(Theme.warn).padding(.bottom, 8)
+            }
             Rectangle().fill(Theme.hairline).frame(height: 0.5)
             HStack {
                 Text("Dificultat dels puzzles").font(Theme.text(17))

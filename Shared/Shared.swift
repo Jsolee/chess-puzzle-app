@@ -49,6 +49,19 @@ struct WidgetData: Codable, Equatable {
     var dailyDays: [Int] = []
     var streak = 0
     var showStreak = true
+    /// The stone being cut. Optional so a file written by an older version still reads.
+    var gem: GemSnapshot?
+    struct GemSnapshot: Codable, Equatable {
+        var art: String
+        var stone: String
+        var title: String
+        var fill: Double
+        /// `fill` as a height of the render.
+        var level: Double
+        var daysLeft: Int
+        /// The last day on which anything at all was trained, for the tick.
+        var trainedDay: Int
+    }
 
     private static var file: URL? { SharedContainer.url?.appending(path: "widget.json") }
     static func load() -> WidgetData? { file.flatMap { try? Data(contentsOf: $0) }.flatMap { try? JSONDecoder().decode(WidgetData.self, from: $0) } }

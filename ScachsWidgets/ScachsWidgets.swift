@@ -17,6 +17,7 @@ private func dayNumber(_ date: Date) -> Int { Calendar(identifier: .gregorian).o
 @main
 struct ScachsWidgets: WidgetBundle {
     var body: some Widget {
+        GemWidget()
         MateWidget()
         StreakWidget()
         AnalysisLiveActivity()
@@ -166,6 +167,80 @@ struct MateWidget: Widget {
     }
 }
 
+// MARK: The stone being cut
+
+/// WidgetKit refuses to draw a widget holding a large picture, so each is shrunk to a width it can take.
+private func art(_ name: String, _ ext: String) -> UIImage? {
+    guard let url = Bundle.main.url(forResource: name, withExtension: ext), let image = UIImage(contentsOfFile: url.path) else { return nil }
+    let k = min(1, 420 / (image.size.width * image.scale))
+    return image.preparingThumbnail(of: CGSize(width: image.size.width * image.scale * k, height: image.size.height * image.scale * k)) ?? image
+}
+
+struct GemWidgetView: View {
+    let entry: StreakEntry
+    @Environment(\.widgetFamily) private var family
+
+    var body: some View {
+        let gem = entry.data.gem ?? .init(art: "gem-p-aquamarine", stone: "aquamarine", title: "Scachs", fill: 0, level: 0, daysLeft: 3, trainedDay: 0)
+        let done = gem.trainedDay == dayNumber(entry.date)
+        switch family {
+        case .accessoryCircular:
+            Gauge(value: gem.fill) { Image(systemName: "diamond.fill") } currentValueLabel: { Image(systemName: done ? "checkmark" : "diamond.fill") }
+                .gaugeStyle(.accessoryCircularCapacity)
+                .containerBackground(.clear, for: .widget)
+        case .accessoryRectangular:
+            VStack(alignment: .leading, spacing: 3) {
+                Text(verbatim: gem.title).font(.headline).lineLimit(1)
+                Gauge(value: gem.fill) { EmptyView() }.gaugeStyle(.accessoryLinearCapacity)
+                left(gem).font(.caption)
+            }
+            .containerBackground(.clear, for: .widget)
+        default:
+            VStack(spacing: 2) {
+                stone(gem).frame(maxWidth: .infinity, maxHeight: .infinity)
+                Text(verbatim: gem.title).font(.system(size: 13, weight: .bold)).foregroundStyle(tin).lineLimit(1).minimumScaleFactor(0.7)
+                left(gem).font(.system(size: 11)).foregroundStyle(tin.opacity(0.65))
+            }
+            .containerBackground(for: .widget) {
+                ZStack {
+                    Color.black
+                    if let cave = art("cave-\(gem.stone)", "jpg") { Image(uiImage: cave).resizable().scaledToFill().opacity(0.9) }
+                }
+            }
+        }
+    }
+
+    private func left(_ gem: WidgetData.GemSnapshot) -> Text {
+        gem.daysLeft == 0 ? Text("Les sis gemmes són teves") : gem.daysLeft == 1 ? Text("Et falta un dia") : Text("Et falten \(gem.daysLeft) dies")
+    }
+
+    /// Dull stone with the colour risen as far as the days go.
+    private func stone(_ gem: WidgetData.GemSnapshot) -> some View {
+        Group {
+            if let image = art("\(gem.art)-00", "webp") {
+                let picture = Image(uiImage: image).resizable().scaledToFit()
+                ZStack {
+                    picture.saturation(0).opacity(0.4)
+                    picture.mask {
+                        GeometryReader { g in
+                            Rectangle().frame(height: g.size.height * gem.level).frame(maxHeight: .infinity, alignment: .bottom)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+struct GemWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "gem", provider: StreakProvider()) { GemWidgetView(entry: $0) }
+            .configurationDisplayName("La teva gemma")
+            .description("La pedra que estàs tallant i els dies que li falten.")
+            .supportedFamilies([.systemSmall, .accessoryCircular, .accessoryRectangular])
+    }
+}
+
 // MARK: Streak
 
 struct StreakEntry: TimelineEntry {
@@ -188,7 +263,7 @@ struct StreakWidgetView: View {
     var body: some View {
         let today = dayNumber(entry.date)
         VStack(alignment: .leading, spacing: 4) {
-            Text(verbatim: "S").font(display(30)).foregroundStyle(tin)
+            Image(systemName: "diamond.fill").font(.system(size: 22)).foregroundStyle(gold)
             Spacer(minLength: 0)
             if entry.data.showStreak {
                 Text(verbatim: "\(entry.data.streak)").font(display(48)).foregroundStyle(gold)
@@ -232,7 +307,7 @@ struct AnalysisLiveActivity: Widget {
             .activityBackgroundTint(field)
         } dynamicIsland: { context in
             DynamicIsland {
-                DynamicIslandExpandedRegion(.leading) { Text(verbatim: "S").font(display(30)).foregroundStyle(tin) }
+                DynamicIslandExpandedRegion(.leading) { Image(systemName: "diamond.fill").font(.system(size: 22)).foregroundStyle(gold) }
                 DynamicIslandExpandedRegion(.trailing) { Text(verbatim: "\(Int(context.state.progress * 100)) %").foregroundStyle(gold) }
                 DynamicIslandExpandedRegion(.bottom) {
                     VStack(alignment: .leading, spacing: 6) {
@@ -241,11 +316,11 @@ struct AnalysisLiveActivity: Widget {
                     }
                 }
             } compactLeading: {
-                Text(verbatim: "S").font(display(20)).foregroundStyle(tin)
+                Image(systemName: "diamond.fill").foregroundStyle(gold)
             } compactTrailing: {
                 Text(verbatim: "\(Int(context.state.progress * 100))%").foregroundStyle(gold)
             } minimal: {
-                Text(verbatim: "S").font(display(18)).foregroundStyle(gold)
+                Image(systemName: "diamond.fill").foregroundStyle(gold)
             }
         }
     }

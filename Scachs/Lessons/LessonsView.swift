@@ -87,7 +87,7 @@ struct LessonsView: View {
             .panel(padding: 10)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.card)
     }
 
     private func unit(_ section: LessonLibrary.Section, next: String?) -> some View {
@@ -107,7 +107,7 @@ struct LessonsView: View {
                     .panel(padding: 10)
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.card)
             }
             Trail(metas: metas, first: first, done: progress.completedLessons, next: next) { open = $0 }
         }
@@ -178,7 +178,7 @@ private struct Trail: View {
             }
             .frame(width: node + 14, height: node + 14).contentShape(Circle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.card)
         .id(m.id)
         .scrollTransition(.interactive, axis: .vertical) { content, phase in
             content.scaleEffect(phase.isIdentity ? 1 : 0.82).opacity(phase.isIdentity ? 1 : 0.5)

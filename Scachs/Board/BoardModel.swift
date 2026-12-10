@@ -119,7 +119,8 @@ struct BoardMark: Hashable { var square: Square; var role: MarkRole }
         position = after
         lastMove = m
         if soundOn && !quiet {
-            if isCapture { Sound.capture(); Haptics.capture() } else { Sound.place(); Haptics.place() }
+            if isCapture { Sound.capture() } else { Sound.place() }
+            if after.isCheckmate { Haptics.mate() } else if isCapture { Haptics.capture() } else { Haptics.place() }
             if after.inCheck { Sound.check() }
         }
         dirty()

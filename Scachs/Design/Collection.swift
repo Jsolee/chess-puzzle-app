@@ -103,6 +103,16 @@ enum Gem: String, CaseIterable, Identifiable {
         }
     }
 
+    /// The renders of this stone: `gem-<piece>-<stone>-00…47`.
+    /// How far up its render the colour reaches: from the foot of the piece towards its head, not the edge of the picture.
+    func level(_ forged: Double) -> Double {
+        let height: Double = [1.66, 2.0, 2.22, 1.72, 2.38, 2.74][Int(piece.rawValue)]
+        let foot = 0.052, head = (height + 0.16) / 3.04
+        return foot + (head - foot) * forged
+    }
+
+    var art: String { "gem-\(["p", "n", "b", "r", "q", "k"][Int(piece.rawValue)])-\(rawValue)" }
+
     var title: String {
         switch self {
         case .aquamarine: String(localized: "El peó d'aiguamarina")
