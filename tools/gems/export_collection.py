@@ -24,19 +24,14 @@ for m in MINERALS:
     for p, im in pieces.items():
         im.crop((left, lower - size, left + size, lower)).resize((384, 384), Image.LANCZOS).save(f'{out}/army-{m}-{p}.webp', quality=92, method=5)
 
-for p in glob.glob(f'{work}/turn/*.png'):
-    load(p).resize((360, 360), Image.LANCZOS).save(f'{out}/gem-{os.path.basename(p)[:-4]}.webp', quality=78, method=5)
+for p in glob.glob(f'{work}/still/*.png'):
+    load(p).resize((360, 360), Image.LANCZOS).save(f'{out}/gem-{os.path.basename(p)[:-4]}-00.webp', quality=78, method=5)
 for p in glob.glob(f'{work}/rough/x-*.png'):
-    load(p).resize((360, 360), Image.LANCZOS).save(f'{out}/rough-{os.path.basename(p)[2:-4]}.webp', quality=78, method=5)
+    load(p).resize((360, 360), Image.LANCZOS).save(f'{out}/rough-{os.path.basename(p)[2:-4]}-00.webp', quality=78, method=5)
 
 finish = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'finish.py')
 for p in glob.glob(f'{work}/scene/*.png'):
     subprocess.run([sys.executable, finish, p, f'{out}/cave-{os.path.basename(p)[:-4]}.jpg'], check=True)
-
-# The first six figures had longer turns of their own.
-for p in glob.glob(f'{out}/gem-*-*.webp'):
-    if int(p[:-5].rsplit('-', 1)[1]) >= 24:
-        os.remove(p)
 
 total = sum(os.path.getsize(p) for p in glob.glob(f'{out}/*'))
 print(len(glob.glob(f'{out}/*')), 'files', round(total / 1e6, 1), 'MB')

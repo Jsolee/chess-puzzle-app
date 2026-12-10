@@ -1,13 +1,16 @@
 """All of Scachs' rendered art, with Cycles.
 Blender -b -P gems.py -- <out dir> <job[,job]> [--res 700] [--samples 128] [--elev 12] [--wide 1.0] [--sway N]
-A job is piece:material (n:emerald, q:maple), stone:<move class> or tiles:<wood|marble>.
+A job is piece:material (n:emerald, q:maple), stone:<move class> or tiles:<wood|marble>, or mesh:<piece> for the
+real-time models (mesh:x also breaks the rough stone into the shards it flies apart in).
 """
 import math
+import random
+import struct
 import sys
 
 import bpy
 import bmesh
-from mathutils import Vector
+from mathutils import Matrix, Vector
 from mathutils import noise as noise_
 from mathutils.geometry import delaunay_2d_cdt
 
@@ -698,9 +701,80 @@ def setup():
     return ob
 
 
+def triangles(bm, turn, shard=0.0, inner=None):
+    """(x, y, z, nx, ny, nz, shard, inner) per corner, flat shaded, with y up."""
+    bmesh.ops.triangulate(bm, faces=bm.faces)
+    bm.normal_update()
+    up = lambda v: (v.x, v.z, -v.y)
+    out = []
+    for f in bm.faces:
+        n = up(turn @ f.normal)
+        cut = float(f[inner]) if inner is not None else 0.0
+        for v in f.verts:
+            out.append((*up(turn @ v.co), *n, shard, cut))
+    return out
+
+
+def shatter(base, count=26, seed=11):
+    """The stone as pieces that fit back together: each is the part of it nearest one seed."""
+    rng = random.Random(seed)
+    lo = Vector([min(v.co[i] for v in base.verts) for i in range(3)])
+    hi = Vector([max(v.co[i] for v in base.verts) for i in range(3)])
+    middle, half = (lo + hi) / 2, (hi - lo) / 2
+    seeds = []
+    while len(seeds) < count:
+        p = Vector([rng.uniform(-1, 1) for _ in range(3)])
+        if p.length < 0.92:
+            seeds.append(middle + Vector([p[i] * half[i] for i in range(3)]))
+    parts = []
+    for i, here in enumerate(seeds):
+        bm = base.copy()
+        inner = bm.faces.layers.int.new('inner')
+        for j, there in enumerate(seeds):
+            if i == j or not bm.faces:
+                continue
+            cut = bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(here + there) / 2,
+                                         plane_no=(there - here).normalized(), clear_outer=True)
+            edges = [e for e in cut['geom_cut'] if isinstance(e, bmesh.types.BMEdge) and e.is_valid]
+            if edges:
+                for f in bmesh.ops.edgenet_fill(bm, edges=edges)['faces']:
+                    f[inner] = 1
+        if bm.faces:
+            bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+            parts.append((bm, inner))
+    return parts
+
+
+def export_mesh(piece):
+    ob = PIECES[piece]()
+    turn = Matrix.Rotation(math.radians(-8 if piece == 'n' else 0), 3, 'Z')
+    base = bmesh.new()
+    base.from_mesh(ob.data)
+    shards = []
+    if piece == 'x':
+        for index, (bm, inner) in enumerate(shatter(base)):
+            centre = sum((v.co for v in bm.verts), Vector()) / len(bm.verts)
+            shards.append(((centre.x, centre.z, -centre.y), triangles(bm, turn, float(index), inner)))
+    bev = ob.modifiers.new('bevel', 'BEVEL')
+    bev.width, bev.segments, bev.limit_method, bev.angle_limit = 0.016, 1, 'ANGLE', math.radians(12)
+    whole = bmesh.new()
+    whole.from_object(ob, bpy.context.evaluated_depsgraph_get())
+    for name, corners, centres in [(piece, triangles(whole, turn), [])] + (
+            [(piece + '-shards', [c for _, part in shards for c in part], [c for c, _ in shards])] if shards else []):
+        with open(f'{OUT}/{name}.mesh', 'wb') as f:
+            f.write(struct.pack('<II', len(corners), len(centres)))
+            for c in centres:
+                f.write(struct.pack('<3f', *c))
+            f.write(b''.join(struct.pack('<8f', *c) for c in corners))
+        print('DONE mesh', name, len(corners) // 3, 'triangles', len(centres), 'shards')
+
+
 for kind, name in JOBS:
     bpy.ops.wm.read_factory_settings(use_empty=True)
     cam = setup()
+    if kind == 'mesh':
+        export_mesh(name)
+        continue
     if kind == 'stone':
         studio()
         stone(name)

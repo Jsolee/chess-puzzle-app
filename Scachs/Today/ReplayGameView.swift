@@ -108,7 +108,7 @@ struct ReplayGameView: View {
                 BarButton(systemImage: "xmark", label: "Tanca") { dismiss() }.padding(.horizontal, 14)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(title).font(Theme.title(22)).foregroundStyle(Theme.tin).contentTransition(.opacity)
-                    Text("Contra \(model.opponent), amb el seu nivell (\(model.opponentRating)).").font(Theme.text(15)).foregroundStyle(Theme.quiet).lineLimit(2)
+                    Text("Contra \(model.opponent.midSentence), amb el seu nivell (\(model.opponentRating)).").font(Theme.text(15)).foregroundStyle(Theme.quiet).lineLimit(2)
                 }
                 .padding(.horizontal, 20).padding(.bottom, 12)
                 BoardView(model.board).boardFrame()

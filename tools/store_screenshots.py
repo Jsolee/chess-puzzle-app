@@ -1,15 +1,14 @@
-"""The store screenshots: nine posters that side by side are one picture.
+"""The store screenshots: ten posters that side by side are one picture.
 
-A cave range whose crest is a real game's evaluation graph crosses all nine; real 3D iPhones (Fresnel) stand
+A cave range whose crest is a real game's evaluation graph crosses all ten; real 3D iPhones (Fresnel) stand
 in front of it, some across two posters; gems stand on the peaks.
 
 Usage: python3 tools/store_screenshots.py <raw dir> <work dir> [ca es en]
-  <raw dir>/<lang>/{review,walk,home,whole,puzzles,themes,openings,boards}.png  simulator captures (DEBUG `-scene`;
-                                boards is `-scene collection`)
+  <raw dir>/<lang>/{guardian,duel,rush,review,walk,home,whole,puzzles,openings}.png  simulator captures (DEBUG `-scene`)
   <work dir>/{back,front}.png   from tools/store/ridge.py
   <work dir>/hero/*.png         `gems.py` stones at --res 900 (b-amethyst, k-topaz, p-aquamarine, q-ruby, r-sapphire)
   <work dir>/big/*.png          `gems.py` n:emerald, n:jade, n:opal
-Writes AppStore/screenshots/<lang>/01..09.jpg and <work dir>/panorama-<lang>.png.
+Writes AppStore/screenshots/<lang>/01..10.jpg and <work dir>/panorama-<lang>.png.
 """
 import hashlib
 import json
@@ -24,23 +23,24 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ART = f'{REPO}/Scachs/Resources/Art'
 FRESNEL = '/Applications/Fresnel.app/Contents/MacOS/fresnel'
 CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
-PANEL, H, N = 1206, 2622, 9
+PANEL, H, N = 1206, 2622, 10
 W = PANEL * N
 GRAPH = json.load(open(f'{REPO}/tools/store/graph.json'))
 TOP, SPAN = 2250, 1100
 
-TONE = ['#4df0a4', '#6f9dff', '#ff6584', '#b592ff', '#ff6584', '#55d6f7', '#b592ff', '#ffc15e', '#4df0a4']
+TONE = ['#4df0a4', '#55d6f7', '#ff6584', '#ffc15e', '#6f9dff', '#ff6584', '#b592ff', '#55d6f7', '#ffc15e', '#4df0a4']
 
 # (screen, centre x on the panorama, top, width, [pitch, yaw, roll]). Panel seams are every 1206 px.
 PHONES = [
-    ('review', 1370, 800, 900, [3, 18, 6]),
-    ('walk', 3540, 730, 920, [3, -17, -6]),
-    ('home', 4650, 850, 860, [2, 15, 5]),
-    ('whole', 5990, 740, 920, [3, -17, -6]),
-    ('puzzles', 7060, 840, 860, [2, 15, 5]),
-    ('themes', 8330, 740, 900, [3, -14, -5]),
-    ('openings', 9390, 850, 860, [2, 15, 5]),
-    ('boards', 10390, 730, 880, [3, -15, -5]),
+    ('guardian', 1370, 800, 900, [3, 18, 6]),
+    ('duel', 3540, 730, 920, [3, -17, -6]),
+    ('rush', 4650, 850, 860, [2, 15, 5]),
+    ('review', 5990, 740, 920, [3, -17, -6]),
+    ('walk', 7060, 840, 860, [2, 15, 5]),
+    ('home', 8330, 740, 900, [3, -14, -5]),
+    ('whole', 9390, 850, 860, [2, 15, 5]),
+    ('puzzles', 10390, 730, 880, [3, -15, -5]),
+    ('openings', 11420, 850, 860, [2, 14, 5]),
 ]
 # (render, centre x, height, how far the foot sinks into the crest)
 PIECES = [
@@ -52,63 +52,64 @@ PIECES = [
     ('hero/q-ruby', 8850, 640, 30),
 ]
 # Standing in front of the last phone: (render, centre x, foot y, height)
-FRONT = [('big/n-jade', 9930, 2560, 640), ('big/n-opal', 10700, 2600, 560)]
+FRONT = [('big/n-jade', 10980, 2560, 600), ('big/n-opal', 11860, 2600, 520)]
 GLOW = {'emerald': '#28e08a', 'amethyst': '#8a4bff', 'topaz': '#ff9a1f', 'aquamarine': '#28bdf5', 'sapphire': '#2f62ff',
         'ruby': '#ff2455', 'jade': '#3fcf86', 'opal': '#cfe0ff'}
 # (id, stone, centre x, y, tilt)
 CHIPS = [
-    ('review', 'great', 1900, 2250, -5),
-    ('walk', 'blunder', 2990, 2300, 4),
-    ('home', 'best', 4230, 2470, -4),
-    ('whole', 'great', 5420, 2190, 4),
-    ('puzzles', 'brilliant', 6620, 2380, -4),
-    ('themes', 'excellent', 7920, 2440, -4),
-    ('boards', 'book', 10270, 2480, 3),
+    ('guardian', 'great', 1900, 2250, -5),
+    ('duel', 'brilliant', 2990, 2300, 4),
+    ('rush', 'best', 4230, 2470, -4),
+    ('review', 'great', 5420, 2190, 4),
+    ('walk', 'blunder', 6620, 2380, -4),
+    ('home', 'best', 7920, 2440, -4),
+    ('whole', 'great', 8960, 2230, 4),
+    ('puzzles', 'brilliant', 10120, 2440, -3),
 ]
 GLYPH = {'brilliant': '!!', 'great': '!', 'best': '★', 'excellent': '✓', 'mistake': '?', 'miss': '✕', 'blunder': '??', 'book': '♞'}
 
 TEXT = {
     'ca': {
         'brand': ('Aprèn de les teves *pròpies partides*', 'Escacs al teu iPhone, sense compte'),
+        'guardian': ('Desafia els *guardians*', 'Dotze rivals, un a cada cova'),
+        'duel': ('Juguen amb *les seves peces*', 'Com més dura la pedra, més fort'),
+        'rush': ('Contra *el rellotge*', 'Tres minuts i tres errors'),
         'review': ('Les teves partides, *revisades*', 'Precisió i moments clau, al telèfon'),
         'walk': ('Cada jugada, *amb el perquè*', 'Què hi havia millor, i per què'),
         'home': ('Una pedra *per tallar*', "Cada dia que entrenes, s'omple"),
         'whole': ('72 figures *per guanyar*', 'Completa un mineral i juga-hi'),
         'puzzles': ('Puzzles *a la teva mida*', '100.000 posicions de partides reals'),
-        'themes': ('45 temes *que creixen*', 'Cada tàctica i cada mat, un cristall'),
         'openings': ('On guanyes *i on perds*', 'Les obertures de les teves partides'),
-        'boards': ('La teva *col·lecció*', 'Dotze minerals, sis peces cadascun'),
-        'chips': {'review': 'Jugada genial', 'walk': 'Pífia: hi havia g3', 'home': 'Pedra a punt', 'whole': 'Joc complet', 'puzzles': 'Mat en 1',
-                  'themes': 'Tema dominat', 'boards': 'Jade en joc'},
+        'chips': {'guardian': 'Primera victòria', 'duel': 'Pista, si la vols', 'rush': 'Nou rècord', 'review': 'Jugada genial', 'walk': 'Pífia: hi havia g3', 'home': 'Pedra a punt', 'whole': 'Joc complet', 'puzzles': 'Mat en 1'},
     },
     'es': {
         'brand': ('Aprende de tus *propias partidas*', 'Ajedrez en tu iPhone, sin cuenta'),
+        'guardian': ('Desafía a los *guardianes*', 'Doce rivales, uno en cada cueva'),
+        'duel': ('Juegan con *sus piezas*', 'Cuanto más dura la piedra, más fuerte'),
+        'rush': ('Contra *el reloj*', 'Tres minutos y tres errores'),
         'review': ('Tus partidas, *revisadas*', 'Precisión y momentos clave, en el teléfono'),
         'walk': ('Cada jugada, *con su porqué*', 'Qué había mejor, y por qué'),
         'home': ('Una piedra *por tallar*', 'Cada día que entrenas, se llena'),
         'whole': ('72 figuras *por ganar*', 'Completa un mineral y juega con él'),
         'puzzles': ('Puzzles *a tu medida*', '100.000 posiciones de partidas reales'),
-        'themes': ('45 temas *que crecen*', 'Cada táctica y cada mate, un cristal'),
         'openings': ('Dónde ganas *y dónde pierdes*', 'Las aperturas de tus partidas'),
-        'boards': ('Tu *colección*', 'Doce minerales, seis piezas cada uno'),
-        'chips': {'review': 'Jugada genial', 'walk': 'Error grave: había g3', 'home': 'Piedra lista', 'whole': 'Juego completo', 'puzzles': 'Mate en 1',
-                  'themes': 'Tema dominado', 'boards': 'Jade en juego'},
+        'chips': {'guardian': 'Primera victoria', 'duel': 'Pista, si la quieres', 'rush': 'Nuevo récord', 'review': 'Jugada genial', 'walk': 'Error grave: había g3', 'home': 'Piedra lista', 'whole': 'Juego completo', 'puzzles': 'Mate en 1'},
     },
     'en': {
         'brand': ('Learn from your *own games*', 'Chess on your iPhone, no account'),
+        'guardian': ('Challenge the *guardians*', 'Twelve rivals, one in each cave'),
+        'duel': ('They bring *their own pieces*', 'The harder the stone, the stronger'),
+        'rush': ('Race *the clock*', 'Three minutes, three mistakes'),
         'review': ('Your games, *reviewed*', 'Accuracy and key moments, on your phone'),
         'walk': ('Every move, *explained*', 'What was better, and why'),
         'home': ('A stone *to cut*', 'It fills every day you train'),
         'whole': ('72 figures *to win*', 'Complete a mineral and play with it'),
         'puzzles': ('Puzzles *your size*', '100,000 positions from real games'),
-        'themes': ('45 themes *that grow*', 'Every tactic and mate, a crystal'),
         'openings': ('Where you win *and lose*', 'The openings from your own games'),
-        'boards': ('Your *collection*', 'Twelve minerals, six pieces each'),
-        'chips': {'review': 'Great move', 'walk': 'Blunder: g3 was there', 'home': 'Stone ready', 'whole': 'Set complete', 'puzzles': 'Mate in 1',
-                  'themes': 'Theme mastered', 'boards': 'Jade in play'},
+        'chips': {'guardian': 'First win', 'duel': 'Hint when you want it', 'rush': 'New record', 'review': 'Great move', 'walk': 'Blunder: g3 was there', 'home': 'Stone ready', 'whole': 'Set complete', 'puzzles': 'Mate in 1'},
     },
 }
-ORDER = ['brand', 'review', 'walk', 'home', 'whole', 'puzzles', 'themes', 'openings', 'boards']
+ORDER = ['brand', 'guardian', 'duel', 'rush', 'review', 'walk', 'home', 'whole', 'puzzles', 'openings']
 
 
 def crest(x):

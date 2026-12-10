@@ -136,6 +136,29 @@ enum Mineral: String, CaseIterable, Identifiable {
     // MARK: Playing with it
 
     static let armyKey = "army"
+
+    /// On the Mohs scale.
+    var hardness: Double {
+        switch self {
+        case .lapis: 5
+        case .obsidian: 5.5
+        case .opal: 6
+        case .jade: 6.5
+        case .citrine, .rose, .amethyst: 7
+        case .emerald: 7.5
+        case .aquamarine, .topaz: 8
+        case .sapphire, .ruby: 9
+        }
+    }
+
+    var isDark: Bool { [.sapphire, .lapis, .amethyst, .obsidian].contains(self) }
+
+    /// Whether a rival's pieces of this stone can't be taken for yours: yours of the same stone, black onyx against
+    /// a dark one, or the clear glass of the default whites against opal.
+    func standsApart(from army: Mineral?, bottom: Side) -> Bool {
+        if let army { return army != self }
+        return bottom == .black ? !isDark : self != .opal
+    }
     /// The whole series you are playing with, or nil for the pieces of your board.
     static var army: Mineral? { UserDefaults.standard.string(forKey: armyKey).flatMap(Mineral.init) }
 
@@ -144,6 +167,51 @@ enum Mineral: String, CaseIterable, Identifiable {
         UserDefaults.standard.set(rawValue, forKey: Self.armyKey)
         UserDefaults.standard.set(PieceSet.crystal.rawValue, forKey: PieceSet.key)
         NotificationCenter.default.post(name: PieceSet.changed, object: nil)
+    }
+}
+
+extension Mineral {
+    /// Where its figures come from. Most come out of stones that any training fills; five only from one thing.
+    /// The pawn of every mineral is also the prize for beating its guardian.
+    enum Route {
+        case stones, puzzles, analysis, friends, rush, lessons
+
+        /// How much of it each figure takes, pawn first and king last.
+        var steps: [Int] {
+            switch self {
+            case .stones: []
+            case .puzzles: [20, 60, 120, 220, 350, 500]
+            case .analysis: [2, 5, 10, 18, 28, 40]
+            case .friends: [1, 2, 3, 4, 5, 6]
+            case .rush: [8, 12, 16, 20, 25, 30]
+            case .lessons: [5, 12, 22, 34, 50, 70]
+            }
+        }
+    }
+
+    var route: Route {
+        switch self {
+        case .sapphire: .puzzles
+        case .emerald: .analysis
+        case .rose: .friends
+        case .ruby: .rush
+        case .lapis: .lessons
+        default: .stones
+        }
+    }
+
+    /// What to do for the next figure you don't have, and how far along: nil for the minerals that come out of stones.
+    func goal(done: Int, held: [Figure]) -> String? {
+        let missing = zip(PieceKind.allCases, route.steps).filter { !held.contains(Figure(piece: $0.0, mineral: self)) }
+        guard let next = missing.map(\.1).first(where: { done < $0 }) else { return nil }
+        return switch route {
+        case .stones: nil
+        case .puzzles: String(localized: "Només amb puzzles: \(done) de \(next) resolts")
+        case .analysis: String(localized: "Només analitzant: \(done) de \(next) dies")
+        case .friends: String(localized: "Només convidant amics: \(done) de \(next)")
+        case .rush: String(localized: "Només al contrarellotge: rècord \(done) de \(next)")
+        case .lessons: String(localized: "Només amb lliçons: \(done) de \(next) fetes")
+        }
     }
 }
 
@@ -190,11 +258,12 @@ enum Cutting {
     static func count(_ mineral: Mineral, in owned: [Figure]) -> Int { owned.filter { $0.mineral == mineral }.count }
     static func isComplete(_ mineral: Mineral, in owned: [Figure]) -> Bool { count(mineral, in: owned) == 6 }
 
-    /// The two stones on offer: the series closest to whole first, then new ones.
+    /// The two stones on offer: the series closest to whole first, then new ones. Only minerals that come in stones.
     static func offer(_ owned: [Figure]) -> [Mineral] {
-        let open = Mineral.allCases.enumerated().filter { (1..<6).contains(count($0.element, in: owned)) }
+        let stones = Mineral.allCases.filter { $0.route == .stones }
+        let open = stones.enumerated().filter { (1..<6).contains(count($0.element, in: owned)) }
             .sorted { (count($1.element, in: owned), $0.offset) < (count($0.element, in: owned), $1.offset) }.map(\.element)
-        return Array((open + Mineral.allCases.filter { count($0, in: owned) == 0 }).prefix(2))
+        return Array((open + stones.filter { count($0, in: owned) == 0 }).prefix(2))
     }
 
     /// What a stone of `mineral` holds. Settled before it is cut, so leaving and coming back can't reroll it; the king comes last.

@@ -8,12 +8,14 @@ struct ProfileView: View {
     @AppStorage("showStreak") private var showStreak = true
     @State private var showSettings = false
     @State private var showVitrine = false
+    @State private var showGuardians = false
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     vitrineRow
+                    guardiansRow
                     TemperamentBlock()
                     ratingBlock
                     tallies
@@ -29,6 +31,7 @@ struct ProfileView: View {
             }
             .sheet(isPresented: $showSettings) { SettingsView() }
             .fullScreenCover(isPresented: $showVitrine) { VitrineView() }
+            .fullScreenCover(isPresented: $showGuardians) { GuardiansView() }
         }
     }
 
@@ -42,6 +45,27 @@ struct ProfileView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Vitrina").font(Theme.title(21)).foregroundStyle(Theme.tin)
                     Text("\(figures.count) de 72 figures i els teus taulers").font(Theme.text(14)).foregroundStyle(Theme.muted)
+                }
+                Spacer(minLength: 0)
+                Manicule()
+            }
+            .panel(padding: 10)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.card)
+    }
+
+    /// Who you have beaten, and your best runs.
+    private var guardiansRow: some View {
+        let beaten = progress.guardians
+        let rush = RushModel.Mode.allCases.map { progress.rushBest($0.rawValue) }.max() ?? 0
+        return Button { showGuardians = true } label: {
+            HStack(spacing: 12) {
+                GemView(subject: .figure(Guardian.all.last { beaten[$0.id] != nil }?.figure ?? Guardian.all[0].figure)).frame(width: 62, height: 62)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Els guardians").font(Theme.title(21)).foregroundStyle(Theme.tin)
+                    Text("\(beaten.count) de 12 vençuts").font(Theme.text(14)).foregroundStyle(Theme.muted)
+                    if rush > 0 { Text("Contrarellotge: rècord \(rush)").font(Theme.text(14)).foregroundStyle(Theme.muted) }
                 }
                 Spacer(minLength: 0)
                 Manicule()

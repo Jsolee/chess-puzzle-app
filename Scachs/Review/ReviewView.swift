@@ -647,7 +647,7 @@ struct ReviewSummary: View {
             let worst = review.moves.filter { $0.side == side && ($0.moveClass.map(Self.telling.contains) ?? false) && $0.moveClass != .brilliant && $0.moveClass != .great }
                 .max { $0.epLost < $1.epLost }
             VStack(spacing: 4) {
-                Text(mine >= theirs ? "Has jugat amb més precisió que el rival." : "El rival ha jugat amb més precisió.")
+                Text(abs(mine - theirs) < 0.05 ? "Heu jugat amb la mateixa precisió." : mine > theirs ? "Has jugat amb més precisió que el rival." : "El rival ha jugat amb més precisió.")
                 if let worst {
                     Button { model.openMoment(worst.ply + 1) } label: {
                         Text("El que més et va costar: la jugada \(worst.ply / 2 + 1).").foregroundStyle(Theme.gold)

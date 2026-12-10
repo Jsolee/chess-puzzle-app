@@ -4,6 +4,8 @@ import SwiftUI
 struct OpeningEntry: Identifiable {
     let meta: LessonMeta
     let line: [String]
+    /// The same moves as the board takes them.
+    let moves: [String]
     let side: Side
     let fen: String
     let essence: String
@@ -13,14 +15,15 @@ struct OpeningEntry: Identifiable {
         let starts = lesson.startPositions()
         guard let i = lesson.steps.indices.first(where: { lesson.steps[$0].t == .watch && starts[$0]?.fen == Position.start.fen }),
               let recap = lesson.steps.last(where: { $0.t == .recap }), let fen = recap.fen else { return nil }
-        var p = Position.start, sans: [String] = []
+        var p = Position.start, sans: [String] = [], played: [String] = []
         for uci in lesson.steps[i].line ?? [] {
             guard let m = p.move(uci: uci) else { break }
-            sans.append(p.san(m)); p = p.applying(m)
+            sans.append(p.san(m)); played.append(m.uci); p = p.applying(m)
         }
         let guided = lesson.steps.indices.first { lesson.steps[$0].t == .guided }
         self.meta = meta
         line = sans
+        moves = played
         side = guided.flatMap { starts[$0]?.side } ?? .white
         self.fen = fen
         essence = recap.say?.text ?? ""
@@ -41,11 +44,14 @@ struct OpeningsView: View {
     let entries: [OpeningEntry]
     let done: Set<String>
     let open: (LessonMeta) -> Void
+    @State private var drilling = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Vint maneres de començar una partida. Cada branca és una jugada; segueix-la fins al nom i aprèn-la.")
                 .font(Theme.text(17)).foregroundStyle(Theme.quiet).fixedSize(horizontal: false, vertical: true)
+            Button { drilling = true } label: { Text("Practica de memòria") }.buttonStyle(.plaque).padding(.top, 14)
+                .fullScreenCover(isPresented: $drilling) { OpeningDrillView() }
             OpeningTree(entries: entries, done: done, open: open).padding(.top, 22)
             SectionTitle("Totes").padding(.top, 34).padding(.bottom, 4)
             ForEach(entries) { row($0) }

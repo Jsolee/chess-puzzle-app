@@ -14,10 +14,10 @@ argv = sys.argv[sys.argv.index('--') + 1:]
 GRAPH, OUT = json.load(open(argv[0]))['graph'], argv[1]
 opt = lambda k, d: type(d)(argv[argv.index(k) + 1]) if k in argv else d
 SCALE, SAMPLES = opt('--scale', 1.0), opt('--samples', 96)
-W, H, PANEL = 10854, 2622, 1206
+W, H, PANEL = 12060, 2622, 1206
 TOP, SPAN = 2250, 1100                       # crest y (px, from the top) = TOP - win% * SPAN / 100
 TONES = [(0.08, 0.92, 0.45), (0.08, 0.92, 0.45), (1.0, 0.05, 0.16), (0.08, 0.28, 1.0), (0.10, 0.70, 0.95),
-         (0.50, 0.15, 0.95), (1.0, 0.05, 0.16), (0.08, 0.92, 0.45), (1.0, 0.55, 0.08)]
+         (0.50, 0.15, 0.95), (1.0, 0.05, 0.16), (0.08, 0.92, 0.45), (1.0, 0.55, 0.08), (0.08, 0.92, 0.45)]
 
 
 def crest_px(x):

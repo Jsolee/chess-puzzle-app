@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-enum AttemptContext: String, Codable { case blind, themed, lesson, retry }
+enum AttemptContext: String, Codable { case blind, themed, lesson, retry, rush }
 
 struct Attempt: Codable {
     var puzzleID: String
@@ -41,6 +41,23 @@ struct Attempt: Codable {
         /// Days on which a game you went through had a great move of yours, and days you played the Sunday game.
         var findDays: Set<Int>?
         var sundays: Set<Int>?
+        /// Best win against each guardian, in gems (1 to 3).
+        var guardians: [String: Int]?
+        /// Best run of each timed mode.
+        var rushBest: [String: Int]?
+        var coordinatesBest: Int?
+        /// Opening lines practised: how far up the ladder each is, and the day it is due again.
+        var openingBoxes: [String: Int]?
+        var openingDue: [String: Int]?
+        /// Figures won outright and waiting to be cut out of their stone.
+        var gifts: [String]?
+        /// Puzzles solved against the clock, which the attempt log doesn't hold.
+        var rushSolved: Int?
+        /// Friends who came with your code, and whether you came with someone's.
+        var friends: Int?
+        var invited: Bool?
+        /// Those counted under a code since deleted.
+        var friendsBefore: Int?
     }
 
     private var stored: Stored
@@ -67,6 +84,7 @@ struct Attempt: Codable {
                 .union(stored.dailyDays ?? []).union(stored.analysisDays ?? [])
         }
         seedCollection()
+        if collect() { save() }
     }
 
     private static func load(_ url: URL) -> Stored {
@@ -99,7 +117,7 @@ struct Attempt: Codable {
     @discardableResult
     func record(_ p: Puzzle, solved: Bool, hinted: Bool, context: AttemptContext, at date: Date = Date()) -> Double {
         let before = rating
-        if !hinted && context != .retry && !playedIDs.contains(p.id) {
+        if !hinted && context != .retry && context != .rush && !playedIDs.contains(p.id) {
             // When the theme was known, its class of hint is taken from the puzzle's most telling tag.
             let theme = context == .blind ? nil : ThemeNames.primaryTag(of: p.themes)
             var live = stored.glicko
@@ -169,19 +187,144 @@ struct Attempt: Codable {
         let held = Set((UserDefaults.standard.string(forKey: "chartHeld") ?? "").split(separator: ",").map(String.init))
         let mastered = ThemeMap.states(ThemeMap.standings(attempts), mastered: held).values.filter { $0 == .mastered }.count
         return trainedDays + analysisDays.count + (stored.findDays?.count ?? 0) + (stored.sundays?.count ?? 0) + 2 * mastered
+            + 2 * guardians.count
+    }
+
+    // MARK: Guardians and runs
+
+    /// Best win against each guardian, in gems.
+    var guardians: [String: Int] { stored.guardians ?? [:] }
+    /// The softest stone not yet beaten, or the last if all are.
+    var nextGuardian: Guardian { Guardian.all.first { guardians[$0.id] == nil } ?? Guardian.all[Guardian.all.count - 1] }
+
+    /// A finished game trains the day; a first win over a guardian is worth two points. Returns whether it was the first.
+    @discardableResult
+    func recordGame(against id: String?, won: Bool, stars: Int, on date: Date = Date()) -> Bool {
+        var first = false
+        if let id, won {
+            first = guardians[id] == nil
+            stored.guardians = guardians.merging([id: stars]) { max($0, $1) }
+        }
+        train(on: date)
+        save()
+        return first
+    }
+
+    func rushBest(_ mode: String) -> Int { stored.rushBest?[mode] ?? 0 }
+    /// Returns whether it beat the record.
+    @discardableResult
+    func recordRush(_ mode: String, score: Int, on date: Date = Date()) -> Bool {
+        let record = score > rushBest(mode)
+        stored.rushSolved = (stored.rushSolved ?? 0) + score
+        if record { stored.rushBest = (stored.rushBest ?? [:]).merging([mode: score]) { $1 } }
+        train(on: date)
+        save()
+        return record
+    }
+
+    /// The line to practise now: one that is due, else one never done, else the one due soonest.
+    func openingToDrill(_ ids: [String], on date: Date = Date()) -> String? {
+        let today = PuzzleStore.dayNumber(date), due = stored.openingDue ?? [:]
+        if let overdue = ids.filter({ due[$0].map { $0 <= today } ?? false }).min(by: { due[$0]! < due[$1]! }) { return overdue }
+        return ids.first { due[$0] == nil } ?? ids.min { due[$0]! < due[$1]! }
+    }
+    var openingsDrilled: Int { stored.openingDue?.count ?? 0 }
+
+    /// Clean climbs the same ladder as the puzzles you miss; a slip brings it back tomorrow.
+    func recordDrill(_ id: String, clean: Bool, on date: Date = Date()) {
+        // Repeating a line before it is due is practice: it doesn't push it further away.
+        if clean, let due = stored.openingDue?[id], due > PuzzleStore.dayNumber(date) { train(on: date); save(); return }
+        let box = clean ? min((stored.openingBoxes?[id] ?? -1) + 1, Self.ladderDays.count - 1) : 0
+        stored.openingBoxes = (stored.openingBoxes ?? [:]).merging([id: box]) { $1 }
+        stored.openingDue = (stored.openingDue ?? [:]).merging([id: PuzzleStore.dayNumber(date) + Self.ladderDays[box]]) { $1 }
+        train(on: date)
+        save()
+    }
+
+    var coordinatesBest: Int { stored.coordinatesBest ?? 0 }
+    @discardableResult
+    func recordCoordinates(_ score: Int, on date: Date = Date()) -> Bool {
+        let record = score > coordinatesBest
+        if record { stored.coordinatesBest = score }
+        train(on: date)
+        save()
+        return record
     }
 
     var figures: [Figure] { (stored.figures ?? []).compactMap(Figure.init(code:)) }
+    var gifts: [Figure] { (stored.gifts ?? []).compactMap(Figure.init(code:)) }
+    /// Yours already, cut or not: what a stone must not hold again.
+    var held: [Figure] { figures + gifts }
     var stonesCut: Int { stored.stonesCut ?? 0 }
     /// Full stones waiting to be cut; none once there is nothing left to find in them.
-    var stonesReady: Int { figures.count < 72 ? max(0, Cutting.stones(at: points) - stonesCut) : 0 }
+    var stonesReady: Int { Cutting.offer(held).isEmpty ? 0 : max(0, Cutting.stones(at: points) - stonesCut) }
+    /// Everything waiting under the chisel.
+    var waiting: Int { gifts.count + stonesReady }
+
+    // MARK: What is won outright
+
+    /// How much you have done of what a mineral of its own asks.
+    func done(_ route: Mineral.Route) -> Int {
+        switch route {
+        case .stones: 0
+        // The daily puzzle is already among the attempts.
+        case .puzzles: stored.attempts.filter { $0.solved && !$0.hinted }.count + (stored.rushSolved ?? 0)
+        case .analysis: analysisDays.count
+        // Coming with a friend's code counts as one too.
+        case .friends: (stored.friends ?? 0) + (stored.invited == true ? 1 : 0)
+        case .rush: stored.rushBest?.values.max() ?? 0
+        case .lessons: completedLessons.count
+        }
+    }
+
+    /// Sets aside every figure just earned. True if there is something new.
+    private func collect() -> Bool {
+        var owned = Set((stored.figures ?? []) + (stored.gifts ?? []))
+        var new: [String] = []
+        func give(_ figure: Figure) {
+            if owned.insert(figure.code).inserted { new.append(figure.code) }
+        }
+        for mineral in Mineral.allCases where mineral.route != .stones {
+            let reached = mineral.route.steps.filter { done(mineral.route) >= $0 }.count
+            for piece in PieceKind.allCases.prefix(reached) { give(Figure(piece: piece, mineral: mineral)) }
+        }
+        for id in guardians.keys.sorted() {
+            if let mineral = Mineral(rawValue: id) { give(Figure(piece: .pawn, mineral: mineral)) }
+        }
+        guard !new.isEmpty else { return false }
+        stored.gifts = (stored.gifts ?? []) + new
+        return true
+    }
+
+    /// Cuts a figure that was already yours out of its stone.
+    @discardableResult
+    func open(_ figure: Figure) -> Bool {
+        guard let i = stored.gifts?.firstIndex(of: figure.code) else { return false }
+        stored.gifts?.remove(at: i)
+        stored.figures = (stored.figures ?? []) + [figure.code]
+        save()
+        return true
+    }
+
+    /// What the server knows: friends who used your code, and that you used one.
+    func setInvites(friends: Int? = nil, invited: Bool? = nil) {
+        if let friends { stored.friends = max((stored.friendsBefore ?? 0) + friends, stored.friends ?? 0) }
+        if invited == true { stored.invited = true }
+        save()
+    }
+
+    /// A deleted code starts counting from nothing on the server.
+    func forgetInvites() {
+        stored.friendsBefore = stored.friends
+        save()
+    }
     /// Points into the stone now filling, and how many it takes.
     var stoneProgress: (got: Int, of: Int) {
         let from = Cutting.points(for: stonesCut), of = Cutting.points(for: stonesCut + 1) - from
         return (min(of, max(0, points - from)), of)
     }
 
-    func inside(_ mineral: Mineral) -> Figure? { Cutting.inside(mineral, owned: figures, seed: (stored.trained?.min() ?? 0) &+ stonesCut) }
+    func inside(_ mineral: Mineral) -> Figure? { Cutting.inside(mineral, owned: held, seed: (stored.trained?.min() ?? 0) &+ stonesCut) }
 
     /// Cuts a full stone of `mineral` and keeps what comes out.
     @discardableResult
@@ -308,6 +451,7 @@ struct Attempt: Codable {
     // MARK: Persistence
 
     func save() {
+        _ = collect()
         do {
             try JSONEncoder().encode(stored).write(to: url, options: .atomic)
         } catch {

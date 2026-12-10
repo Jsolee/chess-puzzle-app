@@ -13,104 +13,132 @@
 <meta name="apple-itunes-app" content="app-id=6829113197">
 <link rel="icon" href="a/icon.png">
 <link rel="apple-touch-icon" href="a/icon.png">
-<link rel="preload" as="image" href="a/cave-jade.jpg">
+<link rel="preload" as="image" href="a/cave-aquamarine.jpg">
+<link rel="modulepreload" href="gem.js">
+<link rel="preload" as="fetch" href="a/x-shards.mesh" crossorigin>
 <style>
-:root{--field:#030306;--ink:#f5f6fb;--muted:#9aa1ba;--rule:#23253a;--accent:#4fcb8b;--ease:cubic-bezier(.22,1,.36,1)}
+:root{--field:#030306;--ink:#f4f6fa;--muted:#9aa1b1;--rule:#23253a;--accent:#35c9ee;--ease:cubic-bezier(.22,1,.36,1)}
 *{box-sizing:border-box;margin:0;padding:0}
-html{background:var(--field);color:var(--ink);scroll-behavior:smooth;-webkit-text-size-adjust:100%;scrollbar-width:none}
-html::-webkit-scrollbar{display:none}
-body{font:500 18px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif;overflow-x:hidden;-webkit-font-smoothing:antialiased}
-img,canvas{display:block;max-width:100%}
+html{background:var(--field);color:var(--ink);scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{font:500 18px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+img,canvas{display:block}
+img{max-width:100%}
 a{color:inherit}
-button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
-:focus-visible{outline:2px solid var(--ink);outline-offset:4px;border-radius:8px}
-.skip{position:absolute;left:-999px}.skip:focus{left:16px;top:16px;z-index:9;background:var(--ink);color:var(--field);padding:10px 14px}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px;border-radius:8px}
+.skip{position:absolute;left:-999px}.skip:focus{left:16px;top:16px;z-index:20;background:var(--ink);color:var(--field);padding:10px 14px}
 h1,h2{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",system-ui,sans-serif;font-weight:700;font-stretch:expanded;letter-spacing:-.02em;line-height:1;text-wrap:balance}
-h2{font-size:clamp(34px,5.4vw,78px)}
+h2{font-size:clamp(34px,5.4vw,76px)}
 p{color:var(--muted);text-wrap:pretty}
-header{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:18px clamp(14px,4vw,48px);z-index:5}
+header{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:14px clamp(14px,3vw,40px);z-index:8}
 header b{font-size:20px}
 .lang{display:flex}
-.lang button{color:var(--muted);font-size:15px;min-height:44px;padding:0 10px}
-.lang button[aria-pressed=true]{color:var(--ink)}
+.lang button{color:var(--muted);font-size:15px;min-height:44px;padding:0 10px;transition:color .2s var(--ease)}
+.lang button:hover,.lang button[aria-pressed=true]{color:var(--ink)}
 @media(max-width:420px){.lang button{font-size:13px;padding:0 6px}}
-.get{display:inline-flex;align-items:center;justify-content:center;min-height:56px;padding:0 30px;border-radius:999px;background:var(--ink);color:var(--field);font-weight:700;text-decoration:none;transition:transform .25s var(--ease)}
-.get:hover{transform:translateY(-3px)}
+.capsule{display:inline-flex;align-items:center;justify-content:center;min-height:56px;padding:0 30px;border-radius:999px;background:var(--ink);color:var(--field);font-weight:700;text-decoration:none;transition:transform .25s var(--ease)}
+.capsule:hover{transform:translateY(-2px)}.capsule:active{transform:scale(.97)}
 
-/* The stone */
-.hero{--w:min(100vw - 28px,560px,50svh);position:relative;min-height:100svh;display:flex;flex-direction:column;align-items:center;text-align:center;padding:76px 14px 20px;overflow:hidden;isolation:isolate}
-.hero h1{font-size:clamp(40px,min(7vw,10.5svh),108px);max-width:12ch;position:relative;z-index:3}
-@media(min-width:900px){.hero h1{max-width:none}}
-.hero .lead{max-width:30em;margin-top:14px;color:#c3c8dc;position:relative;z-index:3;font-size:clamp(15px,1.5vw,19px)}
-.stage{position:relative;flex:none;width:var(--w);aspect-ratio:900/1044;margin-top:calc(var(--w) * -.22);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-.stage .cave{position:absolute;inset:-6% -28% 0;width:156%;max-width:none;height:106%;object-fit:cover;-webkit-mask-image:radial-gradient(50% 50% at 50% 55%,#000 45%,transparent 100%);mask-image:radial-gradient(50% 50% at 50% 55%,#000 45%,transparent 100%);transition:opacity .5s var(--ease)}
-.stage #gem{position:absolute;left:11%;width:78%;bottom:18.6%;aspect-ratio:1;filter:drop-shadow(0 0 28px color-mix(in srgb,var(--accent) 55%,transparent));touch-action:pan-y;cursor:pointer}
-#sparks{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;mix-blend-mode:screen}
-.under{position:relative;z-index:3;width:min(100%,600px);margin-top:calc(var(--w) * -.14);display:flex;flex-direction:column;align-items:center;gap:10px}
-.name{font-size:clamp(22px,3.4vw,34px);color:var(--ink);font-weight:700;font-stretch:expanded;line-height:1.1;min-height:1.2em}
-.slots{display:grid;grid-template-columns:repeat(6,1fr);width:min(100%,340px)}
-.slots img{width:100%;height:auto;aspect-ratio:1;transition:transform .45s var(--ease),filter .3s}
-.slots img.no{filter:brightness(0) invert(1) opacity(.1)}
-.slots img.new{animation:drop .55s var(--ease)}
-@keyframes drop{from{transform:translateY(-70px) scale(2.2);opacity:0}}
-.hold{position:relative;min-height:56px;min-width:250px;padding:0 30px;border-radius:999px;border:1px solid var(--rule);background:#12131c;font-weight:700;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
-.hold i{position:absolute;left:0;top:0;bottom:0;width:calc(var(--c,0) * 100%);background:var(--accent)}
-.hold span{position:relative;text-shadow:0 1px 6px rgba(0,0,0,.7)}
-.hold.solid{background:var(--ink);color:var(--field)}.hold.solid span{text-shadow:none}
-.swatches{display:grid;grid-template-columns:repeat(6,44px);justify-content:center;gap:2px}
+/* The scene: one stone, then the board it ends on */
+.scene{height:250svh;position:relative}
+.stage{position:sticky;top:0;height:100svh;overflow:hidden;isolation:isolate}
+.cave{position:absolute;max-width:none;pointer-events:none;-webkit-mask-image:radial-gradient(52% 52% at 50% 58%,#000 66%,transparent 100%);mask-image:radial-gradient(52% 52% at 50% 58%,#000 66%,transparent 100%)}
+.intro{position:absolute;left:0;right:0;top:clamp(66px,9svh,110px);text-align:center;padding:0 16px;z-index:3;pointer-events:none}
+.intro h1{font-size:clamp(40px,min(7.4vw,11svh),116px);max-width:11em;margin:0 auto}
+.intro p{max-width:31em;margin:14px auto 0;color:#c4c9d8;font-size:clamp(15px,1.4vw,19px)}
+#gems{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none}
+.grab{position:absolute;z-index:3;touch-action:pan-y;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;border-radius:50%}
+.under{position:absolute;left:0;right:0;z-index:4;display:flex;flex-direction:column;align-items:center;gap:10px;padding:0 14px}
+.name{font-size:clamp(22px,3vw,34px);font-weight:700;font-stretch:expanded;line-height:1.1;min-height:1.1em;text-align:center}
+.acts{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 18px}
+.hold{position:relative;min-height:56px;min-width:250px;padding:0 30px;border-radius:999px;background:#14151f;border:1px solid var(--rule);font-weight:700;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;transition:transform .25s var(--ease)}
+.hold:active{transform:scale(.97)}
+.hold i{position:absolute;inset:0;transform-origin:left;transform:scaleX(var(--c,0));background:var(--accent)}
+.hold span{position:relative;text-shadow:0 1px 6px rgba(0,0,0,.75)}
+.hold.solid{background:var(--ink);border-color:var(--ink);color:var(--field)}.hold.solid span{text-shadow:none}
+.other{min-height:44px;font-size:16px;color:var(--muted)}.other:hover{color:var(--ink)}
+@media(max-width:420px){.acts{gap:4px 12px}.hold{min-width:0;padding:0 22px}.other{font-size:15px}}
+.swatches{display:grid;grid-template-columns:repeat(6,44px);justify-content:center}
 @media(min-width:700px){.swatches{grid-template-columns:repeat(12,44px)}}
-.swatches button{width:44px;height:44px;border-radius:50%;padding:3px;border:1px solid transparent;transition:transform .25s var(--ease)}
+.swatches button{width:44px;height:44px;border-radius:50%;padding:4px;border:1px solid transparent;transition:transform .25s var(--ease),border-color .2s}
 .swatches button:hover{transform:translateY(-3px)}
-.swatches button[aria-pressed=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,transparent)}
+@media(max-width:699px) and (max-height:720px){.swatches{grid-template-columns:repeat(6,40px)}.swatches button{width:40px;height:40px}}
+.swatches button[aria-pressed=true]{border-color:var(--accent)}
+.table{position:absolute;inset:0;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:60px 14px 16px;visibility:hidden}
+.table h2{font-size:clamp(28px,min(4.6vw,6.4svh),62px);scroll-margin-top:20px}
+.table>p{margin-top:10px;max-width:30em}
+.board{--b:min(100vw - 24px,100svh - 300px,640px);display:grid;grid-template-columns:repeat(8,1fr);width:var(--b);aspect-ratio:1;margin-top:clamp(26px,5svh,54px);border-radius:14px;outline:1px solid var(--rule);outline-offset:3px}
+.sq{position:relative;background:#6f78ab;aspect-ratio:1;transition:background .2s}
+.sq.d{background:#454d7c}
+.sq:focus-visible{z-index:3;border-radius:0}
+.sq img{position:absolute;left:-14%;bottom:-2%;width:128%;max-width:none;height:auto;pointer-events:none}
+html:not(.no3d) .sq img{opacity:0}
+.sq.sel,.sq.last{background:color-mix(in srgb,var(--accent) 55%,#454d7c)}
+.shake{animation:shake .34s var(--ease)}
+@keyframes shake{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+.say{min-height:3.2em;margin-top:14px;max-width:30em;color:var(--ink);font-size:16px}
+.again{border:1px solid var(--rule);border-radius:999px;min-height:44px;padding:0 20px;font-size:15px;visibility:hidden}
 
-section:not(.hero){padding:clamp(70px,10vw,150px) clamp(16px,5vw,72px)}
-.center{text-align:center}.center p{margin:18px auto 0;max-width:33em}
+/* The collection */
+.collection{text-align:center;padding:clamp(60px,9vw,130px) clamp(14px,4vw,56px)}
+.collection>p{margin:16px auto 0;max-width:34em}
+.vitrine{position:relative;width:min(100%,1000px);aspect-ratio:16/9;margin:20px auto 0}
+@media(max-width:700px){.vitrine{aspect-ratio:1/1}}
+.vitrine .cave{inset:-8% 0 -14%;width:100%;height:122%;object-fit:cover;object-position:50% 78%;-webkit-mask-image:radial-gradient(50% 50% at 50% 52%,#000 40%,transparent 100%);mask-image:radial-gradient(50% 50% at 50% 52%,#000 40%,transparent 100%)}
+#lineup{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:grab}
+.chosen{font-size:clamp(24px,3vw,36px);font-weight:700;font-stretch:expanded;color:var(--ink);min-height:1.5em}
+.wall{display:grid;grid-template-columns:repeat(12,1fr);width:min(100%,1180px);margin:26px auto 0;gap:2px}
+.wall button{display:grid;padding:8px 0;border-radius:14px;border:1px solid transparent;transition:transform .35s var(--ease),border-color .2s,background .2s}
+.wall button:hover{transform:translateY(-6px)}
+.wall button[aria-pressed=true]{border-color:var(--accent);background:#0d0e17}
+.wall img{width:100%;height:auto;aspect-ratio:1}
+@media(max-width:900px){.wall{grid-template-columns:1fr 1fr;gap:4px}.wall button{grid-template-columns:repeat(6,1fr);padding:4px;border-radius:10px}.wall button:hover{transform:none}}
+.no3d .vitrine{display:none}
+
+/* The guardians: the same figures, as who you play */
+.keepers{text-align:center;padding:clamp(60px,9vw,120px) 0 0}
+.keepers h2,.keepers>p{padding:0 16px}
+.keepers>p{margin:16px auto 0;max-width:34em}
+.ladder{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x mandatory;padding:28px max(16px,calc((100% - 1180px)/2)) 18px;list-style:none;scrollbar-width:thin;scrollbar-color:var(--rule) transparent}
+.ladder li{flex:0 0 min(62vw,230px);scroll-snap-align:center;position:relative;padding-top:6px}
+.ladder img{width:100%;height:auto}
+.ladder .rock{position:absolute;inset:0 0 auto;aspect-ratio:900/1044;object-fit:cover;opacity:.75;-webkit-mask-image:radial-gradient(50% 50% at 50% 58%,#000 55%,transparent 100%);mask-image:radial-gradient(50% 50% at 50% 58%,#000 55%,transparent 100%)}
+.ladder .who{position:relative;display:block;margin:34% auto 0;width:74%;transition:transform .45s var(--ease)}
+.ladder li:hover .who{transform:translateY(-10px) scale(1.06)}
+.ladder b{display:block;margin-top:34px;font-size:17px;line-height:1.25}
+.ladder span{display:block;color:var(--muted);font-size:14px;line-height:1.45;margin-top:4px;padding:0 8px}
+
+.graph{display:block;width:100%;height:clamp(70px,11vw,160px)}
+.proof{padding:clamp(60px,9vw,130px) clamp(16px,5vw,72px)}
 .split{max-width:1180px;margin:0 auto;display:grid;gap:56px;align-items:center}
 @media(min-width:900px){.split{grid-template-columns:1fr 1fr;gap:80px}.flip>div:first-child{order:2}}
 .split p{margin-top:18px;max-width:30em}
 .split h2+p+h2{margin-top:56px;font-size:clamp(28px,3.2vw,46px)}
-
-/* The board */
-.board{display:grid;grid-template-columns:repeat(8,1fr);width:min(100%,560px);aspect-ratio:1;margin:44px auto 0;border-radius:16px;overflow:hidden;border:1px solid var(--rule)}
-.sq{position:relative;background:#515a89;aspect-ratio:1;padding:0;transition:background .2s}
-.sq.d{background:#313860}
-.sq img{position:absolute;left:-14%;bottom:-2%;width:128%;max-width:none;pointer-events:none;height:auto}
-.sq.sel,.sq.last{background:color-mix(in srgb,var(--accent) 52%,#313860)}
-.shake{animation:shake .34s var(--ease)}
-@keyframes shake{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
-.say{min-height:3.4em;margin:18px auto 0;max-width:30em;color:var(--ink);text-align:center}
-.again{display:block;margin:0 auto;border:1px solid var(--rule);border-radius:999px;min-height:44px;padding:0 20px;font-size:15px;visibility:hidden}
-
-/* The wall of figures */
-.wall{max-width:1100px;margin:52px auto 0;display:grid;gap:2px}
-@media(min-width:1000px){.wall{grid-template-columns:1fr 1fr;column-gap:48px}}
-.row{display:grid;grid-template-columns:repeat(6,1fr);position:relative;padding-top:26px;border-bottom:1px solid var(--rule)}
-.row b{position:absolute;left:0;top:6px;font-size:14px;font-weight:600;color:var(--muted)}
-.row b::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--c);margin-right:8px}
-.row canvas{width:100%;aspect-ratio:1;transition:transform .45s var(--ease)}
-.row canvas:hover{transform:translateY(-10px) scale(1.12)}
-
-/* The line is a real game's evaluation */
-.graph{display:block;width:100%;height:clamp(70px,11vw,160px)}
-
-.phones{position:relative;display:flex;justify-content:center;align-items:flex-start;gap:clamp(12px,3vw,26px)}
+.phones{display:flex;justify-content:center;align-items:flex-start;gap:clamp(12px,3vw,26px)}
 .phone{width:min(46%,300px);border-radius:12% / 5.6%;border:6px solid #2b2d3d;overflow:hidden;background:#000;box-shadow:0 40px 80px rgba(0,0,0,.6)}
 .phones .phone+.phone{margin-top:64px}
 .phone img{width:100%;height:auto}
 
-footer{text-align:center;padding:90px 18px 48px}
-footer h2{margin-bottom:36px}
+footer{text-align:center;padding:60px 18px 90px}
+.farewell{position:relative;width:min(86vw,440px);aspect-ratio:1;margin:0 auto -30px}
+.farewell canvas,.farewell img{position:absolute;inset:0;width:100%;height:100%}
+footer h2{margin-bottom:34px}
 footer .links{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 26px;margin:40px 0 18px;font-size:15px}
 footer .links a{min-height:44px;display:inline-flex;align-items:center}
 footer small{display:block;color:var(--muted);font-size:13px;max-width:44em;margin:0 auto}
 
+.pause{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));width:44px;height:44px;border-radius:50%;background:#14151f;border:1px solid var(--rule);display:grid;place-items:center;z-index:9}
+.pause svg{width:16px;height:16px;fill:var(--ink)}
+.fallback{position:absolute;max-width:none;z-index:2;display:none;pointer-events:none}
+.no3d .fallback{display:block}.no3d .pause,.farewell .fallback{display:none}.no3d .farewell .fallback{display:block}
+
 .js .rise{opacity:0;transform:translateY(32px);transition:opacity .7s var(--ease),transform .7s var(--ease)}
 .js .rise.in{opacity:1;transform:none}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.js .rise{opacity:1;transform:none}html{scroll-behavior:auto}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.js .rise{opacity:1;transform:none}html{scroll-behavior:auto}.pause{display:none}}
 </style>
 </head>
 <body>
-<a class="skip" href="#board-title" data-t="skip">Salta al tauler</a>
+<a class="skip" id="skip" href="#board-title" data-t="skip">Salta al tauler</a>
 <header>
   <b translate="no">Scachs</b>
   <nav class="lang" aria-label="Idioma">
@@ -121,39 +149,51 @@ footer small{display:block;color:var(--muted);font-size:13px;max-width:44em;marg
 </header>
 
 <main>
-<section class="hero">
-  <h1 data-t="h1">Talla les teves peces</h1>
-  <p class="lead" data-t="lead">Escacs per a iPhone. Aprèn de les teves partides i guanya, pedra a pedra, les peces amb què jugues.</p>
-  <canvas id="sparks"></canvas>
-  <div class="stage">
-    <img class="cave" id="cave" src="a/cave-jade.jpg" alt="">
-    <canvas id="gem" width="720" height="720" role="img" aria-label="Una pedra de jade per tallar"></canvas>
-  </div>
-  <div class="under">
-    <div class="name" id="name" role="status"></div>
-    <div class="slots" id="slots" aria-hidden="true"></div>
-    <button class="hold" id="hold"><i></i><span id="holdText"></span></button>
-    <div class="swatches" id="swatches" role="group" aria-label="Tria el mineral" data-ta="pick"></div>
+<section class="scene" id="scene">
+  <div class="stage" id="stage">
+    <img class="cave" id="cave" src="a/cave-aquamarine.jpg" alt="">
+    <div class="intro" id="intro">
+      <h1 data-t="h1">Talla les teves peces</h1>
+      <p data-t="lead">Escacs per a iPhone. Cada dia que entrenes omple una pedra, i de cada pedra en surt una peça per jugar-hi.</p>
+    </div>
+    <div class="table" id="table">
+      <h2 id="board-title" data-t="boardTitle">Fes mat amb la teva torre</h2>
+      <p data-t="boardText">Mat en una. Toca la torre i després la casella.</p>
+      <div class="board" id="board" role="group" aria-label="Mat en una" data-ta="boardLabel"></div>
+      <p class="say" id="say" role="status"></p>
+      <button class="again" id="again" data-t="again">Torna-hi</button>
+    </div>
+    <img class="fallback" id="fallback" alt="">
+    <canvas id="gems" aria-hidden="true"></canvas>
+    <div class="grab" id="grab" role="img"></div>
+    <div class="under" id="under">
+      <div class="name" id="name" role="status"></div>
+      <div class="acts">
+        <button class="hold" id="hold"><i></i><span id="holdText"></span></button>
+        <button class="other" id="other" data-t="more" hidden>Talla'n una altra</button>
+      </div>
+      <div class="swatches" id="swatches" role="group" aria-label="Tria el mineral" data-ta="pick"></div>
+    </div>
   </div>
 </section>
 
-<section class="center">
-  <h2 id="board-title" class="rise" data-t="boardTitle" style="scroll-margin-top:30px">Juga amb el teu joc</h2>
-  <p class="rise" data-t="boardText">Mat en una. Les blanques són les teves peces: toca'n una i després la casella.</p>
-  <div class="rise"><div class="board" id="board" role="group" aria-label="Mat en una" data-ta="boardLabel"></div></div>
-  <p class="say" id="say" role="status"></p>
-  <button class="again" id="again" data-t="again">Torna-hi</button>
+<section class="collection">
+  <h2 class="rise" data-t="wallTitle">Setanta-dues figures</h2>
+  <p class="rise" data-t="wallText">Dotze minerals, sis peces cadascun. N'hi ha que només es guanyen fent puzzles, analitzant o convidant un amic, i cada guardià vençut et dona el seu peó. Cap no caduca ni es compra.</p>
+  <div class="vitrine"><img class="cave" id="cave2" src="a/cave-aquamarine.jpg" alt="" loading="lazy"><canvas id="lineup" aria-hidden="true"></canvas></div>
+  <div class="chosen" id="chosen" role="status"></div>
+  <div class="wall" id="wall" role="group" aria-label="Tria el mineral" data-ta="pick"></div>
 </section>
 
-<section class="center">
-  <h2 class="rise" data-t="wallTitle">Dotze minerals, setanta-dues figures</h2>
-  <p class="rise" data-t="wallText">Cada dia que entrenes omple una pedra. Cap figura no caduca ni es compra, i amb les sis d'un mineral hi jugues.</p>
-  <div class="wall" id="wall"></div>
+<section class="keepers">
+  <h2 class="rise" data-t="guardTitle">Dotze guardians</h2>
+  <p class="rise" data-t="guardText">Un a cada cova, cadascun amb les seves manies. Com més dura la pedra, més fort juga. I contrarellotge, quan només tens tres minuts.</p>
+  <ol class="ladder" id="ladder" tabindex="0" aria-label="Els dotze guardians" data-ta="guardLabel"></ol>
 </section>
 
 <svg class="graph" id="graph" viewBox="0 0 820 120" preserveAspectRatio="none" aria-hidden="true"></svg>
 
-<section>
+<section class="proof">
   <div class="split flip">
     <div class="phones rise">
       <div class="phone"><img data-shot="review" src="a/review-ca.webp" width="660" height="1435" loading="lazy" alt="Resum d'una partida amb la precisió dels dos jugadors"></div>
@@ -168,7 +208,7 @@ footer small{display:block;color:var(--muted);font-size:13px;max-width:44em;marg
   </div>
 </section>
 
-<section>
+<section class="proof">
   <div class="split">
     <div class="phones rise">
       <div class="phone"><img data-shot="openings" src="a/openings-ca.webp" width="660" height="1435" loading="lazy" alt="Les obertures amb què guanyes i amb què perds"></div>
@@ -183,18 +223,22 @@ footer small{display:block;color:var(--muted);font-size:13px;max-width:44em;marg
 </main>
 
 <footer>
+  <div class="farewell"><canvas id="rock" aria-hidden="true"></canvas><img class="fallback" id="rockStill" alt=""></div>
   <h2 class="rise" data-t="end">La primera pedra t'espera</h2>
-  <a class="get" href="https://apps.apple.com/app/id6829113197" data-t="get">Descarrega-la a l'App Store</a>
+  <a class="capsule" href="https://apps.apple.com/app/id6829113197" data-t="get">Descarrega-la a l'App Store</a>
   <div class="links">
     <a href="https://github.com/Jsolee/chess-puzzle-app" data-t="code">Codi font</a>
-    <a href="https://github.com/Jsolee/chess-puzzle-app/blob/master/AppStore/privacy.md" data-t="privacy">Privacitat</a>
+    <a href="privacy" data-t="privacy">Privacitat</a>
     <a href="https://github.com/Jsolee/chess-puzzle-app/issues" data-t="help">Suport</a>
   </div>
   <small data-t="legal">Programari lliure sota GPLv3, amb Stockfish. Puzzles de la base de dades de Lichess (CC0). Scachs no està afiliada a chess.com ni a Lichess.</small>
 </footer>
+<button class="pause" id="pause" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path id="pauseIcon" d="M3 2h3.5v12H3zM9.5 2H13v12H9.5z"/></svg></button>
 
-<script>
+<script type="module">
+import {createRenderer} from './gem.js';
 document.documentElement.classList.add('js');
+const buzz = pattern => navigator.userActivation?.hasBeenActive && navigator.vibrate?.(pattern);
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $ = id => document.getElementById(id);
 
@@ -208,253 +252,370 @@ const NAMES = {
 const PIECE = {ca:{p:'El peó %',n:'El cavall %',b:"L'alfil %",r:'La torre %',q:'La dama %',k:'El rei %'},
                es:{p:'El peón %',n:'El caballo %',b:'El alfil %',r:'La torre %',q:'La dama %',k:'El rey %'},
                en:{p:'The % pawn',n:'The % knight',b:'The % bishop',r:'The % rook',q:'The % queen',k:'The % king'}};
+const SQUARES = {ca:{w:'blanques',b:'negres',p:'peó',n:'cavall',r:'torre',k:'rei'},es:{w:'blancas',b:'negras',p:'peón',n:'caballo',r:'torre',k:'rey'},en:{w:'white',b:'black',p:'pawn',n:'knight',r:'rook',k:'king'}};
 
 const T = {
- ca:{series:'La sèrie %',hold:'Mantén per tallar-la',holding:'Aguanta',more:"Talla'n una altra",play:'Juga-hi',whole:'El joc % és teu',won:"Mat. A l'app, cada dia que entrenes omple la pedra següent.",lost:"Aquesta no. Mira l'última fila.",stone:'Una pedra % per tallar'},
- es:{series:'La serie %',hold:'Mantén para tallarla',holding:'Aguanta',more:'Talla otra',play:'Juega con él',whole:'El juego % es tuyo',won:'Mate. En la app, cada día que entrenas llena la piedra siguiente.',lost:'Esa no es. Mira la última fila.',stone:'Una piedra % por tallar',
-  title:'Scachs · Talla tus piezas',skip:'Ir al tablero',h1:'Talla tus piezas',lead:'Ajedrez para iPhone. Aprende de tus partidas y gana, piedra a piedra, las piezas con las que juegas.',pick:'Elige el mineral',boardTitle:'Juega con tu juego',boardText:'Mate en una. Las blancas son tus piezas: toca una y después la casilla.',boardLabel:'Mate en una',again:'Otra vez',wallTitle:'Doce minerales, setenta y dos figuras',wallText:'Cada día que entrenas llena una piedra. Ninguna figura caduca ni se compra, y con las seis de un mineral juegas.',revTitle:'Cada jugada, con su porqué',revText:'Trae las partidas de chess.com o de Lichess con tu usuario. Stockfish las analiza en tu iPhone: precisión, momentos clave y qué había mejor. Todas las que quieras.',missTitle:'Y lo que se te escapa, tres puzles',missText:'Si una táctica te cuesta partidas, la app te la pone delante hasta que la ves venir.',opTitle:'Dónde ganas y dónde pierdes',opText:'Las aperturas de tus partidas, con la que mejor te va y la que más te cuesta. Y 70 lecciones y 100.000 puzles para ponerle remedio.',end:'Tu primera piedra te espera',get:'Descárgala en el App Store',code:'Código fuente',privacy:'Privacidad',help:'Soporte',legal:'Software libre bajo GPLv3, con Stockfish. Puzles de la base de datos de Lichess (CC0). Scachs no está afiliada a chess.com ni a Lichess.'},
- en:{series:'The % series',hold:'Hold to cut it',holding:'Keep holding',more:'Cut another',play:'Play with it',whole:'The % set is yours',won:'Mate. In the app, every day you train fills the next stone.',lost:'Not that one. Look at the back rank.',stone:'An uncut % stone',
-  title:'Scachs · Cut your own pieces',skip:'Skip to the board',h1:'Cut your own pieces',lead:'Chess for iPhone. Learn from your own games and win, stone by stone, the pieces you play with.',pick:'Pick the mineral',boardTitle:'Play with your set',boardText:'Mate in one. White is your pieces: tap one, then the square.',boardLabel:'Mate in one',again:'Try again',wallTitle:'Twelve minerals, seventy-two figures',wallText:'Every day you train fills a stone. No figure expires or is sold, and with all six of a mineral you play.',revTitle:'Every move, explained',revText:'Bring your games from chess.com or Lichess with your username. Stockfish analyses them on your iPhone: accuracy, key moments and what was better. As many as you like.',missTitle:'And what slips past you, three puzzles',missText:'If a tactic keeps costing you games, the app puts it in front of you until you see it coming.',opTitle:'Where you win and lose',opText:'The openings from your own games, with your best and your hardest. And 70 lessons and 100,000 puzzles to do something about it.',end:'Your first stone is waiting',get:'Get it on the App Store',code:'Source code',privacy:'Privacy',help:'Support',legal:'Free software under GPLv3, using Stockfish. Puzzles from the Lichess database (CC0). Scachs is not affiliated with chess.com or Lichess.'}
+ ca:{series:'La sèrie %',hold:'Mantén per tallar-la',holding:'Aguanta',play:'Juga-hi',down:'Porta-la al tauler',whole:'El joc % és teu',won:"Mat. A l'app, cada dia que entrenes omple la pedra següent.",lost:"Aquesta no. Mira l'última fila.",stone:'Una pedra % per tallar',pause:'Atura el moviment',resume:'Reprèn el moviment'},
+ es:{guardTitle:'Doce guardianes',guardText:'Uno en cada cueva, cada cual con sus manías. Cuanto más dura la piedra, más fuerte juega. Y contrarreloj, cuando solo tienes tres minutos.',guardLabel:'Los doce guardianes',series:'La serie %',hold:'Mantén para tallarla',holding:'Aguanta',play:'Juega con él',down:'Llévala al tablero',whole:'El juego % es tuyo',won:'Mate. En la app, cada día que entrenas llena la piedra siguiente.',lost:'Esa no es. Mira la última fila.',stone:'Una piedra % por tallar',pause:'Parar el movimiento',resume:'Reanudar el movimiento',
+  title:'Scachs · Talla tus piezas',skip:'Ir al tablero',h1:'Talla tus piezas',lead:'Ajedrez para iPhone. Cada día que entrenas llena una piedra, y de cada piedra sale una pieza para jugar.',more:'Talla otra',pick:'Elige el mineral',boardTitle:'Da mate con tu torre',boardText:'Mate en una. Toca la torre y después la casilla.',boardLabel:'Mate en una',again:'Otra vez',wallTitle:'Setenta y dos figuras',wallText:'Doce minerales, seis piezas cada uno. Algunos solo se ganan con puzzles, analizando o invitando a un amigo, y cada guardián vencido te da su peón. Ninguna caduca ni se compra.',revTitle:'Cada jugada, con su porqué',revText:'Trae las partidas de chess.com o de Lichess con tu usuario. Stockfish las analiza en tu iPhone: precisión, momentos clave y qué había mejor. Todas las que quieras.',missTitle:'Y lo que se te escapa, tres puzles',missText:'Si una táctica te cuesta partidas, la app te la pone delante hasta que la ves venir.',opTitle:'Dónde ganas y dónde pierdes',opText:'Las aperturas de tus partidas, con la que mejor te va y la que más te cuesta. Y 70 lecciones y 100.000 puzles para ponerle remedio.',end:'Tu primera piedra te espera',get:'Descárgala en el App Store',code:'Código fuente',privacy:'Privacidad',help:'Soporte',legal:'Software libre bajo GPLv3, con Stockfish. Puzles de la base de datos de Lichess (CC0). Scachs no está afiliada a chess.com ni a Lichess.'},
+ en:{guardTitle:'Twelve guardians',guardText:'One in each cave, each with its habits. The harder the stone, the stronger it plays. And a rush against the clock, when three minutes is all you have.',guardLabel:'The twelve guardians',series:'The % series',hold:'Hold to cut it',holding:'Keep holding',play:'Play with it',down:'Take it to the board',whole:'The % set is yours',won:'Mate. In the app, every day you train fills the next stone.',lost:'Not that one. Look at the back rank.',stone:'An uncut % stone',pause:'Pause motion',resume:'Resume motion',
+  title:'Scachs · Cut your own pieces',skip:'Skip to the board',h1:'Cut your own pieces',lead:'Chess for iPhone. Every day you train fills a stone, and out of every stone comes a piece to play with.',more:'Cut another',pick:'Pick the mineral',boardTitle:'Mate with your rook',boardText:'Mate in one. Tap the rook, then the square.',boardLabel:'Mate in one',again:'Try again',wallTitle:'Seventy-two figures',wallText:'Twelve minerals, six pieces each. Some are only won by solving puzzles, analysing or inviting a friend, and each guardian you beat gives you its pawn. None expires or is sold.',revTitle:'Every move, explained',revText:'Bring your games from chess.com or Lichess with your username. Stockfish analyses them on your iPhone: accuracy, key moments and what was better. As many as you like.',missTitle:'And what slips past you, three puzzles',missText:'If a tactic keeps costing you games, the app puts it in front of you until you see it coming.',opTitle:'Where you win and lose',opText:'The openings from your own games, with your best and your hardest. And 70 lessons and 100,000 puzzles to do something about it.',end:'Your first stone is waiting',get:'Get it on the App Store',code:'Source code',privacy:'Privacy',help:'Support',legal:'Free software under GPLv3, using Stockfish. Puzzles from the Lichess database (CC0). Scachs is not affiliated with chess.com or Lichess.'}
 };
 T.ca.title = document.title;
 document.querySelectorAll('[data-t]').forEach(e => T.ca[e.dataset.t] = e.textContent);
 document.querySelectorAll('[data-ta]').forEach(e => T.ca[e.dataset.ta] = e.getAttribute('aria-label'));
 let lang = 'ca';
 
-const images = {};
-function img(src){
-  if (!images[src]) { const i = new Image(); i.src = src; images[src] = i; }
-  return images[src];
-}
-const ready = i => i.complete && i.naturalWidth ? Promise.resolve() : new Promise(r => { i.addEventListener('load', r, {once:true}); i.addEventListener('error', r, {once:true}); });
+/* ---------- renderers ---------- */
+let scene3d = null, line3d = null, rock3d = null;
+try {
+  scene3d = createRenderer($('gems'));
+  line3d = scene3d && createRenderer($('lineup'));
+  rock3d = scene3d && createRenderer($('rock'));
+} catch (error) { console.warn(error); scene3d = null; }
+const live = !!(scene3d && line3d && rock3d);
+const flat = () => document.documentElement.classList.add('no3d');
+if (!live) flat();
+// A browser short of memory can take the canvas away: show the stills rather than a hole.
+for (const id of ['gems','lineup','rock']) $(id).addEventListener('webglcontextlost', flat);
 
-/* ---------- the stone you cut ---------- */
-const gem = $('gem'), g = gem.getContext('2d'), sparks = $('sparks'), s = sparks.getContext('2d'), hold = $('hold');
-const owned = {}, ORDER = ['p','n','b','r','q','k'], HOLD = 1800;
-let mineral = 'jade', shown = null /* the figure out of the stone */, pressed = 0, charge = 0, burst = 0, spinUntil = 0, phase = 0, running = false, last = 0;
+/* ---------- state ---------- */
+const ORDER = ['p','n','b','r','q','k'], DEMO = ['r','p','k','n','b','q'], HOLD = 1800, BREATH = 160;
+const owned = {};
+let mineral = 'aquamarine', shown = null, pressed = 0, charge = 0, cutAt = 0, heading = 0, geo = null, progress = 0;
+let paused = still, clock = 0, last = 0, running = false;
 const mine = () => owned[mineral] ||= [];
+const clamp = x => Math.min(1, Math.max(0, x));
+const out = x => 1 - Math.pow(1 - clamp(x), 3);
+const mix = (a, b, k) => a + (b - a) * k;
+const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+const idle = (period = 15000) => clock / period * Math.PI * 2;
 
-// A repeatable stream, so every frame puts the same splinter in the same place.
+/* A turn given by a finger, which carries on and slows by itself. */
+function spinner(element){
+  const s = {angle: 0, speed: 0, x: null, t: 0};
+  element.addEventListener('pointerdown', e => { s.x = e.clientX; s.t = e.timeStamp; s.speed = 0; });
+  addEventListener('pointermove', e => {
+    if (s.x === null) return;
+    const dx = e.clientX - s.x; s.angle += dx * .012;
+    s.speed = dx * .012 / Math.max(8, e.timeStamp - s.t); s.x = e.clientX; s.t = e.timeStamp; wake();
+  });
+  for (const type of ['pointerup','pointercancel']) addEventListener(type, () => { s.x = null; wake(); });
+  s.step = dt => { if (s.x === null && Math.abs(s.speed) > 2e-4) { s.angle += s.speed * dt; s.speed *= Math.exp(-dt / 450); } return s.angle; };
+  s.moving = () => s.x !== null || Math.abs(s.speed) > 2e-4;
+  return s;
+}
+
+/* ---------- how the stone comes apart (as in the app) ---------- */
 function dice(seed){ let x = seed * 2654435761 >>> 0 || 1; return (a = 0, b = 1) => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return a + (x % 10000) / 10000 * (b - a); }; }
+const norm = v => { const l = Math.hypot(...v) || 1; return v.map(x => x / l); };
+let pieces = null;
+function shards(){
+  if (pieces) return pieces;
+  const centres = scene3d.shards('x-shards');
+  if (!centres) return null;
+  const roll = dice(5);
+  return pieces = Array.from({length: 26}, (_, i) => ({
+    out: norm([centres[i*3] + roll(-.25,.25), centres[i*3+1] - .95 + roll(-.2,.3), centres[i*3+2] + roll(-.25,.25)]),
+    speed: roll(5,13), axis: norm([roll(-1,1), roll(-1,1) + .01, roll(-1,1)]), spin: roll(-7,7), toward: i % 3 ? 0 : roll(5,14)
+  }));
+}
+const TAPS = (() => { const t = []; for (let at = 0, gap = 1/3; at < 1.98; at += gap, gap = Math.max(.045, gap * .8)) t.push(at / 2); return t.slice(1); })();
+function arrays(fn){
+  const move = new Float32Array(104), turn = new Float32Array(104);
+  shards()?.forEach((p, i) => fn(p, i, move.subarray(i*4, i*4+4), turn.subarray(i*4, i*4+4)));
+  return {move, turn};
+}
+const cracked = (c, inhale, t) => arrays((p, i, move, turn) => {
+  const open = clamp((c - TAPS[i % TAPS.length]) / .06), gap = open * (.012 + .09 * c * c) * (1 - inhale);
+  move.set([p.out[0] * gap, p.out[1] * gap, p.out[2] * gap, 1]);
+  turn.set([...p.axis, open * c * .09 * Math.sin(t * .031 + i) * (1 - inhale)]);
+});
+const flown = (t, facing) => arrays((p, i, move, turn) => {
+  // Air takes their speed away; gravity does not let up. Some come at you.
+  const far = (1 - Math.exp(-3.2 * t)) / 3.2, size = 1 - clamp((t - .8) / 1.1);
+  move.set([p.out[0] * p.speed * far - Math.sin(facing) * p.toward * far, p.out[1] * p.speed * far - 1.8 * t * t, p.out[2] * p.speed * far + Math.cos(facing) * p.toward * far, size]);
+  turn.set([...p.axis, p.spin * (far * 2.4 + t * .35)]);
+});
 
-function frame(sheet, count, at){
-  const cell = sheet.naturalWidth / 4, i = Math.floor(at) % count, j = (i + 1) % count;
-  g.globalAlpha = 1; g.drawImage(sheet, (i % 4) * cell, Math.floor(i / 4) * cell, cell, cell, 0, 0, 720, 720);
-  g.globalAlpha = at - Math.floor(at); g.drawImage(sheet, (j % 4) * cell, Math.floor(j / 4) * cell, cell, cell, 0, 0, 720, 720);
-  g.globalAlpha = 1;
+/* ---------- geometry ---------- */
+const stage = $('stage'), cave = $('cave'), grab = $('grab'), under = $('under'), intro = $('intro'), table = $('table'), board = $('board'), fallback = $('fallback');
+function layout(){
+  const w = stage.clientWidth, h = stage.clientHeight, narrow = w < 700;
+  const width = Math.min(w * 1.18, h * (narrow ? .56 : .76), 780), crag = h * (narrow ? .64 : .69);
+  const side = width * .72;
+  geo = {w, h, side, crag, square: [(w - side) / 2, crag - side * .948, side], heart: [w / 2, crag - side * .3]};
+  Object.assign(cave.style, {width: width + 'px', left: (w - width) / 2 + 'px', top: crag - width * 1.16 * .7683 + 'px'});
+  Object.assign(grab.style, {width: side * .8 + 'px', height: side * .8 + 'px', left: w / 2 - side * .4 + 'px', top: crag - side * .72 + 'px'});
+  Object.assign(fallback.style, {width: side + 'px', left: geo.square[0] + 'px', top: geo.square[1] + 'px'});
+  settle();
+}
+/* The controls sit under the stone, or higher when their own height asks for it. */
+function settle(){
+  if (geo) under.style.top = Math.min(geo.crag + geo.side * .07, geo.h - under.offsetHeight - 8) + 'px';
+}
+function scroll(){
+  const travel = $('scene').offsetHeight - stage.clientHeight;
+  let p = clamp(-$('scene').getBoundingClientRect().top / travel);
+  if (still) p = p < .35 ? 0 : 1;
+  progress = p;
+  const gone = clamp(p / .26), here = out((p - .22) / .5);
+  intro.style.opacity = under.style.opacity = 1 - gone;
+  intro.style.transform = under.style.transform = `translateY(${-gone * 60}px)`;
+  under.style.visibility = grab.style.visibility = intro.style.visibility = gone >= 1 ? 'hidden' : 'visible';
+  cave.style.opacity = 1 - clamp(p / .55) * .8;
+  table.style.visibility = p > .22 ? 'visible' : 'hidden';
+  table.style.opacity = clamp((p - .22) / .35);
+  table.style.transform = `translateY(${(1 - here) * stage.clientHeight * .3}px)`;
+  // Whoever scrolls past without cutting gets it cut for them.
+  if (p > .12 && !shown && !cutAt) cut(performance.now() - (still ? 5000 : 0));
+  wake();
 }
 
-function drawGem(now){
-  const sheet = shown ? img(`a/turn-${shown}-${mineral}.webp`) : img(`a/rough-${mineral}.webp`);
-  if (!sheet.complete || !sheet.naturalWidth) return;
-  g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,720,720); g.globalCompositeOperation = 'source-over';
-  const count = shown ? 12 : 16, shake = still || shown ? 0 : charge * charge;
-  g.translate(360 + Math.sin(now / 16) * shake * 12, 360 + Math.cos(now / 21) * shake * 8);
-  g.rotate(Math.sin(now / 19) * shake * .045);
-  const grow = shown ? 1 - (still ? 0 : Math.exp(-7 * (now - burst) / 1000) * Math.cos(10 * (now - burst) / 1000) * .5) : 1 + charge * .06;
-  g.scale(grow, grow); g.translate(-360, -360);
-  frame(sheet, count, phase * count);
-  if (!shown && charge > 0) {
-    // Light finding its way out: cracks, only where there is stone.
-    g.globalCompositeOperation = 'source-atop';
-    g.fillStyle = `rgba(255,255,255,${charge * .28})`; g.fillRect(0,0,720,720);
-    const roll = dice(7);
-    g.strokeStyle = '#fff'; g.lineCap = 'round'; g.lineJoin = 'round'; g.lineWidth = 2 + charge * 5;
-    g.shadowColor = MINERALS[mineral]; g.shadowBlur = 16;
-    for (let i = 0; i < 12; i++) {
-      let angle = i * 2.4 + roll(-.4,.4), x = 720 * (.5 + roll(-.08,.08)), y = 720 * (.64 + roll(-.08,.08));
-      const points = [[x,y]];
-      for (let k = 0; k < 5; k++) { angle += roll(-.7,.7); const step = 720 * roll(.04,.09); x += Math.cos(angle) * step; y += Math.sin(angle) * step; points.push([x,y]); }
-      if (charge < i / 13) continue;
-      const open = Math.min(1, (charge - i / 13) / .12 + .25) * 5;
-      g.beginPath(); g.moveTo(...points[0]);
-      for (let k = 1; k <= Math.ceil(open); k++) g.lineTo(...points[k]);
-      g.stroke();
-    }
-    g.shadowBlur = 0;
+/* ---------- the board: Re8# ---------- */
+const START = {g8:'bk',a5:'br',d4:'bn',a7:'bp',f7:'bp',g7:'bp',h7:'bp',g1:'wk',e1:'wr',a2:'wp',b2:'wp',f2:'wp',g2:'wp',h2:'wp'};
+const say = $('say'), again = $('again');
+let pos, from = null, done = false, movedAt = 0, marks = [];
+const rival = () => mineral === 'obsidian' ? 'opal' : 'obsidian';
+const picture = code => code[0] === 'w' ? `a/w-${code[1]}-${mineral}.webp` : `a/onyx-${code[1]}.webp`;
+function draw(){
+  const keep = document.activeElement?.dataset?.s;
+  board.replaceChildren();
+  for (let r = 8; r >= 1; r--) for (let f = 0; f < 8; f++) {
+    const sq = 'abcdefgh'[f] + r, b = document.createElement('button'), code = pos[sq];
+    b.className = 'sq' + ((f + r) % 2 ? ' d' : '') + (sq === from ? ' sel' : '') + (marks.includes(sq) ? ' last' : '');
+    b.dataset.s = sq;
+    b.setAttribute('aria-label', code ? `${sq}: ${SQUARES[lang][code[0]]}, ${SQUARES[lang][code[1]]}` : sq);
+    if (code) { const i = new Image(); i.src = picture(code); i.alt = ''; i.loading = 'lazy'; b.append(i); }
+    b.onclick = () => tap(sq);
+    board.append(b);
   }
+  if (keep) board.querySelector(`[data-s=${keep}]`)?.focus({preventScroll: true});
+}
+function tap(sq){
+  if (done) return;
+  if (pos[sq]?.[0] === 'w') { from = from === sq ? null : sq; buzz(8); }
+  else if (!from) return;
+  else if (from === 'e1' && sq === 'e8') {
+    delete pos.e1; pos.e8 = 'wr'; from = null; done = true; movedAt = performance.now(); marks = ['e1','e8','g8'];
+    say.textContent = T[lang].won; again.style.visibility = 'visible'; buzz([18,40,12,30,8]);
+  } else {
+    from = null; say.textContent = T[lang].lost; buzz(40);
+    board.classList.remove('shake'); void board.offsetWidth; board.classList.add('shake');
+  }
+  draw(); wake();
+}
+function reset(){ pos = {...START}; from = null; done = false; movedAt = 0; marks = []; say.textContent = ''; again.style.visibility = 'hidden'; draw(); wake(); }
+again.onclick = reset;
+
+/* Where a piece stands on a square, as a render square, and how far forward. */
+function seat(box, base, sq, code){
+  const cell = box.width / 8, f = sq.charCodeAt(0) - 97, r = +sq[1];
+  const size = cell * 1.5 * (code[1] === 'p' ? 1.12 : code[1] === 'r' ? 1.08 : 1);
+  return {square: [box.left - base.left + (f + .5) * cell - size / 2, box.top - base.top + (9 - r) * cell - cell * .08 - size * .948, size], layer: 9 - r};
 }
 
-function drawSparks(now){
-  const box = sparks.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
-  if (sparks.width !== Math.round(box.width * dpr)) { sparks.width = box.width * dpr; sparks.height = box.height * dpr; }
-  s.setTransform(dpr,0,0,dpr,0,0); s.clearRect(0,0,box.width,box.height);
-  if (still) return;
-  const at = gem.getBoundingClientRect(), cx = at.left - box.left + at.width / 2, cy = at.top - box.top + at.height * .62, colour = MINERALS[mineral];
-  if (!shown && charge > .02) {
-    const roll = dice(11);
-    for (let i = 0; i < 60; i++) {
-      const angle = roll(0, 6.283), speed = roll(.5,1.1), shift = roll(), size = roll(1.4,3.4), k = (now / 1000 * speed + shift) % 1;
-      const reach = at.width * (.75 * (1 - k * k) + .12);
-      s.globalAlpha = charge * Math.min(1, k * 2.5); s.fillStyle = colour;
-      s.beginPath(); s.arc(cx + Math.cos(angle) * reach, cy + Math.sin(angle) * reach, size / 2, 0, 6.283); s.fill();
+/* ---------- drawing the scene ---------- */
+const heroSpin = spinner(grab);
+function drawScene(now, dt){
+  if (!geo) return;
+  const base = $('gems').getBoundingClientRect(), box = board.getBoundingClientRect();
+  const items = [], travel = out((progress - .08) / .62), onTable = clamp((progress - .3) / .35);
+  const [x, y, side] = geo.square, [hx, hy] = geo.heart;
+  const closer = k => [hx + (x - hx) * k, hy + (y - hy) * k, side * k];
+  let view = {square: geo.square, flashAt: geo.heart};
+  const t = cutAt ? (now - cutAt - BREATH) / 1000 : -1;
+
+  if (!shown) {
+    const inhale = cutAt ? clamp((now - cutAt) / BREATH) : 0, c = cutAt ? 1 : charge;
+    heading += dt / 1000 * (paused ? 0 : .4 + 8 * c * c);
+    const shake = still ? 0 : c * c * (1 - inhale);
+    const square = closer(1 + c * c * .12);
+    items.push({mesh: 'x-shards', mineral, square, at: {x: Math.sin(now * .061) * shake * .07, y: .2 * c + Math.cos(now * .047) * shake * .05, turn: heading + heroSpin.step(dt), scale: 1 + .05 * c - .2 * inhale}, charge: Math.min(1, c * .85 + inhale * .4), shards: cracked(c, inhale, now), fade: 1 - travel});
+    view = {square, flashAt: geo.heart, flash: .06 * c * c * c + .22 * inhale, light: 1 + .2 * c};
+  } else {
+    const grow = still ? 1 : 1 - Math.exp(-9 * Math.max(0, t));
+    const turning = wrap(idle() + heroSpin.step(dt)) + (still ? 0 : 4 * Math.PI * Math.exp(-2.4 * t));
+    const zoom = closer(1 + (still ? 0 : .12 * Math.exp(-4 * t)));
+    if (progress < .75) {
+      // The figure on the crag: if it is not the rook, it gives way to it as you leave.
+      if (shown !== 'r' && travel < .5) items.push({mesh: shown, mineral, square: zoom, at: {y: (1 - grow) * .55, turn: turning, scale: .35 + .65 * grow}, charge: .85 * Math.exp(-3.5 * t), fade: 1 - travel * 2});
+    }
+    if (t < 2 && !still && travel < .6) {
+      items.push({mesh: 'x-shards', mineral, square: zoom, at: {turn: heading}, charge: .7 * Math.exp(-9 * t), shards: flown(t, heading), fade: 1 - travel});
+      items.push({mesh: 'x-shards', mineral, square: zoom, at: {y: .55, turn: heading + 2.1, scale: .4}, charge: .8 * Math.exp(-4 * t), shards: flown(t * 1.3, heading + 2.1), fade: 1 - travel});
+      view = {square: zoom, flashAt: geo.heart, flash: .7 * Math.exp(-11 * t), light: 1 + 1.2 * Math.exp(-3 * t)};
     }
   }
-  const t = (now - burst) / 1000;
-  if (burst && t < 2.4) {
-    if (t < .9) { const k = 1 - Math.pow(1 - t / .9, 3); s.globalAlpha = Math.pow(1 - t / .9, 1.4); s.strokeStyle = colour; s.lineWidth = 24 * (1 - k) + 2; s.beginPath(); s.arc(cx, cy, at.width * (.15 + .9 * k), 0, 6.283); s.stroke(); }
-    const roll = dice(3);
-    for (let i = 0; i < 110; i++) {
-      const angle = roll(0,6.283), speed = roll(260,1250), spin = roll(-9,9), long = roll(7,32), life = roll(1,2.4);
-      if (t >= life) continue;
-      const flown = speed * (1 - Math.exp(-2.8 * t)) / 2.8, glint = Math.abs(Math.sin(spin * t * 1.7 + i));
-      s.save(); s.translate(cx + Math.cos(angle) * flown, cy + Math.sin(angle) * flown + 150 * t * t); s.rotate(spin * t);
-      s.globalAlpha = Math.min(1, (life - t) / (life * .5)) * (.65 + glint * .35); s.fillStyle = glint > .8 ? '#fff' : colour;
-      s.beginPath(); s.moveTo(0,-long/2); s.lineTo(long*.3,long/2); s.lineTo(-long*.24,long*.3); s.closePath(); s.fill(); s.restore();
-    }
-    if (t < .3) { const flash = s.createRadialGradient(cx,cy,0,cx,cy,box.height * .6); flash.addColorStop(0,'#fff'); flash.addColorStop(1,'transparent'); s.globalAlpha = .85 * Math.pow(1 - t / .3, 2); s.fillStyle = flash; s.fillRect(0,0,box.width,box.height); }
+
+  /* the board's pieces, and the rook that comes down to its square */
+  if (onTable > 0) for (const [sq, code] of Object.entries(pos)) {
+    if (code === 'wr') continue;
+    const lift = sq === from ? .35 : 0, drop = (1 - out((progress - .35 - (sq.charCodeAt(0) - 97) * .018) / .3)) * 2.5;
+    const mated = done && code === 'bk' ? out((now - movedAt - 380) / 600) : 0;
+    items.push({mesh: code[1], mineral: code[0] === 'w' ? mineral : rival(), light: code[0] === 'b' && mineral !== 'obsidian' ? 2.4 : 1, ...seat(box, base, sq, code), fade: onTable,
+                at: {y: lift + drop - mated * .7, roll: -mated * 1.48, turn: sq === from ? wrap(idle(2400)) : Math.sin(clock / 1900 + sq.charCodeAt(0)) * .22 + (code[1] === 'n' ? .2 : 0)}});
   }
-  s.globalAlpha = 1;
+  if ((shown && (shown === 'r' || travel > 0)) || (onTable > 0 && cutAt)) {
+    const k = shown ? travel : 0;
+    const grow = still || shown !== 'r' ? 1 : 1 - Math.exp(-9 * Math.max(0, t));
+    let to = seat(box, base, 'e1', 'wr');
+    if (done) {
+      const m = still ? 1 : 1 - Math.pow(1 - clamp((now - movedAt) / 450), 4), end = seat(box, base, 'e8', 'wr');
+      to = {square: to.square.map((v, i) => mix(v, end.square[i], m)), layer: mix(to.layer, end.layer, m)};
+      if (!still) view = {...view, flash: now - movedAt > 380 ? .45 * Math.exp(-(now - movedAt - 380) / 160) : 0, flashAt: [end.square[0] + end.square[2] / 2, end.square[1] + end.square[2] * .7]};
+    }
+    const start = shown ? closer(1 + (still || shown !== 'r' ? 0 : .12 * Math.exp(-4 * t))) : geo.square;
+    const square = start.map((v, i) => mix(v, to.square[i], k));
+    square[1] -= Math.sin(Math.PI * k) * geo.h * .06;
+    const lift = from === 'e1' ? .35 : 0;
+    const turn = from === 'e1' ? wrap(idle(2400)) : (wrap(idle() + heroSpin.angle) + (still || shown !== 'r' ? 0 : 4 * Math.PI * Math.exp(-2.4 * t))) * (1 - k) + Math.sin(clock / 1700) * .22 * k;
+    if (t >= 0) items.push({mesh: 'r', mineral, square, layer: to.layer * k + (k < 1 ? 2 : 0), at: {y: (1 - grow) * .55 + lift * k, turn, scale: .35 + .65 * grow}, charge: still || shown !== 'r' ? 0 : .85 * Math.exp(-3.5 * t), fade: shown === 'r' ? 1 : clamp(travel * 2)});
+  }
+  scene3d.render(items, view);
 }
 
-// Nothing loops on its own: the frame runs only while something is happening.
-function tick(now){
+/* ---------- the line-up ---------- */
+const LINE = [['r',.17,0],['q',.39,0],['k',.61,0],['b',.83,0],['n',.33,1],['p',.67,1]];
+const lineSpin = spinner($('lineup'));
+let linedAt = 0;
+function drawLineup(now, dt){
+  const w = $('lineup').clientWidth, h = $('lineup').clientHeight, size = Math.min(w * .36, h * .74), turn = lineSpin.step(dt);
+  if (!linedAt) linedAt = now;
+  line3d.render(LINE.map(([piece, across, front], i) => {
+    const k = still ? 1 : clamp((now - linedAt - i * 80) / 620), left = Math.pow(1 - k, 3);
+    const foot = h * (front ? .92 : .76);
+    return {mesh: piece, mineral, square: [w * across - size / 2, foot - size * .948 - left * h, size], layer: front ? 2 : 1, fade: k > 0 ? 1 : 0,
+            at: {turn: Math.sin(clock / 1500 + i * 1.1) * .6 + turn + left * 6}};
+  }), {square: [0, 0, h], light: 1});
+}
+
+/* ---------- the last stone ---------- */
+let rockAt = 0;
+function drawRock(now){
+  if (!rockAt) rockAt = now;
+  const side = $('rock').clientWidth;
+  rock3d.render([{mesh: 'x', mineral, square: [side * .06, side * .04, side * .88], fill: still ? 1 : .08 + .92 * out((now - rockAt - 250) / 2200), at: {turn: idle(18000)}}], {square: [0, 0, side]});
+}
+
+/* ---------- the loop: only what is on screen, and nothing once paused ---------- */
+const onScreen = {scene: true, line: false, rock: false};
+function frame(now){
   const dt = Math.min(50, now - last); last = now;
+  if (!paused) clock += dt;
   if (pressed) { charge = Math.min(1, (now - pressed) / HOLD); if (charge >= 1) cut(now); }
-  else if (charge > 0) charge = Math.max(0, charge - dt / 400);
-  const spinning = now < spinUntil;
-  if (spinning && !still) phase = (phase + dt / 5200 * (1 + Math.max(0, 1.2 - (now - burst) / 700) * 4)) % 1;
-  hold.style.setProperty('--c', shown ? 0 : charge);
-  drawGem(now); drawSparks(now);
-  if (pressed || charge > 0 || spinning || (burst && now - burst < 2600)) requestAnimationFrame(tick);
+  else if (charge > 0 && !cutAt) charge = Math.max(0, charge - dt / 400);
+  if (cutAt && !shown && now - cutAt >= BREATH) reveal();
+  $('hold').style.setProperty('--c', shown ? 0 : cutAt ? 1 : charge);
+  if (live) {
+    if (onScreen.scene) drawScene(now, dt);
+    if (onScreen.line) drawLineup(now, dt);
+    if (onScreen.rock) drawRock(now);
+  }
+  const busy = pressed || charge > 0 || (cutAt && now - cutAt < 2600) || (movedAt && now - movedAt < 1200) || heroSpin.moving() || lineSpin.moving()
+    || (linedAt && now - linedAt < 1200) || (rockAt && now - rockAt < 2600);
+  if (busy || (!paused && (onScreen.scene || onScreen.line || onScreen.rock))) requestAnimationFrame(frame);
   else running = false;
 }
-function wake(){ if (!running) { running = true; last = performance.now(); requestAnimationFrame(tick); } }
-function turnFor(ms){ spinUntil = performance.now() + ms; wake(); }
+function wake(){ if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); } }
+const watch = new IntersectionObserver(es => { es.forEach(e => onScreen[e.target.dataset.watch] = e.isIntersecting); wake(); });
+for (const [element, key] of [[$('scene'), 'scene'], [$('lineup'), 'line'], [$('rock'), 'rock']]) { element.dataset.watch = key; watch.observe(element); }
 
+/* ---------- cutting ---------- */
 function press(){
-  if (pressed || shown) return;
-  if (still) { cut(performance.now()); return; }
-  pressed = performance.now(); label(); turnFor(HOLD + 200); navigator.vibrate?.([12,260,14,220,16,180,18,140,22,110,26,90,30,70,34]);
+  if (pressed || shown || cutAt) return;
+  if (still) { cut(performance.now() - 5000); return; }
+  pressed = performance.now(); label(); wake();
+  buzz([12,260,14,220,16,180,18,140,22,110,26,90,30,70,34]);
 }
-function release(){ if (!pressed) return; pressed = 0; label(); navigator.vibrate?.(0); wake(); }
-
-async function cut(now){
-  pressed = 0; charge = 0;
-  const missing = ORDER.filter(p => !mine().includes(p));
-  const pool = missing.length > 1 ? missing.filter(p => p !== 'k') : missing;
-  const piece = pool[Math.floor(Math.random() * pool.length)];
-  mine().push(piece);
-  const sheet = img(`a/turn-${piece}-${mineral}.webp`), at = mineral;
-  await ready(sheet);
-  if (at !== mineral) return;
-  shown = piece; burst = performance.now(); phase = 0; turnFor(5000);
-  navigator.vibrate?.([60,30,40,60,20,70,14,90,10]);
-  slots(piece); label(); drawBoardPieces();
+function release(){ if (!pressed) return; pressed = 0; label(); buzz(0); wake(); }
+function cut(now){
+  if (cutAt || shown) return;
+  pressed = 0; cutAt = now;
+  if (still || !live) reveal(); else wake();
 }
-
+function reveal(){
+  const piece = DEMO.find(p => !mine().includes(p));
+  mine().push(piece); shown = piece; charge = 0;
+  buzz([60,30,40,60,20,70,14,90,10]);
+  label(); wake();
+}
+function next(){
+  if (shown === 'r' || mine().length === 6) { toBoard(); return; }
+  fresh();
+}
+function fresh(){
+  if (mine().length === 6) owned[mineral] = [];
+  shown = null; cutAt = 0; charge = 0; heroSpin.angle = 0; label(); wake();
+}
+const toBoard = () => scrollTo({top: $('scene').offsetTop + $('scene').offsetHeight - stage.clientHeight, behavior: still ? 'auto' : 'smooth'});
 function label(){
   const t = T[lang], of = NAMES[lang][mineral][1], whole = mine().length === 6;
   $('name').textContent = shown ? (whole ? t.whole.replace('%', of) : PIECE[lang][shown].replace('%', of)) : t.series.replace('%', of);
-  $('holdText').textContent = shown ? (whole ? t.play : t.more) : pressed ? t.holding : t.hold;
-  hold.classList.toggle('solid', !!shown);
-  gem.setAttribute('aria-label', shown ? $('name').textContent : t.stone.replace('%', of));
+  $('holdText').textContent = shown ? (shown === 'r' ? t.down : whole ? t.play : t.more) : pressed ? t.holding : t.hold;
+  $('hold').classList.toggle('solid', !!shown);
+  $('other').hidden = shown !== 'r';
+  grab.setAttribute('aria-label', shown ? $('name').textContent : t.stone.replace('%', of));
+  fallback.src = shown ? `a/fig-${shown}-${mineral}.webp` : `a/swatch-${mineral}.webp`;
+  settle();
 }
-function slots(fresh){
-  $('slots').replaceChildren(...ORDER.map(p => {
-    const i = new Image(); i.src = `a/fig-${p}-${mineral}.webp`; i.alt = ''; i.width = i.height = 220;
-    i.className = mine().includes(p) ? (p === fresh ? 'new' : '') : 'no';
-    return i;
-  }));
-}
-async function pick(m){
-  mineral = m; shown = null; burst = 0; charge = 0; pressed = 0; phase = 0;
-  document.documentElement.style.setProperty('--accent', MINERALS[m]);
-  $('cave').src = `a/cave-${m}.jpg`;
-  document.querySelectorAll('#swatches button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m));
-  slots(); label(); drawBoardPieces();
-  await ready(img(`a/rough-${m}.webp`));
-  if (m === mineral) { turnFor(2600); }
-}
-function next(){
-  if (mine().length === 6) { document.getElementById('board-title').scrollIntoView(); return; }
-  shown = null; burst = 0; phase = 0; label(); turnFor(1800);
-}
-
-for (const [i, target] of [hold, gem].entries()) {
-  target.addEventListener('pointerdown', e => { if (e.button) return; if (!shown) press(); });
+for (const target of [$('hold'), grab]) {
+  target.addEventListener('pointerdown', e => { if (!e.button && !shown) press(); });
   for (const type of ['pointerup','pointercancel','pointerleave']) target.addEventListener(type, release);
   target.addEventListener('contextmenu', e => e.preventDefault());
 }
 let heldOnShown = false;
-hold.addEventListener('pointerdown', () => heldOnShown = !!shown, true);
-hold.addEventListener('click', e => { if (e.detail && heldOnShown) next(); });
-hold.addEventListener('keydown', e => { if (e.repeat || !['Enter',' '].includes(e.key)) return; e.preventDefault(); shown ? next() : press(); });
-hold.addEventListener('keyup', e => { if (['Enter',' '].includes(e.key)) { e.preventDefault(); release(); } });
-gem.addEventListener('pointermove', e => { if (pressed || !e.movementX || still) return; phase = (phase + e.movementX / 900 + 1) % 1; wake(); if (!running) drawGem(performance.now()); });
+$('hold').addEventListener('pointerdown', () => heldOnShown = !!shown, true);
+$('hold').addEventListener('click', e => { if (e.detail && heldOnShown) next(); });
+$('hold').addEventListener('keydown', e => { if (e.repeat || !['Enter',' '].includes(e.key)) return; e.preventDefault(); shown ? next() : press(); });
+$('hold').addEventListener('keyup', e => { if (['Enter',' '].includes(e.key)) { e.preventDefault(); release(); } });
+$('other').onclick = fresh;
+$('skip').onclick = e => {
+  e.preventDefault();
+  scrollTo({top: $('scene').offsetTop + $('scene').offsetHeight - stage.clientHeight, behavior: 'instant'});
+  scroll(); board.querySelector(done ? '[data-s=e8]' : '[data-s=e1]').focus({preventScroll: true});
+};
 
+/* ---------- picking a mineral, from the stone or from the wall ---------- */
+function pick(m){
+  mineral = m; shown = null; cutAt = 0; charge = 0; pressed = 0; linedAt = 0; rockAt = 0;
+  document.documentElement.style.setProperty('--accent', MINERALS[m]);
+  cave.src = $('cave2').src = `a/cave-${m}.jpg`;
+  $('rockStill').src = `a/swatch-${m}.webp`;
+  document.querySelectorAll('[data-m]').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m));
+  $('chosen').textContent = NAMES[lang][m][0];
+  label(); draw(); wake();
+}
 $('swatches').replaceChildren(...Object.keys(MINERALS).map(m => {
   const b = document.createElement('button'); b.dataset.m = m;
-  b.innerHTML = `<img src="a/swatch-${m}.webp" alt="" width="40" height="40">`;
+  b.innerHTML = `<img src="a/swatch-${m}.webp" alt="" width="36" height="36">`;
+  b.onclick = () => pick(m);
+  return b;
+}));
+$('wall').replaceChildren(...Object.keys(MINERALS).map(m => {
+  const b = document.createElement('button'); b.dataset.m = m;
+  b.innerHTML = ORDER.map(p => `<img src="a/fig-${p}-${m}.webp" alt="" width="220" height="220" loading="lazy">`).join('');
   b.onclick = () => pick(m);
   return b;
 }));
 
-/* ---------- mate in one: Re8# ---------- */
-const START = {g8:'bk',a5:'br',d4:'bn',a7:'bp',f7:'bp',g7:'bp',h7:'bp',g1:'wk',e1:'wr',a2:'wp',b2:'wp',f2:'wp',g2:'wp',h2:'wp'};
-const board = $('board'), say = $('say'), again = $('again');
-let pos, from, done, marks = [];
-const picture = code => code[0] === 'w' ? `a/w-${code[1]}-${mineral}.webp` : `a/onyx-${code[1]}.webp`;
-function draw(){
-  board.replaceChildren();
-  for (let r = 8; r >= 1; r--) for (let f = 0; f < 8; f++) {
-    const sq = 'abcdefgh'[f] + r, b = document.createElement('button');
-    b.className = 'sq' + ((f + r) % 2 ? ' d' : '') + (sq === from ? ' sel' : '') + (marks.includes(sq) ? ' last' : '');
-    b.setAttribute('aria-label', sq + (pos[sq] ? ' ' + pos[sq] : '')); b.dataset.s = sq;
-    if (pos[sq]) { const i = new Image(); i.src = picture(pos[sq]); i.alt = ''; i.dataset.code = pos[sq]; i.loading = 'lazy'; b.append(i); }
-    b.onclick = () => tap(sq);
-    board.append(b);
-  }
+/* ---------- the guardians, softest stone to hardest, as in the app ---------- */
+const KEEPERS = [['lapis','p'],['obsidian','p'],['opal','n'],['jade','n'],['citrine','b'],['rose','b'],['amethyst','r'],['emerald','r'],['aquamarine','q'],['topaz','q'],['sapphire','k'],['ruby','k']];
+const MANNERS = {
+  ca:['Avança peons sense mirar enrere. Es deixa peces.','Menja tot el que pot, encara que li surti car.',"Salta amb els cavalls i de vegades s'hi perd.",'Pacient. Espera la forquilla.','Obre diagonals i hi apunta.',"Joc net: surt, enroca i no s'arrisca.","Canvia peces i t'espera al final.",'Pren les columnes obertes i no les deixa.','Treu la dama aviat i va a per tu.','Si veu el teu rei, sacrifica.','No regala res.','Juga a fons. Porta la teva millor partida.'],
+  es:['Avanza peones sin mirar atrás. Se deja piezas.','Come todo lo que puede, aunque le salga caro.','Salta con los caballos y a veces se pierde.','Paciente. Espera el tenedor.','Abre diagonales y apunta por ellas.','Juego limpio: desarrolla, enroca y no arriesga.','Cambia piezas y te espera en el final.','Toma las columnas abiertas y no las suelta.','Saca la dama pronto y va a por ti.','Si ve tu rey, sacrifica.','No regala nada.','Juega a fondo. Trae tu mejor partida.'],
+  en:['Pushes pawns without looking back. Leaves pieces behind.','Takes whatever it can, even when it costs dearly.','Leaps about with the knights and sometimes gets lost.','Patient. Waits for the fork.','Opens diagonals and aims down them.','Clean play: develops, castles, takes no risks.','Trades pieces and waits for you in the endgame.','Takes the open files and keeps them.','Brings the queen out early and comes for you.','If it sees your king, it sacrifices.','Gives nothing away.','Plays flat out. Bring your best game.']
+};
+function keepers(){
+  $('ladder').innerHTML = KEEPERS.map(([m, p], i) => `<li><img class="rock" src="a/cave-${m}.jpg" alt="" loading="lazy"><img class="who" src="a/fig-${p}-${m}.webp" alt="" width="220" height="220" loading="lazy"><b>${PIECE[lang][p].replace('%', NAMES[lang][m][1])}</b><span>${MANNERS[lang][i]}</span></li>`).join('');
 }
-function drawBoardPieces(){ board.querySelectorAll('img').forEach(i => i.src = picture(i.dataset.code)); }
-function tap(sq){
-  if (done) return;
-  if (pos[sq]?.[0] === 'w') { from = sq; draw(); board.querySelector(`[data-s=${sq}]`).focus(); return; }
-  if (!from) return;
-  if (from === 'e1' && sq === 'e8') {
-    delete pos.e1; pos.e8 = 'wr'; from = null; done = true; marks = ['e1','e8','g8']; draw();
-    say.textContent = T[lang].won; again.style.visibility = 'visible'; navigator.vibrate?.([18,40,12,30,8]);
-  } else {
-    from = null; draw(); say.textContent = T[lang].lost; navigator.vibrate?.(40);
-    board.classList.remove('shake'); void board.offsetWidth; board.classList.add('shake');
-  }
-}
-function reset(){ pos = {...START}; from = null; done = false; marks = []; say.textContent = ''; again.style.visibility = 'hidden'; draw(); }
-again.onclick = reset;
-
-/* ---------- the wall ---------- */
-const wall = $('wall');
-wall.replaceChildren(...Object.keys(MINERALS).map(m => {
-  const row = document.createElement('div'); row.className = 'row rise'; row.dataset.m = m; row.style.setProperty('--c', MINERALS[m]);
-  row.append(document.createElement('b'), ...ORDER.map(p => {
-    const c = document.createElement('canvas'); c.width = c.height = 220; c.dataset.f = `${p}-${m}`;
-    c.setAttribute('role','img');
-    c.addEventListener('pointerenter', () => spin(c)); c.addEventListener('click', () => spin(c));
-    return c;
-  }));
-  return row;
-}));
-async function still0(c){ const i = img(`a/fig-${c.dataset.f}.webp`); await ready(i); c.getContext('2d').clearRect(0,0,220,220); c.getContext('2d').drawImage(i,0,0,220,220); }
-// One turn there and back when you touch it.
-async function spin(c){
-  if (still || c.dataset.busy) return; c.dataset.busy = 1;
-  const sheet = img(`a/turn-${c.dataset.f}.webp`); await ready(sheet);
-  const x = c.getContext('2d'), start = performance.now();
-  (function step(now){
-    const k = Math.min(1, (now - start) / 1500), i = Math.floor((1 - Math.pow(1 - k, 3)) * 12) % 12, cell = sheet.naturalWidth / 4;
-    x.clearRect(0,0,220,220); x.drawImage(sheet, (i % 4) * cell, Math.floor(i / 4) * cell, cell, cell, 0, 0, 220, 220);
-    k < 1 ? requestAnimationFrame(step) : delete c.dataset.busy;
-  })(start);
-}
-const rows = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.querySelectorAll('canvas').forEach(still0); rows.unobserve(e.target); } }), {rootMargin:'400px'});
-wall.querySelectorAll('.row').forEach(r => rows.observe(r));
 
 /* ---------- a real game's evaluation, as the horizon ---------- */
 const EVAL = [54,54,54,54,54,52,56,55,54,52,58,60,71,64,75,75,72,73,83,80,84,65,81,75,81,63,82,72,73,67,82,84,84,86,85,72,73,55,69,69,83,44,48,24,44,44,48,27,26,27,27,9,48,48,85,47,74,55,56,47,64,64,74,57,57,50,89,83,95,54,71,27,21,13,13,13,11,11,11,11,11,10,10];
-const line = 'M' + EVAL.map((v,i) => `${(i * 10).toFixed(0)},${(112 - v).toFixed(0)}`).join('L');
-$('graph').innerHTML = `<path d="${line}L820,120L0,120Z" fill="color-mix(in srgb,var(--accent) 12%,transparent)"/><path d="${line}" fill="none" stroke="var(--accent)" stroke-width="2" vector-effect="non-scaling-stroke"/>`;
+const line = 'M' + EVAL.map((v,i) => `${i * 10},${112 - v}`).join('L');
+$('graph').innerHTML = `<path d="${line}L820,120L0,120Z" style="fill:color-mix(in srgb,var(--accent) 12%,transparent)"/><path d="${line}" style="fill:none;stroke:var(--accent)" stroke-width="2" vector-effect="non-scaling-stroke"/>`;
 
-/* ---------- language ---------- */
+/* ---------- language, pause ---------- */
 function speak(l){
   lang = l; const t = T[l];
   document.documentElement.lang = l; document.title = t.title;
@@ -462,18 +623,28 @@ function speak(l){
   document.querySelectorAll('[data-ta]').forEach(e => e.setAttribute('aria-label', t[e.dataset.ta]));
   document.querySelectorAll('[data-shot]').forEach(e => e.src = `a/${e.dataset.shot}-${l}.webp`);
   document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === l));
-  document.querySelectorAll('#swatches button').forEach(b => b.setAttribute('aria-label', NAMES[l][b.dataset.m][0]));
-  wall.querySelectorAll('.row').forEach(r => {
-    r.querySelector('b').textContent = NAMES[l][r.dataset.m][0];
-    r.querySelectorAll('canvas').forEach(c => c.setAttribute('aria-label', PIECE[l][c.dataset.f[0]].replace('%', NAMES[l][r.dataset.m][1])));
-  });
-  label(); if (done !== undefined && say.textContent) say.textContent = done ? t.won : t.lost;
+  document.querySelectorAll('[data-m]').forEach(b => b.setAttribute('aria-label', NAMES[l][b.dataset.m][0]));
+  $('chosen').textContent = NAMES[l][mineral][0];
+  $('pause').setAttribute('aria-label', paused ? t.resume : t.pause);
+  if (say.textContent) say.textContent = done ? t.won : t.lost;
+  label(); draw(); keepers(); layout(); scroll();
 }
 document.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => speak(b.dataset.lang));
+$('pause').onclick = () => {
+  paused = !paused;
+  $('pause').setAttribute('aria-pressed', paused);
+  $('pause').setAttribute('aria-label', paused ? T[lang].resume : T[lang].pause);
+  $('pauseIcon').setAttribute('d', paused ? 'M4 2l10 6-10 6z' : 'M3 2h3.5v12H3zM9.5 2H13v12H9.5z');
+  wake();
+};
+
 reset();
 const asked = new URLSearchParams(location.search).get('lang') || (navigator.language || 'en').slice(0,2);
 speak(T[asked] ? asked : 'en');
-pick('jade');
+pick(MINERALS[location.hash.slice(1)] ? location.hash.slice(1) : 'aquamarine');
+addEventListener('scroll', scroll, {passive: true});
+addEventListener('resize', () => { layout(); scroll(); });
+if (live) scene3d.load(['x-shards','r','p','k','n']).then(wake);
 
 const seen = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); seen.unobserve(e.target); } }), {rootMargin:'0px 0px -80px'});
 document.querySelectorAll('.rise').forEach(e => seen.observe(e));

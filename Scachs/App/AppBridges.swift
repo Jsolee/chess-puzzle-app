@@ -14,8 +14,8 @@ enum WidgetSnapshot {
         data.dailyDays = days.sorted()
         data.streak = DailyStreak(days: days, today: today).current
         data.showStreak = UserDefaults.standard.object(forKey: "showStreak") as? Bool ?? true
-        let progress = Progress.shared, (got, of) = progress.stoneProgress, ready = progress.stonesReady > 0
-        let offered = Cutting.offer(progress.figures).first
+        let progress = Progress.shared, (got, of) = progress.stoneProgress, ready = progress.waiting > 0
+        let offered = progress.gifts.first?.mineral ?? Cutting.offer(progress.held).first
         let stone = Subject.rough(offered ?? .obsidian), fill = ready || offered == nil ? 1 : Double(got) / Double(of)
         data.gem = .init(art: stone.art, stone: stone.mineral.rawValue, title: offered == nil ? String(localized: "Tens les 72 figures") : stone.title, fill: fill, level: stone.level(fill), left: offered == nil ? -1 : ready ? 0 : of - got,
                          trainedDay: Progress.shared.trainedToday ? today : 0)
@@ -72,6 +72,8 @@ enum WidgetSnapshot {
     /// A position read by Visual Intelligence, on its way to the editor.
     var fen: String?
     var failure: Failure?
+    /// The code of an invitation link, waiting until there is a screen to ask on.
+    var invitation: String?
 }
 
 enum InboxReader {

@@ -36,6 +36,8 @@ struct ScachsApp: App {
             .preferredColorScheme(.dark)
             .tint(Theme.gold)
             .toggleStyle(WireToggleStyle())
+            // Here and not further in: a link can be what opens the app for the first time.
+            .onOpenURL { if let code = Invites.code(from: $0) { ShareCenter.shared.invitation = code } }
             .task {
                 try? await Task.sleep(for: .milliseconds(100))
                 mounted = true
@@ -80,7 +82,10 @@ struct RootView: View {
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .background { AutoReview.shared.scheduleOvernight() }
-            if phase == .active { InboxReader.drain() }
+            if phase == .active {
+                InboxReader.drain()
+                Task { await Invites.catchUp() }
+            }
         }
         .fullScreenCover(item: $share.game) { game in
             NavigationStack { ReviewView(game: game) }
@@ -88,14 +93,26 @@ struct RootView: View {
         .fullScreenCover(item: $share.picture) { CaptureView(image: $0.image) }
         .fullScreenCover(item: Binding(get: { share.fen.map(SharedPosition.init) }, set: { share.fen = $0?.fen })) { PositionEditor(pieces: $0.pieces) }
         .alert(item: $share.failure) { Alert(title: Text(verbatim: $0.message)) }
-        .task { Sound.start(); InboxReader.drain() }
+        .task { Sound.start(); InboxReader.drain(); await Invites.catchUp() }
         .onChange(of: scenePhase) { _, phase in
             if phase == .background { WidgetSnapshot.write(); Reminder.schedule() }
+        }
+        .alert("Un amic t'ha convidat", isPresented: Binding(get: { share.invitation != nil }, set: { if !$0 { share.invitation = nil } }), presenting: share.invitation) { code in
+            Button("Fes servir el codi \(code)") {
+                Task {
+                    var message = String(localized: "Codi acceptat. El peó de quars rosa és teu.")
+                    do { try await Invites.redeem(code) } catch { message = (error as? Invites.Failure ?? .offline).message }
+                    share.failure = ShareCenter.Failure(message: message)
+                }
+            }
+            Button("Més tard", role: .cancel) {}
+        } message: { _ in
+            Text("El peó de quars rosa serà de tots dos.")
         }
         #if DEBUG
         .onAppear {
             switch ScreenshotScene.value {
-            case "train", "path", "openings", "lesson", "chart", "puzzles": tab = 1
+            case "train", "path", "openings", "lesson", "chart", "puzzles", "guardian", "duel", "rush", "rushdoors", "coordinates", "drill": tab = 1
             case "review", "walk", "unlock": share.game = GameLibrary.shared.games.first(where: \.reviewed)
             case "games", "atlas": tab = 2
             default: break

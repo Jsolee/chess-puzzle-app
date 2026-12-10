@@ -81,6 +81,9 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         CADisableMinimumFrameDurationOnPhone: true
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        CFBundleURLTypes:
+          - CFBundleURLName: com.jsolee.scachs
+            CFBundleURLSchemes: [scachs]
         UTExportedTypeDeclarations: []
         NSSupportsLiveActivities: true
         BGTaskSchedulerPermittedIdentifiers: [com.jsolee.scachs.review]

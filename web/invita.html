@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scachs · Invitació</title>
+<meta name="theme-color" content="#030306">
+<link rel="icon" href="a/icon.png">
+<link rel="stylesheet" href="page.css">
+<meta name="apple-itunes-app" content="app-id=6829113197">
+<meta property="og:title" content="Scachs">
+<meta property="og:image" content="https://scachs.pages.dev/a/og.jpg">
+</head>
+<body class="invite">
+<h1 id="title">Un amic t'ha convidat a Scachs</h1>
+<p id="text">Instal·la l'app i fes servir aquest codi: el peó de quars rosa serà de tots dos.</p>
+<div class="code" id="code" translate="no"></div>
+<a class="capsule" id="get" href="https://apps.apple.com/app/id6829113197">Descarrega-la a l'App Store</a>
+<a class="capsule quiet" id="open" href="scachs://">Ja la tinc: obre-la amb el codi</a>
+<script>
+const T = {
+  es: ['Un amigo te ha invitado a Scachs', 'Instala la app y usa este código: el peón de cuarzo rosa será de los dos.', 'Descárgala en el App Store', 'Ya la tengo: ábrela con el código'],
+  en: ['A friend invited you to Scachs', 'Install the app and use this code: the rose quartz pawn goes to you both.', 'Get it on the App Store', 'I have it: open with the code'],
+};
+const l = (navigator.language || 'ca').slice(0, 2), t = T[l] || (l === 'ca' ? null : T.en);
+if (t) {
+  document.documentElement.lang = l === 'es' ? 'es' : 'en';
+  ['title', 'text', 'get', 'open'].forEach((id, i) => document.getElementById(id).textContent = t[i]);
+}
+const code = (new URLSearchParams(location.search).get('c') || '').toUpperCase();
+if (/^[A-HJ-KM-NP-Z2-9]{6}$/.test(code)) {
+  document.getElementById('code').textContent = code;
+  document.getElementById('open').href = 'scachs://invite/' + code;
+} else {
+  document.getElementById('open').hidden = true;
+}
+</script>
+</body>
+</html>

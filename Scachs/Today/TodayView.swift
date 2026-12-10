@@ -95,7 +95,7 @@ struct TodayView: View {
     private var auto: AutoReview { .shared }
 
     private static let opened = Date()
-    private enum Cover: Int, Identifiable { case daily, moment, vitrine, profile; var id: Int { rawValue } }
+    private enum Cover: Int, Identifiable { case daily, moment, vitrine, profile, guardians; var id: Int { rawValue } }
     private struct Drill: Identifiable { let tag: String; var id: String { tag } }
 
     var body: some View {
@@ -131,6 +131,7 @@ struct TodayView: View {
             case .moment: MomentView(model: model)
             case .vitrine: VitrineView().navigationTransition(.zoom(sourceID: "vitrine", in: zoom))
             case .profile: ProfileView(closable: true)
+            case .guardians: GuardiansView()
             }
         }
         .fullScreenCover(isPresented: $cutting, onDismiss: { WidgetSnapshot.write() }) { CutView { cutting = false } }
@@ -138,7 +139,7 @@ struct TodayView: View {
         .onDisappear { visible = false }
         .onChange(of: toured) { _, _ in notice() }
         // However it was opened, this stone has been offered: it doesn't come up by itself again.
-        .onChange(of: cutting) { _, open in if open { UserDefaults.standard.set(Progress.shared.stonesCut, forKey: "stoneOffered") } }
+        .onChange(of: cutting) { _, open in if open { UserDefaults.standard.set(Self.next(.shared), forKey: "stoneOffered") } }
         // The review opens from the root, so Avui never "reappears" when it closes.
         .onChange(of: ShareCenter.shared.game == nil) { _, closed in
             guard closed else { return }
@@ -183,7 +184,7 @@ struct TodayView: View {
     /// The cave with the stone you are filling, your last game under it and the one thing to do next.
     private var forge: some View {
         VStack(spacing: 0) {
-            StoneStage(shown: shownForge) { if Progress.shared.stonesReady > 0 { cutting = true } else { cover = .vitrine } }
+            StoneStage(shown: shownForge) { if Progress.shared.waiting > 0 { cutting = true } else { cover = .vitrine } }
                 .matchedTransitionSource(id: "vitrine", in: zoom)
             Spacer(minLength: 18)
             lastGame.padding(.horizontal, 20)
@@ -218,7 +219,7 @@ struct TodayView: View {
                 .frame(width: 48, height: 48)
                 VStack(alignment: .leading, spacing: 2) {
                     if let game {
-                        Text("Contra \(opponent)").font(Theme.text(17, .semibold)).foregroundStyle(Theme.tin).lineLimit(1).minimumScaleFactor(0.65)
+                        Text("Contra \(game.source == .guardian ? opponent.midSentence : opponent)").font(Theme.text(17, .semibold)).foregroundStyle(Theme.tin).lineLimit(1).minimumScaleFactor(0.65)
                         if analysing {
                             Text("Analitzant").font(Theme.text(14)).foregroundStyle(Theme.muted)
                         } else {
@@ -246,10 +247,12 @@ struct TodayView: View {
 
     /// Always one thing to do: today's puzzle, then a moment of your own games, then more puzzles.
     @ViewBuilder private var nextStep: some View {
-        if Progress.shared.stonesReady > 0 {
+        if Progress.shared.waiting > 0 {
             Button { cutting = true } label: { Text("Talla la pedra") }.buttonStyle(.plaque).modifier(Shine())
         } else if !Progress.shared.dailyDays.contains(PuzzleStore.dayNumber(Date())) {
             Button { cover = .daily } label: { Text("El puzzle d'avui") }.buttonStyle(.plaque).modifier(Shine())
+        } else if let kept = GuardianGame.unfinished, let guardian = Guardian.with(kept.guardian) {
+            Button { cover = .guardians } label: { Text("Continua contra \(guardian.name.midSentence)").lineLimit(1).minimumScaleFactor(0.7) }.buttonStyle(.plaque).modifier(Shine())
         } else if model.card != nil {
             Button { cover = .moment } label: { Text("Un moment de la teva partida") }.buttonStyle(.plaque).modifier(Shine())
         } else if let miss, !Progress.shared.drilled(miss) {
@@ -266,14 +269,17 @@ struct TodayView: View {
     /// Nothing else is on the screen, so something may come up by itself.
     private var free: Bool { visible && toured && cover == nil && !cutting && drilling == nil && ShareCenter.shared.game == nil }
 
+    /// Which stone is next under the chisel, to offer each only once.
+    private static func next(_ progress: Progress) -> String { progress.gifts.first?.code ?? "stone-\(progress.stonesCut)" }
+
     private func notice() {
         guard free else { return }
         let progress = Progress.shared, points = progress.points
         let seen = UserDefaults.standard.integer(forKey: "pointsSeen")
         UserDefaults.standard.set(points, forKey: "pointsSeen")
-        if progress.stonesReady > 0 {
+        if progress.waiting > 0 {
             // It comes up by itself once per stone; after that it waits on the button.
-            guard UserDefaults.standard.object(forKey: "stoneOffered") as? Int != progress.stonesCut else { return }
+            guard UserDefaults.standard.string(forKey: "stoneOffered") != Self.next(progress) else { return }
             // Not over the opening animation, nor while the screen it was filled on is still closing.
             let wait = max(0.6, 1.9 - Date().timeIntervalSince(Self.opened))
             Task {
@@ -358,7 +364,7 @@ struct MomentView: View {
     private func momentSubtitle(_ card: MistakeCard) -> String {
         if let idea = model.idea, model.phase == .asking || model.phase == .wrong { return String(localized: "Pensa en això: \(idea).") }
         switch model.phase {
-        case .asking: return String(localized: "Contra \(card.opponent) vas jugar \(card.playedSAN). Troba'n una de millor.")
+        case .asking: return String(localized: "Contra \(card.opponent.midSentence) vas jugar \(card.playedSAN). Troba'n una de millor.")
         case .wrong: return String(localized: "Torna-hi, o mira la solució.")
         case .found, .shown: return String(localized: "A la partida vas jugar \(card.playedSAN).")
         }

@@ -34,15 +34,15 @@ final class BoardGPU {
     private var rendered: [String: (atlas: MTLTexture, board: MTLTexture)] = [:]
 
     /// What a set paints with: its pieces, white on the top row and black below, and its board if it has one.
-    func art(_ set: PieceSet, army: Mineral? = nil, bottom: Side = .white) -> (atlas: MTLTexture, board: MTLTexture) {
-        let key = army.map { "\($0.rawValue)-\(bottom == .white ? "w" : "b")" } ?? set.rawValue
+    func art(_ set: PieceSet, army: Mineral? = nil, bottom: Side = .white, rival: Mineral? = nil) -> (atlas: MTLTexture, board: MTLTexture) {
+        let key = army == nil && rival == nil ? set.rawValue : "\(set.rawValue)-\(army?.rawValue ?? "")-\(rival?.rawValue ?? "")-\(bottom == .white ? "w" : "b")"
         if let a = rendered[key] { return a }
         let cell = 384, w = cell * 6, h = cell * 2
         let context = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
                                 space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
         for (row, side) in ["w", "b"].enumerated() {
             for (column, kind) in ["p", "n", "b", "r", "q", "k"].enumerated() {
-                guard let image = PieceImage.load(PieceImage.name(side + kind, set: set, army: army, bottom: bottom)).cgImage else { continue }
+                guard let image = PieceImage.load(PieceImage.name(side + kind, set: set, army: army, bottom: bottom, rival: rival)).cgImage else { continue }
                 context.draw(image, in: CGRect(x: column * cell, y: h - (row + 1) * cell, width: cell, height: cell))
             }
         }
@@ -78,15 +78,14 @@ final class BoardGPU {
         return s
     }
 
-    func encode(_ enc: MTLRenderCommandEncoder, frame: BoardModel.Frame, uniforms: Uniforms, format: MTLPixelFormat, set: PieceSet, army: Mineral? = nil, bottom: Side = .white) {
-        let p = pipelines(format), art = art(set, army: army, bottom: bottom)
+    func encode(_ enc: MTLRenderCommandEncoder, frame: BoardModel.Frame, uniforms: Uniforms, format: MTLPixelFormat, set: PieceSet, army: Mineral? = nil, bottom: Side = .white, rival: Mineral? = nil) {
+        let p = pipelines(format), art = art(set, army: army, bottom: bottom, rival: rival)
         // `pad` asks for the pale rim that keeps a dark picture off its square.
         let instances = frame.instances.map { piece in
             var piece = piece
-            let black = piece.side > 0.5
-            if let army {
-                let mine = black == (bottom == .black)
-                piece.pad = (mine ? [.sapphire, .lapis, .amethyst, .obsidian].contains(army) : black) ? 1 : 0
+            let black = piece.side > 0.5, mine = black == (bottom == .black)
+            if let stone = mine ? army : rival {
+                piece.pad = stone.isDark ? 1 : 0
             } else {
                 piece.pad = black ? 1 : 0
             }
@@ -245,7 +244,7 @@ final class BoardMetalView: UIView {
         u.reflexT = frame.reflexT; u.reflexOrigin = frame.reflexOrigin
         u.tilePixels = Float(metal.drawableSize.width / 8)
         u.reduceFlash = UIAccessibility.isReduceMotionEnabled ? 1 : 0
-        gpu.encode(enc, frame: frame, uniforms: u, format: metal.pixelFormat, set: .current, army: Mineral.army, bottom: model?.orientation ?? .white)
+        gpu.encode(enc, frame: frame, uniforms: u, format: metal.pixelFormat, set: .current, army: Mineral.army, bottom: model?.orientation ?? .white, rival: model?.rival)
         enc.endEncoding()
         cb.present(drawable)
         cb.commit()

@@ -2,7 +2,7 @@ import CryptoKit
 import Foundation
 import Observation
 
-enum GameSource: String, Codable, Sendable { case chessCom, lichess, pgn }
+enum GameSource: String, Codable, Sendable { case chessCom, lichess, pgn, guardian }
 
 enum TimeClass: String, Codable, Sendable {
     case ultraBullet, bullet, blitz, rapid, classical, daily, unknown
@@ -107,8 +107,11 @@ struct ImportedGame: Identifiable, Hashable, Codable, Sendable {
     }
 
     mutating func assignSide(chessCom: String, lichess: String) {
+        // Against a guardian the side was yours from the first move, whatever you are called elsewhere.
+        if source == .guardian { return }
         let names: [String]
         switch source {
+        case .guardian: names = []
         case .chessCom: names = [chessCom]
         case .lichess: names = [lichess]
         case .pgn: names = [chessCom, lichess]
@@ -354,6 +357,11 @@ extension ImportedGame {
         games.sort { $0.date > $1.date }
         save()
         return stored
+    }
+
+    /// A game finished on this device.
+    func keep(_ game: ImportedGame) {
+        merge([game], fromSite: true)
     }
 
     private func usernamesChanged() {

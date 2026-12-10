@@ -1,13 +1,16 @@
 import CoreHaptics
 import SwiftUI
+import simd
 
 /// Cutting a full stone: choose one of two, hold to break it open, and what was inside comes out and takes its place.
 struct CutView: View {
     let done: () -> Void
+    /// A figure won outright: no choosing, only cutting it out.
+    @State private var gift: Figure?
 
     private enum Stage { case choose, hold, out, series }
     @State private var stage = Stage.choose
-    @State private var offer = Cutting.offer(Progress.shared.figures)
+    @State private var offer: [Mineral] = []
     @State private var mineral: Mineral?
     @State private var figure: Figure?
     /// Drawn once, while nothing is moving.
@@ -21,12 +24,27 @@ struct CutView: View {
     @State private var named = false
     @State private var slotted = false
     @State private var ready = false
-    @State private var arrived = 0
+    /// When the pieces of a whole series began to arrive.
+    @State private var crowned: CFTimeInterval = 0
+    @State private var broken = Breakage()
+    @State private var spin = Spin()
     @State private var work: Task<Void, Never>?
     @State private var rumble: [CHHapticPatternPlayer] = []
     /// Resets on its own when the system takes the touch away, which a plain drag never reports.
     @GestureState private var finger = false
+    @GestureState private var turning = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// With `gift`, that one first; otherwise whatever is waiting.
+    init(gift: Figure? = nil, done: @escaping () -> Void) {
+        self.done = done
+        let first = gift ?? Progress.shared.gifts.first
+        _gift = State(initialValue: first)
+        _stage = State(initialValue: first == nil ? .choose : .hold)
+        _mineral = State(initialValue: first?.mineral)
+        _figure = State(initialValue: first)
+        _offer = State(initialValue: Cutting.offer(Progress.shared.held))
+    }
 
     private static let hold = 2.0
     /// The stone draws in for this long before it goes.
@@ -53,8 +71,12 @@ struct CutView: View {
             }
         }
         .onChange(of: finger) { _, down in if down { press() } else { lift() } }
+        .onChange(of: turning) { _, down in if !down { spin.cancel() } }
         .accessibilityAddTraits(.isModal)
-        .task { await begin() }
+        .task {
+            if let gift { card = Cave.card(gift) }
+            await begin()
+        }
         #if DEBUG
         .task { if ScreenshotScene.is("whole") { mineral = .ruby; await crown() } }
         #endif
@@ -110,7 +132,7 @@ struct CutView: View {
         guard stage == .choose, let inside = Progress.shared.inside(m) else { return }
         Haptics.land(0.85)
         figure = inside
-        Task { await GemView.preload(.figure(inside)); card = Cave.card(inside) }
+        Task { card = Cave.card(inside) }
         withAnimation(.spring(duration: 0.7, bounce: 0.18)) { mineral = m; stage = .hold }
     }
 
@@ -118,51 +140,41 @@ struct CutView: View {
 
     private func cutting(_ w: CGFloat, _ h: CGFloat) -> some View {
         let side = w * 0.72, foot = w * Cave.ratio * Cave.foot
-        let centre = CGPoint(x: w / 2, y: foot - side * (0.5 - 0.052))
+        // The square the stills were rendered in, standing on the crag.
+        let square = CGRect(x: (w - side) / 2, y: foot - side * (1 - 0.052), width: side, height: side)
         // Where the eye is: the middle of the stone, not of its square.
         let heart = CGPoint(x: w / 2, y: foot - side * 0.30)
         return ZStack(alignment: .top) {
-            TimelineView(.animation) { time in
-                let c = charge(at: time.date)
-                let since = burst.map { time.date.timeIntervalSince($0) }
-                let after = since.map { max(0, $0 - Self.breath) }
-                let out = (since ?? 0) >= Self.breath
-                ZStack {
-                    if let m = mineral {
-                        if out, !reduceMotion { Rays(colour: m.light, t: after ?? 0).frame(width: w * 1.5, height: w * 1.5).position(heart) }
-                        if !out {
-                            if !reduceMotion, since == nil { Motes(colour: m.light, charge: c, t: time.date.timeIntervalSinceReferenceDate).frame(width: w, height: w).position(heart) }
-                            stone(m, side: side, charge: c, inhale: since.map { $0 / Self.breath } ?? 0, t: time.date.timeIntervalSinceReferenceDate)
-                                .position(centre)
-                                // It is gone when it breaks: nothing of it lingers over what comes out.
-                                .transition(.identity)
-                        } else if let figure, let t = after {
-                            // It springs up out of the light, spinning, and settles into its slow sway.
-                            let spring = reduceMotion ? 1 : 1 - exp(-7 * t) * cos(10 * t) * 0.5
-                            GemView(subject: .figure(figure), phase: t / 7 + 1.5 * (1 - exp(-1.8 * t)))
-                                .frame(width: side, height: side)
-                                .brightness(max(0, 0.7 - t * 1.3))
-                                .scaleEffect(spring, anchor: .bottom)
-                                .shadow(color: m.light.opacity(0.7), radius: 24)
-                                .position(centre)
-                            if !reduceMotion {
-                                Burst(colour: m.light, t: t).frame(width: w, height: h * 2).position(heart)
-                                Twinkles(colour: m.light, t: t).frame(width: side, height: side * 0.8).position(heart)
-                            }
-                        }
+            ZStack {
+                effects(w) { m, c, after, time in
+                    if let t = after, !reduceMotion {
+                        Rays(colour: m.light, t: t).frame(width: w * 1.5, height: w * 1.5).position(heart)
+                    } else if burst == nil, !reduceMotion {
+                        Motes(colour: m.light, charge: c, t: time).frame(width: w, height: w).position(heart)
                     }
                 }
-                .frame(width: w, height: h)
-                .overlay {
-                    if let t = after, out, t < 0.3, !reduceMotion, let m = mineral {
-                        RadialGradient(colors: [.white, m.light.opacity(0.6), .clear], center: UnitPoint(x: 0.5, y: heart.y / h), startRadius: 0, endRadius: h * 0.7)
-                            .opacity(0.85 * pow(1 - t / 0.3, 2)).blendMode(.plusLighter).ignoresSafeArea()
+                if let m = mineral {
+                    GemCanvas(running: !reduceMotion || stage == .out, fast: true) { time in scene(time, m, square: square, heart: heart) }
+                        .frame(width: w, height: h)
+                        .accessibilityElement()
+                        .accessibilityLabel(Text(verbatim: stage == .out ? figure?.title ?? "" : m.name))
+                }
+                effects(w) { m, _, after, _ in
+                    if let t = after, !reduceMotion {
+                        Ring(colour: m.light, t: t).frame(width: w, height: h * 2).position(heart)
+                        Twinkles(colour: m.light, t: t).frame(width: side, height: side * 0.8).position(heart)
                     }
                 }
             }
+            .frame(width: w, height: h)
             .allowsHitTesting(false)
             VStack(spacing: 0) {
+                // Once it is out, a finger on it spins it.
                 Color.clear.frame(height: foot + 14)
+                    .contentShape(Rectangle())
+                    .gesture(DragGesture(minimumDistance: 4).updating($turning) { _, down, _ in down = true }
+                                .onChanged { spin.drag($0.translation.width) }.onEnded { spin.release($0.velocity.width) },
+                             including: stage == .out ? .all : .subviews)
                 if stage == .hold, let m = mineral {
                     Text("La sèrie \(m.of)").font(Theme.title(26)).foregroundStyle(Theme.tin)
                     Spacer()
@@ -184,25 +196,62 @@ struct CutView: View {
         .transition(.opacity)
     }
 
-    private func stone(_ m: Mineral, side: CGFloat, charge c: Double, inhale: Double, t: Double) -> some View {
-        let shake = reduceMotion ? 0 : c * c * (1 - min(1, inhale))
-        let picture = GemView(subject: .rough(m), phase: t / 7)
-        return picture
-            .overlay {
-                Cracks(colour: m.light, charge: c, thresholds: Haptics.beats(Self.hold).dropFirst().map { $0 / Self.hold })
-                    .mask { picture }
+    /// The flat light around the stone, redrawn every frame.
+    private func effects(_ w: CGFloat, @ViewBuilder _ content: @escaping (Mineral, Double, Double?, Double) -> some View) -> some View {
+        TimelineView(.animation) { time in
+            ZStack {
+                if let m = mineral {
+                    let after = burst.map { time.date.timeIntervalSince($0) - Self.breath }
+                    content(m, charge(at: time.date), after.flatMap { $0 >= 0 ? $0 : nil }, time.date.timeIntervalSinceReferenceDate)
+                }
             }
-            .frame(width: side, height: side)
-            .brightness(c * 0.18 + inhale * 0.5)
-            .shadow(color: m.light.opacity(0.45 + c * 0.55), radius: 18 + c * 40)
-            .scaleEffect(1 + c * 0.07 - inhale * 0.2, anchor: .center)
-            .offset(x: sin(t * 61) * shake * 6, y: cos(t * 47) * shake * 4)
-            .rotationEffect(.degrees(sin(t * 53) * shake * 2.4), anchor: .bottom)
+        }
+    }
+
+    /// The stone, charging and breaking, and what comes out of it.
+    private func scene(_ time: CFTimeInterval, _ m: Mineral, square: CGRect, heart: CGPoint) -> GemScene {
+        let now = Date()
+        let since = burst.map { now.timeIntervalSince($0) }
+        let after: Double? = since.flatMap { reduceMotion ? 10 : $0 >= Self.breath ? $0 - Self.breath : nil }
+        let tilt = TiltSource.shared.tilt
+        /// The camera pushes in on the heart of the stone.
+        func closer(_ k: CGFloat) -> CGRect {
+            CGRect(x: heart.x + (square.minX - heart.x) * k, y: heart.y + (square.minY - heart.y) * k, width: square.width * k, height: square.height * k)
+        }
+
+        guard let t = after.map(Float.init), let figure else {
+            let c = Float(charge(at: now)), inhale = Float(min(1, (since ?? 0) / Self.breath)), clock = Float(time.truncatingRemainder(dividingBy: 1000))
+            // It spins faster the harder it is held.
+            let turn = broken.turn(time, speed: reduceMotion ? 0 : 0.4 + 8 * Double(c * c))
+            let shake = reduceMotion ? 0 : c * c * (1 - inhale)
+            let stone = GemItem(mesh: "x-shards", mineral: m,
+                                at: [sin(clock * 61) * shake * 0.07, 0.2 * c + cos(clock * 47) * shake * 0.05, 0],
+                                turn: Float(turn) + tilt.x, tip: tilt.y * 0.35, scale: 1 + 0.05 * c - 0.2 * inhale,
+                                charge: min(1, c * 0.85 + inhale * 0.4),
+                                shards: broken.cracked(charge: c, inhale: inhale, clock: clock))
+            return GemScene(items: [stone], square: closer(1 + CGFloat(c * c) * 0.12), flash: 0.06 * c * c * c + 0.22 * inhale, flashAt: heart, light: 1 + 0.2 * c)
+        }
+
+        let idle = reduceMotion ? 0 : time.truncatingRemainder(dividingBy: 15) / 15 * 2 * .pi
+        let grow = 1 - exp(-9 * t)
+        var items = [GemItem(mesh: figure.piece.artCode, mineral: m, at: [0, (1 - grow) * 0.55, 0],
+                             turn: Float(idle + spin.step(time)) + 4 * .pi * exp(-2.4 * t) + tilt.x * 1.4, tip: tilt.y * 0.35,
+                             scale: 0.35 + 0.65 * grow, charge: 0.85 * exp(-3.5 * t))]
+        if t < 2 {
+            let heading = Float(broken.angle)
+            items.append(GemItem(mesh: "x-shards", mineral: m, turn: heading, charge: 0.7 * exp(-9 * t), shards: broken.flown(t, heading: heading)))
+            // And again, small, for the splinters.
+            items.append(GemItem(mesh: "x-shards", mineral: m, at: [0, 0.55, 0], turn: heading + 2.1, scale: 0.4, charge: 0.8 * exp(-4 * t),
+                                 shards: broken.flown(t * 1.3, heading: heading + 2.1)))
+        }
+        return GemScene(items: items, square: closer(1 + 0.12 * CGFloat(exp(-4 * t))), flash: 0.7 * exp(-11 * t), flashAt: heart, light: 1 + 1.2 * exp(-3 * t))
     }
 
     private func charge(at now: Date) -> Double {
         if burst != nil { return 1 }
         if let pressed { return min(1, now.timeIntervalSince(pressed) / Self.hold) }
+        // Nothing drains where nothing moves: the stone is whole again at once.
+        if reduceMotion { return 0 }
         return max(0, released.charge - now.timeIntervalSince(released.at) * 2.5)
     }
 
@@ -230,7 +279,7 @@ struct CutView: View {
     }
 
     private func explode() {
-        guard stage == .hold, burst == nil, let m = mineral, let cut = Progress.shared.cut(m) else { return }
+        guard stage == .hold, burst == nil, let m = mineral, let cut = take(m) else { return }
         stopRumble()
         figure = cut
         burst = Date()
@@ -250,6 +299,11 @@ struct CutView: View {
             try? await Task.sleep(for: .seconds(0.4))
             WidgetSnapshot.write()
         }
+    }
+
+    private func take(_ m: Mineral) -> Figure? {
+        guard let gift else { return Progress.shared.cut(m) }
+        return Progress.shared.open(gift) ? gift : nil
     }
 
     // MARK: What came out
@@ -286,7 +340,7 @@ struct CutView: View {
             VStack(spacing: 4) {
                 if complete {
                     Button { Task { await crown() } } label: { Text("Mira el joc sencer") }.buttonStyle(.plaque)
-                } else if Progress.shared.stonesReady > 0 {
+                } else if Progress.shared.waiting > 0 {
                     Button(action: again) { Text("Talla'n una altra") }.buttonStyle(.plaque)
                 } else {
                     Button(action: done) { Text("Continua") }.buttonStyle(.plaque)
@@ -302,14 +356,19 @@ struct CutView: View {
     }
 
     private func again() {
-        offer = Cutting.offer(Progress.shared.figures)
+        offer = Cutting.offer(Progress.shared.held)
+        gift = Progress.shared.gifts.first
         named = false; slotted = false; ready = false; burst = nil; pressed = nil; released = (.distantPast, 0); figure = nil; card = nil
-        withAnimation(Motion.state) { mineral = nil; stage = .choose; landed = false }
+        broken = Breakage(); spin = Spin()
+        figure = gift
+        if let gift { card = Cave.card(gift) }
+        withAnimation(Motion.state) { mineral = gift?.mineral; stage = gift == nil ? .choose : .hold; landed = false }
         Task { await begin() }
     }
 
     private func begin() async {
-        for m in offer { await GemView.preload(.rough(m)) }
+        // The stones drop once the screen has finished coming up, not over what is behind it.
+        try? await Task.sleep(for: .milliseconds(380))
         landed = true
         guard !reduceMotion else { return }
         for i in offer.indices {
@@ -322,13 +381,12 @@ struct CutView: View {
 
     private func crown() async {
         ready = false
+        crowned = CACurrentMediaTime()
         withAnimation(Motion.state) { stage = .series }
         guard let m = mineral else { return }
-        for piece in PieceKind.allCases { await GemView.preload(.figure(Figure(piece: piece, mineral: m))) }
         setCard = Cave.card(set: m)
         for i in 1...6 {
             try? await Task.sleep(for: .milliseconds(190))
-            withAnimation(.spring(duration: 0.5, bounce: 0.3)) { arrived = i }
             Haptics.land(0.4 + Float(i) * 0.09)
         }
         try? await Task.sleep(for: .milliseconds(420))
@@ -347,14 +405,11 @@ struct CutView: View {
                     }
                     .frame(width: w * 1.6, height: w * 1.6).position(x: w / 2, y: foot - side * 0.4)
                 }
-                ForEach(Array(Cave.lineUp.enumerated()), id: \.element.0) { i, place in
-                    GemView(subject: .figure(Figure(piece: place.0, mineral: m)), moving: true)
-                        .frame(width: side, height: side)
-                        .shadow(color: m.light.opacity(0.6), radius: 16)
-                        .position(x: w * place.1, y: foot - side * 0.62 + place.2 * side * 0.26)
-                        .offset(y: arrived > i || reduceMotion ? 0 : -h * 0.5)
-                        .opacity(arrived > i ? 1 : 0)
-                }
+                GemCanvas(running: !reduceMotion, fast: true) { time in line(time, m, w: w, foot: foot) }
+                    .frame(width: w, height: h)
+                    .allowsHitTesting(false)
+                    .accessibilityElement()
+                    .accessibilityLabel(Text(verbatim: PieceKind.allCases.map { Figure(piece: $0, mineral: m).title }.joined(separator: ", ")))
                 VStack(spacing: 8) {
                     Text("El joc \(m.of) és teu").font(Theme.title(32)).fontWidth(.expanded).foregroundStyle(Theme.tin)
                         .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.6)
@@ -374,6 +429,69 @@ struct CutView: View {
             }
         }
         .transition(.opacity)
+    }
+
+    /// The six dropping into line, spinning, and a flash when the last has landed.
+    private func line(_ time: CFTimeInterval, _ m: Mineral, w: CGFloat, foot: CGFloat) -> GemScene {
+        let side = w * 0.40, feet = foot - side * 0.31
+        let square = CGRect(x: 0, y: feet + 0.052 * w - w, width: w, height: w)
+        let since = reduceMotion ? 100 : time - crowned
+        let items = Cave.lineUp.enumerated().map { i, place in
+            let k = Float(min(1, max(0, (since - Double(i) * 0.19) / 0.28))), left = (1 - k) * (1 - k)
+            let sway = reduceMotion ? 0 : Float(sin(time * 0.7 + Double(i) * 1.1)) * 0.55
+            return GemItem(mesh: place.0.artCode, mineral: m,
+                           at: [Float(place.1 - 0.5) * 3.04, left * 5 - Float(place.2 * side * 0.26 / w) * 3.04, Float(place.2) * 0.5],
+                           turn: sway + left * 4 + TiltSource.shared.tilt.x, scale: 0.40, fade: k > 0 ? 1 : 0)
+        }
+        let landed = Float(since - 1.56)
+        return GemScene(items: items, square: square, flash: landed > 0 ? 0.28 * exp(-6 * landed) : 0,
+                        flashAt: CGPoint(x: w / 2, y: foot - side * 0.4), light: 1 + (landed > 0 ? 1.5 * exp(-3 * landed) : 0))
+    }
+}
+
+/// How the stone comes apart: the same pieces every time, cracking as it charges and flying when it goes.
+@MainActor private final class Breakage {
+    private(set) var angle = 0.0
+    private var last: CFTimeInterval = 0
+    private let pieces: [(out: SIMD3<Float>, speed: Float, axis: SIMD3<Float>, spin: Float, toward: Float)]
+    /// Cracks open on the taps you feel.
+    private let taps: [Float]
+
+    init() {
+        var dice = Dice(5)
+        func roll(_ range: ClosedRange<Double>) -> Float { Float(dice.roll(range)) }
+        pieces = (GemGPU.shared.mesh("x-shards")?.centres ?? []).enumerated().map { i, centre in
+            let jitter = SIMD3<Float>(roll(-0.25...0.25), roll(-0.2...0.3), roll(-0.25...0.25))
+            return (normalize(centre - [0, 0.95, 0] + jitter), roll(5...13), normalize([roll(-1...1), roll(-1...1), roll(-1...1)] + [0, 0.01, 0]),
+                    roll(-7...7), i % 3 == 0 ? roll(5...14) : 0)
+        }
+        taps = Haptics.beats(2).dropFirst().map { Float($0 / 2) }
+    }
+
+    func turn(_ now: CFTimeInterval, speed: Double) -> Double {
+        angle += min(0.05, max(0, now - last)) * speed
+        last = now
+        return angle
+    }
+
+    func cracked(charge c: Float, inhale: Float, clock: Float) -> (move: [SIMD4<Float>], turn: [SIMD4<Float>]) {
+        var move: [SIMD4<Float>] = [], turn: [SIMD4<Float>] = []
+        for (i, p) in pieces.enumerated() {
+            let open = min(1, max(0, (c - taps[i % taps.count]) / 0.06))
+            let gap = open * (0.012 + 0.09 * c * c) * (1 - inhale)
+            move.append(SIMD4(p.out * gap, 1))
+            turn.append(SIMD4(p.axis, open * c * 0.09 * sin(clock * 31 + Float(i)) * (1 - inhale)))
+        }
+        return (move, turn)
+    }
+
+    /// `t` seconds after the break. Some come at you; `heading` is how the stone was turned, so they still do.
+    func flown(_ t: Float, heading: Float) -> (move: [SIMD4<Float>], turn: [SIMD4<Float>]) {
+        // Air takes their speed away; gravity does not let up.
+        let far = (1 - exp(-3.2 * t)) / 3.2, fall = 1.8 * t * t, size = 1 - min(1, max(0, (t - 0.8) / 1.1))
+        let ahead = SIMD3<Float>(-sin(heading), 0, cos(heading))
+        return (pieces.map { SIMD4($0.out * ($0.speed * far) + ahead * ($0.toward * far) - [0, fall, 0], size) },
+                pieces.map { SIMD4($0.axis, $0.spin * (far * 2.4 + t * 0.35)) })
     }
 }
 
@@ -414,36 +532,6 @@ private struct Dice {
     }
 }
 
-/// Light finding its way out: each crack opens on one of the taps you feel.
-private struct Cracks: View {
-    let colour: Color
-    let charge: Double
-    let thresholds: [Double]
-
-    var body: some View {
-        Canvas { context, size in
-            var dice = Dice(7)
-            context.addFilter(.shadow(color: colour, radius: 6))
-            for (i, start) in thresholds.enumerated() where charge >= start {
-                var angle = Double(i) * 2.4 + dice.roll(-0.4...0.4)
-                var point = CGPoint(x: size.width * (0.5 + dice.roll(-0.08...0.08)), y: size.height * (0.66 + dice.roll(-0.08...0.08)))
-                var path = Path()
-                path.move(to: point)
-                for _ in 0..<5 {
-                    angle += dice.roll(-0.7...0.7)
-                    let step = size.width * dice.roll(0.04...0.09)
-                    point = CGPoint(x: point.x + cos(angle) * step, y: point.y + sin(angle) * step)
-                    path.addLine(to: point)
-                }
-                let open = min(1, (charge - start) / 0.12 + 0.25)
-                context.stroke(path.trimmedPath(from: 0, to: open), with: .color(.white), style: StrokeStyle(lineWidth: 1 + charge * 1.8, lineCap: .round, lineJoin: .round))
-            }
-        }
-        .blendMode(.plusLighter)
-        .allowsHitTesting(false)
-    }
-}
-
 /// Specks drawn into the stone, faster the harder it is charged.
 private struct Motes: View {
     let colour: Color
@@ -467,36 +555,18 @@ private struct Motes: View {
     }
 }
 
-/// The break: a ring of pressure and splinters that fly, tumble and fall.
-private struct Burst: View {
+/// The wave of pressure from the break.
+private struct Ring: View {
     let colour: Color
     let t: Double
 
     var body: some View {
         Canvas { context, size in
+            guard t < 0.9 else { return }
             let centre = CGPoint(x: size.width / 2, y: size.height / 2)
-            if t < 0.9 {
-                let k = 1 - pow(1 - t / 0.9, 3), r = size.width * 0.12 + size.width * 0.62 * k
-                context.stroke(Path(ellipseIn: CGRect(x: centre.x - r, y: centre.y - r, width: r * 2, height: r * 2)),
-                               with: .color(colour.opacity(pow(1 - t / 0.9, 1.4))), lineWidth: 22 * (1 - k) + 2)
-            }
-            guard t < 2.4 else { return }
-            var dice = Dice(3)
-            for i in 0..<96 {
-                let angle = dice.roll(0...(2 * .pi)), speed = dice.roll(260...1150), spin = dice.roll(-9...9), long = dice.roll(7...34), life = dice.roll(1.0...2.4)
-                guard t < life else { continue }
-                // Air takes their speed away; gravity does not let up.
-                let flown = speed * (1 - exp(-2.8 * t)) / 2.8
-                var piece = context
-                piece.translateBy(x: centre.x + cos(angle) * flown, y: centre.y + sin(angle) * flown + 150 * t * t)
-                piece.rotate(by: .radians(spin * t))
-                var shard = Path()
-                shard.move(to: CGPoint(x: 0, y: -long / 2)); shard.addLine(to: CGPoint(x: long * 0.3, y: long / 2)); shard.addLine(to: CGPoint(x: -long * 0.24, y: long * 0.3)); shard.closeSubpath()
-                // They catch the light as they turn.
-                let glint = abs(sin(spin * t * 1.7 + Double(i)))
-                let fade = min(1, (life - t) / (life * 0.5))
-                piece.fill(shard, with: .color((glint > 0.8 ? .white : colour).opacity(fade * (0.65 + glint * 0.35))))
-            }
+            let k = 1 - pow(1 - t / 0.9, 3), r = size.width * 0.12 + size.width * 0.62 * k
+            context.stroke(Path(ellipseIn: CGRect(x: centre.x - r, y: centre.y - r, width: r * 2, height: r * 2)),
+                           with: .color(colour.opacity(pow(1 - t / 0.9, 1.4))), lineWidth: 9 * (1 - k) + 1)
         }
         .blendMode(.plusLighter)
         .allowsHitTesting(false)

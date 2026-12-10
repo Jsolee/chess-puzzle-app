@@ -145,9 +145,11 @@ struct PieceImage: View {
     static func code(_ piece: Piece) -> String { (piece.side == .white ? "w" : "b") + ["p", "n", "b", "r", "q", "k"][Int(piece.kind.rawValue)] }
     /// The picture for `code`, colour and piece like "wn". With a whole series in play the bottom side wears it, and the
     /// rival keeps its own colour: white marble, or black onyx (black marble against obsidian, which onyx would vanish into).
-    static func name(_ code: String, set: PieceSet, army: Mineral?, bottom: Side) -> String {
+    static func name(_ code: String, set: PieceSet, army: Mineral?, bottom: Side, rival: Mineral? = nil) -> String {
+        let yours = code.hasPrefix(bottom == .white ? "w" : "b")
+        if !yours, let rival { return "army-\(rival.rawValue)-\(code.suffix(1))" }
         guard let army else { return set.image(code) }
-        if code.hasPrefix(bottom == .white ? "w" : "b") { return "army-\(army.rawValue)-\(code.suffix(1))" }
+        if yours { return "army-\(army.rawValue)-\(code.suffix(1))" }
         return (code.hasPrefix("w") || army == .obsidian ? PieceSet.marble : .crystal).image(code)
     }
     private static var cache: [String: UIImage] = [:]

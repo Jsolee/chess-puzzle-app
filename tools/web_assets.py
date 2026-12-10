@@ -3,6 +3,7 @@ Usage: python3 tools/web_assets.py <raw captures dir>   (as for store_screenshot
 """
 import glob
 import os
+import shutil
 import sys
 
 from PIL import Image
@@ -22,29 +23,22 @@ def save(image, name, size, quality=76):
     image.resize(size, Image.LANCZOS).save(f'{OUT}/{name}.webp', quality=quality, method=6)
 
 
-def sheet(frames, columns, cell, name, quality=72):
-    page = Image.new('RGBA', (columns * cell, -(-len(frames) // columns) * cell))
-    for i, frame in enumerate(frames):
-        page.paste(frame.resize((cell, cell), Image.LANCZOS), ((i % columns) * cell, (i // columns) * cell))
-    page.save(f'{OUT}/{name}.webp', quality=quality, method=6)
-
-
 for old in glob.glob(f'{OUT}/*'):
     if os.path.basename(old) not in ('icon.png', 'og.jpg'):
         os.remove(old)
 
 for m in MINERALS:
     Image.open(f'{ART}/cave-{m}.jpg').convert('RGB').resize((900, 1044), Image.LANCZOS).save(f'{OUT}/cave-{m}.jpg', quality=78, optimize=True, progressive=True)
-    # Every other frame is enough on a page: sixteen of a stone, twelve of a figure.
-    sheet([art(f'rough-{m}-{i:02d}') for i in range(0, 32, 2)], 4, 360, f'rough-{m}')
     save(art(f'rough-{m}-00'), f'swatch-{m}', (96, 96))
     for p in 'pnbrqk':
-        sheet([art(f'gem-{p}-{m}-{i:02d}') for i in range(0, 24, 2)], 4, 300, f'turn-{p}-{m}', 70)
         save(art(f'gem-{p}-{m}-00'), f'fig-{p}-{m}', (220, 220))
     for p in 'prk':
         save(art(f'army-{m}-{p}'), f'w-{p}-{m}', (192, 192), 84)
 for p in 'pnrk':
     save(art(f'set-crystal-b{p}'), f'onyx-{p}', (192, 192), 84)
+# The pieces that turn on the page are drawn live, from the same models as in the app.
+for mesh in glob.glob(f'{REPO}/Scachs/Resources/Meshes/*.mesh'):
+    shutil.copy(mesh, OUT)
 
 for lang in ('ca', 'es', 'en'):
     for screen in ('review', 'walk', 'openings', 'boards'):

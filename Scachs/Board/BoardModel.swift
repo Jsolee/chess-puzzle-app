@@ -10,6 +10,8 @@ struct BoardMark: Hashable { var square: Square; var role: MarkRole }
 @MainActor @Observable final class BoardModel {
     var position: Position
     var orientation: Side
+    /// The stone the far side plays with, when it is a guardian's.
+    var rival: Mineral? { didSet { dirty() } }
     var interactive = true
     var lastMove: Move? { didSet { dirty() } }
     var hint: Square? { didSet { dirty() } }

@@ -1,0 +1,8 @@
+name = "scachs"
+pages_build_output_dir = "../web"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "scachs"
+database_id = "21e7e992-8aa2-453e-b1b5-f6dc60c34c84"

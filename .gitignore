@@ -33,3 +33,6 @@ build/
 xcuserdata/
 Scachs.xcodeproj/
 Scachs/Resources/nn-*.nnue
+
+# wrangler cache holds account details
+.wrangler/

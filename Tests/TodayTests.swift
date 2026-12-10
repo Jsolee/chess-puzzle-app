@@ -73,17 +73,48 @@ final class TodayTests: XCTestCase {
 
     func testEachStoneGivesAPieceYouDontHaveAndTheKingLast() {
         var owned: [Figure] = []
-        for seed in 0..<72 {
+        let inStones = Mineral.allCases.filter { $0.route == .stones }.count * 6
+        XCTAssertEqual(inStones, 42)
+        for seed in 0..<inStones {
             let mineral = Cutting.offer(owned)[seed % Cutting.offer(owned).count]
             let figure = Cutting.inside(mineral, owned: owned, seed: seed)!
             XCTAssertEqual(figure, Cutting.inside(mineral, owned: owned, seed: seed), "no rerolls")
             XCTAssertFalse(owned.contains(figure))
             if figure.piece == .king { XCTAssertEqual(Cutting.count(mineral, in: owned), 5) }
             XCTAssertEqual(Figure(code: figure.code), figure)
+            XCTAssertEqual(mineral.route, .stones)
             owned.append(figure)
-            if owned.count == 71 { break }
+            if owned.count == inStones - 1 { break }
         }
         XCTAssertEqual(Cutting.offer(owned).count, 1, "one series left")
+    }
+
+    func testFiveMineralsAreWonByOneThingOnly() {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("progress-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let p = Progress(url: url)
+        XCTAssertEqual(p.gifts, [])
+        for day in 0..<5 { p.recordAnalysis(on: Date(timeIntervalSince1970: 1_700_000_000 + Double(day) * 86_400)) }
+        XCTAssertEqual(p.gifts.map(\.code), ["p-emerald", "n-emerald"], "two and five days of analysis")
+        p.recordRush("three", score: 8)
+        XCTAssertTrue(p.gifts.contains(Figure(piece: .pawn, mineral: .ruby)))
+        p.recordGame(against: "jade", won: true, stars: 3)
+        XCTAssertTrue(p.gifts.contains(Figure(piece: .pawn, mineral: .jade)), "a guardian gives its pawn")
+        XCTAssertFalse(Cutting.inside(.jade, owned: p.held, seed: 3)?.piece == .pawn, "no stone gives it twice")
+        p.setInvites(friends: 2)
+        XCTAssertTrue(p.gifts.contains(Figure(piece: .knight, mineral: .rose)))
+        p.setInvites(invited: true)
+        XCTAssertTrue(p.gifts.contains(Figure(piece: .bishop, mineral: .rose)), "coming with a code counts too")
+        p.forgetInvites()
+        p.setInvites(friends: 1, invited: false)
+        XCTAssertEqual(p.done(.friends), 4, "a new code adds to those already counted")
+        p.recordGame(against: "sapphire", won: true, stars: 1)
+        XCTAssertEqual(Mineral.sapphire.goal(done: 0, held: p.held)?.contains("60"), true, "a pawn already won is not promised again")
+        let first = p.gifts[0]
+        XCTAssertTrue(p.open(first))
+        XCTAssertFalse(p.open(first))
+        XCTAssertTrue(Progress(url: url).figures.contains(first))
+        XCTAssertFalse(Progress(url: url).gifts.contains(first))
     }
 
     func testTheSeriesUnderWayAreOfferedFirst() {
@@ -316,5 +347,12 @@ final class TodayTests: XCTestCase {
         let fen = BoardReader.fen(pieces, sideToMove: .black)
         XCTAssertEqual(fen, "4k3/8/8/8/8/8/8/4K2R b K - 0 1")
         XCTAssertNotNil(Position(fen: fen))
+    }
+
+    @MainActor func testEveryMeshLoadsAndTheStoneBreaksInPieces() {
+        for name in PieceKind.allCases.map(\.artCode) + ["x"] {
+            XCTAssertGreaterThan(GemGPU.shared.mesh(name)?.count ?? 0, 1_000, name)
+        }
+        XCTAssertEqual(GemGPU.shared.mesh("x-shards")?.centres.count, 26, "the shader takes 26 pieces")
     }
 }

@@ -10,14 +10,13 @@ enum Subject: Hashable {
         case .rough(let m): m
         }
     }
-    /// The renders in the bundle: `<art>-00` onwards.
+    /// The still in the bundle, rendered beforehand.
     var art: String {
         switch self {
-        case .figure(let f): "gem-\(f.code)"
-        case .rough(let m): "rough-\(m.rawValue)"
+        case .figure(let f): "gem-\(f.code)-00"
+        case .rough(let m): "rough-\(m.rawValue)-00"
         }
     }
-    var frames: Int { if case .figure = self { 24 } else { 32 } }
     var title: String {
         switch self {
         case .figure(let f): f.title
@@ -34,13 +33,14 @@ enum Subject: Hashable {
     }
 }
 
-/// A render swaying slowly if asked. With `forged` below one, only that much of it has its colour.
+/// A stone or a figure. `moving`, it is drawn live and turns without end; still, it is its rendered picture.
+/// With `forged` below one, only that much of it has its colour.
 struct GemView: View, Animatable {
     let subject: Subject
     var moving = false
     var forged: Double = 1
-    /// Where in the sway to stand, in turns, for whoever drives it by hand.
-    var phase: Double? = nil
+    /// A finger can spin it.
+    var turnable = false
     /// So the colour can be seen rising.
     var animatableData: Double {
         get { forged }
@@ -48,92 +48,67 @@ struct GemView: View, Animatable {
     }
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var onScreen = true
-    /// Until every frame is decoded it stands still, so the sway never stutters in.
-    @State private var ready = false
-
-    /// Seconds for the sway to go there and back.
-    private static let period = 7.0
+    @State private var spin = Spin()
+    @GestureState private var touching = false
+    /// Set where something covers the stone without taking it off screen.
+    @Environment(\.gemsRest) private var rest
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 30, paused: !moving || reduceMotion || !onScreen || !ready)) { time in
-            let at = turn(at: time.date)
-            if forged >= 1 {
-                picture(at)
-            } else {
-                ZStack {
-                    picture(at).saturation(0).brightness(-0.05).opacity(0.38)
-                    if forged > 0 {
-                        picture(at).mask { fill }
-                        meniscus
+        Group {
+            if moving { live } else { still }
+        }
+        .aspectRatio(1, contentMode: .fit)
+        .onScrollVisibilityChange(threshold: 0.05) { onScreen = $0 }
+        .accessibilityElement().accessibilityLabel(Text(verbatim: subject.title))
+    }
+
+    private var live: some View {
+        // With Reduce Motion it only moves under a finger, so it still has to draw for one.
+        GemCanvas(running: onScreen && !rest && (!reduceMotion || turnable)) { time in
+            // One turn in a quarter of a minute, plus the way you hold the phone and whatever your finger gave it.
+            let slow = reduceMotion ? 0 : time.truncatingRemainder(dividingBy: 15) / 15 * 2 * .pi
+            let tilt = TiltSource.shared.tilt
+            let turn = Float(slow + spin.step(time)) + tilt.x * 1.4
+            return GemScene(items: [GemItem(mesh: subject.mesh, mineral: subject.mineral, turn: turn, tip: tilt.y * 0.35, fill: Float(forged))])
+        }
+        .contentShape(Rectangle())
+        .gesture(DragGesture(minimumDistance: 8).updating($touching) { _, down, _ in down = true }
+                    .onChanged { spin.drag($0.translation.width) }.onEnded { spin.release($0.velocity.width) },
+                 including: turnable ? .all : .subviews)
+        .onChange(of: touching) { _, down in if !down { spin.cancel() } }
+    }
+
+    @ViewBuilder private var still: some View {
+        let picture = Image(uiImage: Self.image(subject)).resizable()
+        if forged >= 1 {
+            picture
+        } else {
+            let level = subject.level(forged)
+            ZStack {
+                picture.saturation(0).brightness(-0.05).opacity(0.38)
+                if forged > 0 {
+                    picture.mask {
+                        LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: level), .init(color: .clear, location: level + 0.008)],
+                                       startPoint: .bottom, endPoint: .top)
                     }
                 }
             }
         }
-        .aspectRatio(1, contentMode: .fit)
-        .onScrollVisibilityChange(threshold: 0.2) { onScreen = $0 }
-        .task(id: subject) {
-            guard moving || phase != nil, !reduceMotion else { return }
-            await Self.preload(subject)
-            ready = true
-        }
-        .onAppear { if moving { TiltSource.shared.start() } }
-        .onDisappear { if moving { TiltSource.shared.stop() } }
-        .accessibilityElement().accessibilityLabel(Text(verbatim: subject.title))
-    }
-
-    /// The slow sway, plus the way you tilt the phone, so it turns in your hand.
-    private func turn(at date: Date) -> Double {
-        let n = Double(subject.frames)
-        var at = 0.0
-        if let phase, !reduceMotion {
-            at = phase * n
-        } else if moving, ready, !reduceMotion {
-            _ = TiltSource.shared.step()
-            at = date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: Self.period) / Self.period * n + Double(TiltSource.shared.tilt.x) * n * 0.375
-        }
-        return (at.truncatingRemainder(dividingBy: n) + n).truncatingRemainder(dividingBy: n)
-    }
-
-    /// Two neighbouring renders cross-faded, so few of them move smoothly.
-    private func picture(_ at: Double) -> some View {
-        let i = Int(at) % subject.frames, next = (i + 1) % subject.frames
-        return ZStack {
-            Image(uiImage: Self.frame(subject, i)).resizable()
-            Image(uiImage: Self.frame(subject, next)).resizable().opacity(at - at.rounded(.down))
-        }
-    }
-
-    private var level: Double { subject.level(forged) }
-
-    /// The bright skin on top of the colour.
-    private var meniscus: some View {
-        GeometryReader { g in
-            Capsule()
-                .fill(LinearGradient(colors: [.clear, .white.opacity(0.9), .clear], startPoint: .leading, endPoint: .trailing))
-                .frame(width: g.size.width * 0.34, height: 1.5)
-                .shadow(color: subject.mineral.light, radius: 5)
-                .position(x: g.size.width / 2, y: g.size.height * (1 - level))
-        }
-        .allowsHitTesting(false)
-    }
-
-    private var fill: some View {
-        LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: level), .init(color: .clear, location: level + 0.008)],
-                              startPoint: .bottom, endPoint: .top)
     }
 
     /// Emptied by the system when memory runs short.
     nonisolated(unsafe) private static let cache = NSCache<NSString, UIImage>()
-    nonisolated static func frame(_ subject: Subject, _ i: Int) -> UIImage {
-        let name = String(format: "%@-%02d", subject.art, i) as NSString
+    nonisolated static func image(_ subject: Subject) -> UIImage {
+        let name = subject.art as NSString
         if let image = cache.object(forKey: name) { return image }
         guard let image = Bundle.main.url(forResource: name as String, withExtension: "webp").flatMap({ UIImage(contentsOfFile: $0.path) })?.preparingForDisplay() else { return UIImage() }
         cache.setObject(image, forKey: name)
         return image
     }
-    static func preload(_ subject: Subject) async {
-        await Task.detached(priority: .userInitiated) { for i in 0..<subject.frames { _ = frame(subject, i) } }.value
-    }
+}
+
+extension EnvironmentValues {
+    @Entry var gemsRest = false
 }
 
 /// Three pieces of a set standing together.
@@ -308,7 +283,8 @@ struct VitrineView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
                 if !Self.collectionOnly {
-                    StoneStage(shown: nil) { if Progress.shared.stonesReady > 0 { cutting = true } }
+                    StoneStage(shown: nil) { if Progress.shared.waiting > 0 { cutting = true } }
+                        .environment(\.gemsRest, looking != nil)
                         .padding(.horizontal, -16).padding(.bottom, -22)
                 } else {
                     Color.clear.frame(height: 78)
@@ -402,7 +378,10 @@ struct VitrineView: View {
                 source("Repassar una partida teva", 1)
                 source("Trobar-hi una jugada genial", 1)
                 source("Dominar un tema", 2)
+                source("Guanyar un guardià", 2)
                 source("La partida de diumenge", 1)
+                Text("Safir, maragda, quars rosa, robí i lapislàtzuli no surten d'aquestes pedres: cada sèrie diu com es guanya.")
+                    .font(Theme.text(13)).foregroundStyle(Theme.muted).frame(maxWidth: .infinity, alignment: .leading)
             }
             .panel()
         }
@@ -426,9 +405,9 @@ struct StoneStage: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        let progress = Progress.shared, ready = progress.stonesReady > 0
+        let progress = Progress.shared, ready = progress.waiting > 0, gift = progress.gifts.first
         let (got, of) = progress.stoneProgress
-        let mineral = Cutting.offer(progress.figures).first
+        let mineral = gift?.mineral ?? Cutting.offer(progress.held).first
         let subject: Subject = mineral.map { .rough($0) } ?? .figure(Mineral.obsidian.emblem)
         Button(action: tap) {
             VStack(spacing: 0) {
@@ -447,9 +426,12 @@ struct StoneStage: View {
                         }
                     }
                 VStack(spacing: 8) {
-                    Text(verbatim: mineral == nil ? String(localized: "Tens les 72 figures") : ready ? String(localized: "Una pedra per tallar") : subject.title)
+                    Text(verbatim: gift.map { String(localized: "Una pedra \($0.mineral.of) per tallar") }
+                         ?? (mineral == nil ? String(localized: "Totes les pedres tallades") : ready ? String(localized: "Una pedra per tallar") : subject.title))
                         .font(Theme.title(24)).foregroundStyle(Theme.tin).multilineTextAlignment(.center)
-                    if mineral != nil {
+                    if gift != nil {
+                        Text("Toca-la per tallar-la").font(Theme.text(13)).foregroundStyle(Theme.muted).padding(.bottom, 12)
+                    } else if mineral != nil {
                         HStack(spacing: 4) {
                             ForEach(0..<of, id: \.self) { i in
                                 let lit = ready || i < got
@@ -486,11 +468,11 @@ struct StoneStage: View {
 /// The filling stone in one line, for the end of whatever filled it.
 struct StoneRow: View {
     var body: some View {
-        let progress = Progress.shared, ready = progress.stonesReady > 0
+        let progress = Progress.shared, ready = progress.waiting > 0
         let (got, of) = progress.stoneProgress
-        if let mineral = Cutting.offer(progress.figures).first {
+        if let mineral = progress.gifts.first?.mineral ?? Cutting.offer(progress.held).first {
             HStack(spacing: 12) {
-                Image(uiImage: GemView.frame(.rough(mineral), 0)).resizable().frame(width: 52, height: 52)
+                Image(uiImage: GemView.image(.rough(mineral))).resizable().frame(width: 52, height: 52)
                 VStack(alignment: .leading, spacing: 7) {
                     Group {
                         if ready { Text("Pedra plena: talla-la a Avui") }
@@ -544,6 +526,13 @@ private struct SeriesCard: View {
                 }
             }
             SeriesStrip(mineral: mineral, owned: owned, look: look)
+            // A mineral with its own way says what it asks.
+            if let goal = mineral.goal(done: Progress.shared.done(mineral.route), held: Progress.shared.held) {
+                Text(verbatim: goal).font(Theme.text(13)).foregroundStyle(count > 0 ? Theme.muted : mineral.light)
+                    .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 14)
+            }
+            // Stays once the series is whole: your code, and deleting it, live here.
+            if mineral.route == .friends { InviteRow().padding(.top, 4) }
         }
         .padding(.horizontal, 14).padding(.bottom, 8)
         .glassCard(tint: count == 6 ? mineral.light : .white, radius: 18)
@@ -559,7 +548,7 @@ struct SeriesStrip: View {
         HStack(spacing: 0) {
             ForEach(PieceKind.allCases, id: \.self) { piece in
                 let figure = Figure(piece: piece, mineral: mineral), mine = owned.contains(figure)
-                let picture = Image(uiImage: GemView.frame(.figure(figure), 0)).renderingMode(mine ? .original : .template).resizable().aspectRatio(1, contentMode: .fit)
+                let picture = Image(uiImage: GemView.image(.figure(figure))).renderingMode(mine ? .original : .template).resizable().aspectRatio(1, contentMode: .fit)
                     .foregroundStyle(.white.opacity(0.09))
                     .frame(maxWidth: .infinity)
                 // Without somewhere to look, it is only a picture: a button here would swallow the tap of the card around it.
@@ -582,14 +571,17 @@ private struct FigureView: View {
         let owned = Progress.shared.figures, mine = owned.contains(figure)
         let count = Cutting.count(figure.mineral, in: owned)
         VStack(spacing: 0) {
-            CaveStage(subject: .figure(figure), forged: mine ? 1 : 0, moving: mine)
+            CaveStage(subject: .figure(figure), forged: mine ? 1 : 0, moving: mine, turnable: mine)
             VStack(spacing: 6) {
                 Text(verbatim: figure.title).font(Theme.title(28)).foregroundStyle(Theme.tin).multilineTextAlignment(.center)
                 Group {
                     if mine { Text("\(figure.mineral.name), \(count) de 6") }
                     // Only two series are on offer at a time, so say whether this one is among them.
+                    else if Progress.shared.gifts.contains(figure) { Text("Ja és teva: talla-la a Avui.") }
+                    else if let goal = figure.mineral.goal(done: Progress.shared.done(figure.mineral.route), held: Progress.shared.held) { Text(verbatim: goal) }
                     else if Cutting.offer(owned).contains(figure.mineral) { Text("Encara no la tens. Surt d'una pedra \(figure.mineral.of): ja la pots triar.") }
                     else { Text("Encara no la tens. Les pedres \(figure.mineral.of) s'obren quan completis una sèrie començada.") }
+                    if !mine && figure.piece == .pawn { Text("També te'l dona el guardià \(figure.mineral.of) si el guanyes.") }
                 }
                 .font(Theme.text(15)).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
             }
@@ -637,7 +629,7 @@ struct Cave: View {
     static func card(_ figure: Figure) -> Image {
         card(figure.mineral) { size in
             let side = size.width * 0.70
-            GemView.frame(.figure(figure), 0).draw(in: CGRect(x: (size.width - side) / 2, y: size.height * foot - side * (1 - 0.052), width: side, height: side))
+            GemView.image(.figure(figure)).draw(in: CGRect(x: (size.width - side) / 2, y: size.height * foot - side * (1 - 0.052), width: side, height: side))
         }
     }
 
@@ -647,7 +639,7 @@ struct Cave: View {
             let side = size.width * 0.40
             for (piece, across, front) in lineUp {
                 let middle = size.height * foot - side * 0.62 + front * side * 0.26
-                GemView.frame(.figure(Figure(piece: piece, mineral: mineral)), 0).draw(in: CGRect(x: size.width * across - side / 2, y: middle - side / 2, width: side, height: side))
+                GemView.image(.figure(Figure(piece: piece, mineral: mineral))).draw(in: CGRect(x: size.width * across - side / 2, y: middle - side / 2, width: side, height: side))
             }
         }
     }
@@ -668,6 +660,7 @@ struct CaveStage: View {
     let subject: Subject
     var forged: Double = 1
     var moving = true
+    var turnable = false
 
     var body: some View {
         Cave(gem: subject.mineral)
@@ -675,7 +668,7 @@ struct CaveStage: View {
                 GeometryReader { g in
                     let side = g.size.width * 0.70
                     // The foot of a render's piece is 5.2% above the bottom of its square.
-                    GemView(subject: subject, moving: moving, forged: forged).frame(width: side, height: side)
+                    GemView(subject: subject, moving: moving, forged: forged, turnable: turnable).frame(width: side, height: side)
                         .position(x: g.size.width / 2, y: g.size.height * Cave.foot - side * (0.5 - 0.052))
                 }
             }

@@ -32,8 +32,8 @@ import UserNotifications
         let center = UNUserNotificationCenter.current()
         center.removePendingNotificationRequests(withIdentifiers: ids)
         guard let minutes else { return }
-        let ready = Progress.shared.stonesReady > 0
-        let stone = Cutting.offer(Progress.shared.figures).first.map(Subject.rough)
+        let ready = Progress.shared.waiting > 0
+        let stone = (Progress.shared.gifts.first?.mineral ?? Cutting.offer(Progress.shared.held).first).map(Subject.rough)
         for offset in 0..<ids.count {
             if offset == 0 && Progress.shared.trainedToday { continue }
             guard let day = Calendar.current.date(byAdding: .day, value: offset, to: now),
