@@ -44,7 +44,8 @@ Gratuïta, a tots els territoris. Sense compres dins l'app.
 
 > Scachs needs no account. The Stockfish engine, puzzles and lessons all run on the device.
 > Invitations (Today > tap the stone > Rose quartz series): optional. Asking for a code or entering a friend's code sends a random install identifier to our server, only to count invitations. The reward is a cosmetic chess piece; nothing is bought or sold and no feature is locked. "Delete it" removes the data.
-> To try game import, open Games, tap the people icon and enter the public chess.com username "erik", then tap Done. The app fetches that user's public games from the chess.com Published-Data API. Open any game to see the on-device analysis.
+> To try game import, open the Games tab (flag icon), tap the + button at the bottom right, choose the accounts option and enter the public chess.com username "erik", then tap Done. The app fetches that user's public games from the chess.com Published-Data API. Open any game to see the on-device analysis.
+> Weekly missions and the stones you cut only give cosmetic chess pieces. The app has no purchases and no currency.
 > Background modes: "processing" runs the analysis of imported games overnight while charging (BGProcessingTask). "audio" is for Blindfold mode (Train tab (lightning icon) > Blindfold, with earbuds): it reads puzzles aloud with speech synthesis and takes answers from earbud clicks while the phone is locked in a pocket.
 > The app is free software under GPLv3; the source is at https://github.com/Jsolee/chess-puzzle-app. Not affiliated with chess.com or Lichess.
 
