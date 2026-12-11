@@ -884,6 +884,10 @@ final class OpeningNamesTests: XCTestCase {
             ("Ruy Lopez: Berlin Defense", "Obertura espanyola: defensa berlinesa", "Apertura española: defensa berlinesa"),
             ("Scandinavian Defense: Panov Transfer", "Defensa escandinava: Panov Transfer", "Defensa escandinava: Panov Transfer"),
             ("Queen's Indian Defense: with e3", "Defensa índia de dama: amb e3", "Defensa india de dama: con e3"),
+            ("Petrov's Defense", "Defensa Petrov", "Defensa Petrov"),
+            ("London System", "Sistema de Londres", "Sistema de Londres"),
+            ("King's Indian Attack, with Bf5", "Atac indi de rei, amb Bf5", "Ataque indio de rey, con Bf5"),
+            ("Catalan Opening: Closed", "Obertura catalana: tancada", "Apertura catalana: cerrada"),
         ]
         for (en, ca, es) in cases {
             XCTAssertEqual(OpeningNames.local(en, language: "ca"), ca)

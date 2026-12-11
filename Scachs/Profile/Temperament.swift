@@ -26,29 +26,31 @@ struct Temperament: Equatable, Sendable {
         var speed = 0.0
         var families = Set<String>()
         for game in games {
-            guard let side = game.mySide, let pgn = PGN.parse(game.pgn).first, pgn.hasStandardStart, pgn.moves.count >= 10 else { continue }
+            guard let side = game.mySide else { continue }
+            let facts = FactsCache.shared.of(game, openings: openings)
+            guard facts.standard, facts.plies >= 10 else { continue }
             c.games += 1
-            let mine = pgn.moves.enumerated().filter { ($0.offset % 2 == 0) == (side == .white) }.map(\.element.san)
-            let opening = mine.prefix(15)
-            c.ownMoves += opening.count
-            c.sharpMoves += opening.filter { $0.contains("x") || $0.contains("+") }.count
-            if mine.prefix(10).contains(where: { $0.hasPrefix("O-O") }) { c.castledEarly += 1 }
+            let seat = side == .white ? 0 : 1
+            c.ownMoves += facts.own[seat]
+            c.sharpMoves += facts.sharp[seat]
+            if facts.castled[seat] { c.castledEarly += 1 }
             let won = game.result == (side == .white ? "1-0" : "0-1")
             let lost = game.result == (side == .white ? "0-1" : "1-0")
-            if lost && pgn.moves.count < 50 { c.quickLosses += 1 }
-            if pgn.moves.count >= 80 { c.long += 1; if won { c.longWins += 1 } }
+            if lost && facts.plies < 50 { c.quickLosses += 1 }
+            if facts.plies >= 80 { c.long += 1; if won { c.longWins += 1 } }
             switch game.timeClass {
             case .ultraBullet, .bullet: speed += 1; c.fast += 1
             case .blitz: speed += 0.55; c.fast += 1
             case .rapid: speed += 0.15
             default: break
             }
-            if let name = openings.name(start: .start, moves: pgn.moves.map(\.move))?.name {
+            if let name = facts.opening {
                 families.insert(Repertoire.family(name))
                 if name.contains("Gambit") && !name.hasPrefix("Queen's Gambit") { c.gambits += 1 }
             }
             if let accuracy = game.myAccuracy { c.reviewed += 1; c.accuracy += accuracy }
         }
+        FactsCache.shared.keep()
         c.families = families.count
         if c.reviewed > 0 { c.accuracy /= Double(c.reviewed) }
         counts = c

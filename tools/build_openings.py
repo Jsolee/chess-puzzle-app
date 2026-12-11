@@ -223,18 +223,26 @@ class Board:
         return f"{'/'.join(rows)} {'w' if self.white else 'b'} {castling} {ep_text}"
 
 
+def uci(move):
+    square = lambda s: "abcdefgh"[s % 8] + str(s // 8 + 1)
+    return square(move[0]) + square(move[1]) + (move[2] or "").lower()
+
+
 def replay(pgn):
     board = Board()
-    positions = []
+    positions, moves = [], []
     for token in pgn.split():
         if token[0].isdigit():
             continue
-        board = board.apply(board.move_from_san(token))
+        move = board.move_from_san(token)
+        moves.append(uci(move))
+        board = board.apply(move)
         positions.append(board.epd())
-    return positions
+    return positions, moves
 
 
 def build(tables):
+    lines = []
     rows = {}
     named = {}
     collisions = 0
@@ -248,7 +256,8 @@ def build(tables):
                 sys.exit(f"unexpected header in {path}: {header}")
             for line in handle:
                 eco, name, pgn = line.rstrip("\n").split("\t")[:3]
-                positions = replay(pgn)
+                positions, moves = replay(pgn)
+                lines.append((name, eco, " ".join(moves)))
                 for epd in positions:
                     rows.setdefault(epd, ("", ""))
                 final = positions[-1]
@@ -260,7 +269,7 @@ def build(tables):
                         continue
                 named[final] = candidate
                 rows[final] = (eco, name)
-    return rows, len(named), collisions
+    return rows, len(named), collisions, sorted(set(lines))
 
 
 def main():
@@ -268,11 +277,15 @@ def main():
     parser.add_argument("--tables", default=".cache/openings")
     parser.add_argument("--out", default="Scachs/Resources/openings.tsv")
     args = parser.parse_args()
-    rows, named, collisions = build(args.tables)
+    rows, named, collisions, lines = build(args.tables)
     with open(args.out, "w", encoding="utf-8", newline="\n") as handle:
         for epd in sorted(rows):
             eco, name = rows[epd]
             handle.write(f"{epd}\t{eco}\t{name}\n")
+    # Every named line with its moves, for the opening pages.
+    with open(os.path.join(os.path.dirname(args.out), "opening_lines.tsv"), "w", encoding="utf-8", newline="\n") as handle:
+        for name, eco, moves in lines:
+            handle.write(f"{eco}\t{name}\t{moves}\n")
     print(f"{args.out}: {len(rows)} book positions, {named} named, {collisions} name collisions")
 
 

@@ -470,6 +470,7 @@ struct ReviewProgress: View {
 }
 
 struct ReviewSummary: View {
+    @State private var studying: OpeningRef?
     let model: ReviewModel
     let review: GameReview
     private static let order: [MoveClass] = [.brilliant, .great, .best, .excellent, .good, .book, .inaccuracy, .mistake, .miss, .blunder]
@@ -487,8 +488,19 @@ struct ReviewSummary: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 VStack(spacing: 2) {
-                    Text(verbatim: review.opening.map { OpeningNames.local($0.name) } ?? String(localized: "Revisió")).font(Theme.title(20)).foregroundStyle(Theme.tin)
-                        .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.75)
+                    if let opening = review.opening {
+                        // The name is the way to the opening itself.
+                        Button { studying = OpeningRef(name: opening.name, side: model.game.mySide) } label: {
+                            (Text(verbatim: OpeningNames.local(opening.name) + " ") + Text(Image(systemName: "book.fill")).font(.system(size: 14)).foregroundStyle(Theme.gold))
+                                .font(Theme.title(20)).foregroundStyle(Theme.tin)
+                                .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.75)
+                                .frame(minHeight: 44).contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityHint("Mira l'obertura")
+                    } else {
+                        Text("Revisió").font(Theme.title(20)).foregroundStyle(Theme.tin)
+                    }
                     Text(verbatim: "\(model.game.result) · \(model.game.date.formatted(.dateTime.day().month(.wide)))")
                         .font(Theme.text(14, .medium)).foregroundStyle(Theme.muted)
                 }
@@ -518,6 +530,7 @@ struct ReviewSummary: View {
             .padding(.horizontal, 16).padding(.vertical, 8)
         }
         .sheet(isPresented: $showDetails) { details }
+        .sheet(item: $studying) { OpeningPage(opening: $0).presentationDragIndicator(.visible) }
         .fullScreenCover(isPresented: $drilling) { if let missed { PuzzleView(focus: [missed]) } }
         .onAppear {
             missed = model.game.mySide.flatMap { GameLibrary.worst(GameLibrary.evidence(in: review, side: $0), times: 1)?.tag }
@@ -786,11 +799,17 @@ private struct WalkHeader: View {
 struct WalkthroughView: View {
     @Bindable var model: ReviewModel
     @AppStorage("branchTried") private var branchTried = false
+    @State private var studying: OpeningRef?
 
     var body: some View {
+        GeometryReader { screen in
+        // What is above the board keeps one height whatever it says, so the board never moves as the moves go by.
+        // Never so short that the explanation has no room: a small phone scrolls instead.
+        let coachHeight = min(210, max(172, screen.size.height - screen.size.width - 76))
         ScrollView {
         VStack(spacing: 0) {
-            coach.frame(minHeight: 92, alignment: .topLeading).manuscript(verdictTint).padding(.horizontal, 10).padding(.top, 2).padding(.bottom, 10)
+            coach.frame(maxWidth: .infinity, alignment: .topLeading).frame(height: coachHeight, alignment: .topLeading).clipped()
+                .manuscript(verdictTint).padding(.horizontal, 10).padding(.top, 2).padding(.bottom, 10)
                 .animation(.easeOut(duration: 0.25), value: model.ply)
             HStack(spacing: 6) {
                 EvalBar(winPercent: currentWin, label: evalLabel, flipped: model.board.orientation == .black).frame(width: 9).padding(.vertical, 6)
@@ -810,8 +829,10 @@ struct WalkthroughView: View {
         .padding(.bottom, 12)
         }
         .scrollBounceBehavior(.basedOnSize)
+        }
         .safeAreaInset(edge: .bottom, spacing: 0) { controls }
         .onChange(of: model.branch.isEmpty) { _, empty in if !empty { branchTried = true } }
+        .sheet(item: $studying) { OpeningPage(opening: $0).presentationDragIndicator(.visible) }
     }
 
     private var verdictTint: Color {
@@ -884,8 +905,11 @@ struct WalkthroughView: View {
             VStack(alignment: .leading, spacing: 6) {
                 verdictHeader(m.moveClass, san: m.san, id: m.ply, eval: m.evalAfter?.whiteLabel(sideToMove: .white))
                 if let t = m.coach?.text, !t.isEmpty {
-                    ScrollView { SANText.prose(t, size: 15.5).font(Theme.text(15.5, .medium)).foregroundStyle(Theme.quiet).accessibilityLabel(t).frame(maxWidth: .infinity, alignment: .leading) }.frame(maxHeight: 64)
+                    ScrollView { SANText.prose(t, size: 15.5).font(Theme.text(15.5, .medium)).foregroundStyle(Theme.quiet).accessibilityLabel(t).frame(maxWidth: .infinity, alignment: .leading) }
+                        .scrollBounceBehavior(.basedOnSize)
                 }
+                // The buttons stay at the foot, where the thumb left them.
+                Spacer(minLength: 0)
                 HStack(spacing: 8) {
                     if let s = m.coach?.show, !(m.coach?.line.isEmpty ?? true) {
                         link(model.showingLine ? String(localized: "Amaga") : s.title, model.showingLine ? "eye.slash.fill" : "eye.fill") {
@@ -893,6 +917,9 @@ struct WalkthroughView: View {
                         }
                     }
                     if model.canRetry { link(String(localized: "Torna-la a jugar"), "play.fill") { model.replayFrom = m.ply } }
+                    if m.moveClass == .book, let opening = model.review?.opening {
+                        link(String(localized: "Mira l'obertura"), "book.fill") { studying = OpeningRef(name: opening.name, side: model.game.mySide) }
+                    }
                 }
             }
         } else {
@@ -915,7 +942,8 @@ struct WalkthroughView: View {
                 evalChip(e.whiteLabel(sideToMove: .white))
             }
             if let t = step?.verdict?.note.text {
-                ScrollView { SANText.prose(t, size: 15.5).font(Theme.text(15.5, .medium)).foregroundStyle(Theme.quiet).accessibilityLabel(t).frame(maxWidth: .infinity, alignment: .leading) }.frame(maxHeight: 66)
+                ScrollView { SANText.prose(t, size: 15.5).font(Theme.text(15.5, .medium)).foregroundStyle(Theme.quiet).accessibilityLabel(t).frame(maxWidth: .infinity, alignment: .leading) }
+                    .scrollBounceBehavior(.basedOnSize)
             } else {
                 Text(step == nil ? "Mou qualsevol peça per explorar una altra jugada." : "El motor pensa").font(Theme.text(15.5)).foregroundStyle(Theme.muted)
             }

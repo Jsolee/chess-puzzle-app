@@ -85,6 +85,7 @@ struct TodayView: View {
     /// The fill on screen while it is catching up with the days; nil otherwise.
     @State private var shownForge: Double?
     @State private var cutting = false
+    @State private var missions = false
     @State private var visible = false
     @AppStorage("toured") private var toured = false
     @State private var miss: String?
@@ -95,7 +96,10 @@ struct TodayView: View {
     private var auto: AutoReview { .shared }
 
     private static let opened = Date()
-    private enum Cover: Int, Identifiable { case daily, moment, vitrine, profile, guardians; var id: Int { rawValue } }
+    /// The vitrine grows out of the stone; the rest are pushed, so a swipe goes back.
+    private enum Cover: Int, Identifiable, Hashable { case daily, moment, vitrine, guardians; var id: Int { rawValue } }
+    private var page: Binding<Cover?> { Binding(get: { cover == .vitrine ? nil : cover }, set: { cover = $0 }) }
+    private var vitrine: Binding<Bool> { Binding(get: { cover == .vitrine }, set: { if !$0 { cover = nil } }) }
     private struct Drill: Identifiable { let tag: String; var id: String { tag } }
 
     var body: some View {
@@ -116,30 +120,34 @@ struct TodayView: View {
                     Text(verbatim: today).font(Theme.text(13)).foregroundStyle(Theme.muted)
                 }
                 Spacer()
-                Button { cover = .profile } label: {
-                    Image(systemName: "person.fill").font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.tin)
-                        .frame(width: 40, height: 40).glassEffect(.regular.interactive(), in: Circle()).frame(width: 44, height: 44)
-                }
-                .accessibilityLabel("Tu")
             }
             .padding(.horizontal, 18).padding(.top, 2)
             .shadow(color: .black.opacity(0.8), radius: 8)
         }
-        .fullScreenCover(item: $cover) { cover in
-            switch cover {
-            case .daily: DailyPuzzleView()
-            case .moment: MomentView(model: model)
-            case .vitrine: VitrineView().navigationTransition(.zoom(sourceID: "vitrine", in: zoom))
-            case .profile: ProfileView(closable: true)
-            case .guardians: GuardiansView()
+        .toolbar(.hidden, for: .navigationBar)
+        .navigationDestination(item: page) { cover in
+            Group {
+                switch cover {
+                case .daily: DailyPuzzleView()
+                case .moment: MomentView(model: model)
+                default: GuardiansView()
+                }
             }
+            .pushed()
         }
+        .fullScreenCover(isPresented: vitrine) { VitrineView().navigationTransition(.zoom(sourceID: "vitrine", in: zoom)) }
         .fullScreenCover(isPresented: $cutting, onDismiss: { WidgetSnapshot.write() }) { CutView { cutting = false } }
+        .sheet(isPresented: $missions, onDismiss: { notice() }) { MissionsView() }
         .onAppear { visible = true; notice() }
         .onDisappear { visible = false }
         .onChange(of: toured) { _, _ in notice() }
         // However it was opened, this stone has been offered: it doesn't come up by itself again.
         .onChange(of: cutting) { _, open in if open { UserDefaults.standard.set(Self.next(.shared), forKey: "stoneOffered") } }
+        // The profile too: what was won from it is offered once it closes.
+        .onChange(of: ShareCenter.shared.profile) { _, open in
+            guard !open else { return }
+            Task { try? await Task.sleep(for: .milliseconds(450)); model.load(); notice() }
+        }
         // The review opens from the root, so Avui never "reappears" when it closes.
         .onChange(of: ShareCenter.shared.game == nil) { _, closed in
             guard closed else { return }
@@ -156,10 +164,10 @@ struct TodayView: View {
         #if DEBUG
         .onAppear {
             if ScreenshotScene.is("vitrine") { cover = .vitrine }
-            if ScreenshotScene.is("profile") { cover = .profile }
             if ScreenshotScene.is("moment") { cover = .moment }
             if ScreenshotScene.is("collection") { cover = .vitrine }
             if ScreenshotScene.is("whole") { cutting = true }
+            if ScreenshotScene.is("missions") { missions = true }
         }
         #endif
         .onChange(of: scenePhase) { _, phase in if phase == .active { Task { await refresh() } } }
@@ -172,6 +180,7 @@ struct TodayView: View {
         model.load()
         miss = library.recurringMiss
         await library.refreshIfStale()
+        Task { await library.importHistory() }
         auto.kick()
         WidgetSnapshot.write()
     }
@@ -186,7 +195,8 @@ struct TodayView: View {
         VStack(spacing: 0) {
             StoneStage(shown: shownForge) { if Progress.shared.waiting > 0 { cutting = true } else { cover = .vitrine } }
                 .matchedTransitionSource(id: "vitrine", in: zoom)
-            Spacer(minLength: 18)
+            Spacer(minLength: 12)
+            MissionsCard { missions = true }.padding(.horizontal, 20).padding(.bottom, 8)
             lastGame.padding(.horizontal, 20)
             // The one thing to do sits low, under the thumb.
             Spacer(minLength: 18)
@@ -267,7 +277,7 @@ struct TodayView: View {
 
     /// What has happened since you last looked: a stone filled is offered for cutting; points added fill in front of you.
     /// Nothing else is on the screen, so something may come up by itself.
-    private var free: Bool { visible && toured && cover == nil && !cutting && drilling == nil && ShareCenter.shared.game == nil }
+    private var free: Bool { visible && toured && cover == nil && !cutting && !missions && drilling == nil && ShareCenter.shared.game == nil && !ShareCenter.shared.profile }
 
     /// Which stone is next under the chisel, to offer each only once.
     private static func next(_ progress: Progress) -> String { progress.gifts.first?.code ?? "stone-\(progress.stonesCut)" }

@@ -77,6 +77,7 @@ enum Recommender {
             return rating >= Double(pre.level + 150) || (thetaOf(pre) >= 0 && evidenceOf(pre) >= 2)
         }
 
+        let orderSpan = 70.0
         var out: [Ranked] = []
         for (i, lesson) in lessons.enumerated() {
             if completed.contains(lesson.id) || lesson.section == "openings" { continue }
@@ -88,9 +89,10 @@ enum Recommender {
             let value = fMax > 0 ? (fL / fMax).squareRoot() : 0
             let c = Double(lesson.level)
             let fit = c > rating ? exp(-pow((c - rating) / 250, 2)) : exp(-pow((rating - c) / 700, 2))
-            let order = 0.08 * (1 - Double(i) / Double(lessons.count))
+            // A fixed span, not the count of lessons: openings aren't on the path, and adding some mustn't reshuffle it.
+            let order = 0.08 * (1 - Double(i) / orderSpan)
             // Someone just starting gets the golden rules first, in order. Their tags are too broad for puzzle evidence to rank them.
-            let score = lesson.section == "rules" && rating < 1100 ? 2 - Double(i) / Double(lessons.count) : (need * value + order) * fit
+            let score = lesson.section == "rules" && rating < 1100 ? 2 - Double(i) / orderSpan : (need * value + order) * fit
             out.append(Ranked(lesson: lesson, score: score, theta: theta, evidence: evidenceOf(lesson)))
         }
         return out.sorted { $0.score > $1.score }

@@ -217,7 +217,7 @@ struct GemWidgetView: View {
     /// Dull stone with the colour risen as far as the days go.
     private func stone(_ gem: WidgetData.GemSnapshot) -> some View {
         Group {
-            if let image = art("\(gem.art)-00", "webp") {
+            if let image = art(gem.art, "webp") {
                 let picture = Image(uiImage: image).resizable().scaledToFit()
                 ZStack {
                     picture.saturation(0).opacity(0.4)

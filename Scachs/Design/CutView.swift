@@ -138,6 +138,15 @@ struct CutView: View {
 
     // MARK: Cutting
 
+    /// The light the stone gives: its mineral's, or its own for one beyond them.
+    private func glow(_ m: Mineral) -> Color { figure?.light ?? m.light }
+
+    /// What is on the label before it is cut. A find keeps what it is to itself.
+    private func stoneName(_ m: Mineral) -> String {
+        guard let wonder = figure?.wonder else { return String(localized: "La sèrie \(m.of)") }
+        return wonder.isMonthly ? wonder.name : String(localized: "Una troballa")
+    }
+
     private func cutting(_ w: CGFloat, _ h: CGFloat) -> some View {
         let side = w * 0.72, foot = w * Cave.ratio * Cave.foot
         // The square the stills were rendered in, standing on the crag.
@@ -148,21 +157,21 @@ struct CutView: View {
             ZStack {
                 effects(w) { m, c, after, time in
                     if let t = after, !reduceMotion {
-                        Rays(colour: m.light, t: t).frame(width: w * 1.5, height: w * 1.5).position(heart)
+                        Rays(colour: glow(m), t: t).frame(width: w * 1.5, height: w * 1.5).position(heart)
                     } else if burst == nil, !reduceMotion {
-                        Motes(colour: m.light, charge: c, t: time).frame(width: w, height: w).position(heart)
+                        Motes(colour: glow(m), charge: c, t: time).frame(width: w, height: w).position(heart)
                     }
                 }
                 if let m = mineral {
                     GemCanvas(running: !reduceMotion || stage == .out, fast: true) { time in scene(time, m, square: square, heart: heart) }
                         .frame(width: w, height: h)
                         .accessibilityElement()
-                        .accessibilityLabel(Text(verbatim: stage == .out ? figure?.title ?? "" : m.name))
+                        .accessibilityLabel(Text(verbatim: stage == .out ? figure?.title ?? "" : stoneName(m)))
                 }
                 effects(w) { m, _, after, _ in
                     if let t = after, !reduceMotion {
-                        Ring(colour: m.light, t: t).frame(width: w, height: h * 2).position(heart)
-                        Twinkles(colour: m.light, t: t).frame(width: side, height: side * 0.8).position(heart)
+                        Ring(colour: glow(m), t: t).frame(width: w, height: h * 2).position(heart)
+                        Twinkles(colour: glow(m), t: t).frame(width: side, height: side * 0.8).position(heart)
                     }
                 }
             }
@@ -176,9 +185,9 @@ struct CutView: View {
                                 .onChanged { spin.drag($0.translation.width) }.onEnded { spin.release($0.velocity.width) },
                              including: stage == .out ? .all : .subviews)
                 if stage == .hold, let m = mineral {
-                    Text("La sèrie \(m.of)").font(Theme.title(26)).foregroundStyle(Theme.tin)
+                    Text(verbatim: stoneName(m)).font(Theme.title(26)).foregroundStyle(Theme.tin)
                     Spacer()
-                    HoldHint(colour: m.light, pressed: pressed, seconds: Self.hold)
+                    HoldHint(colour: glow(m), pressed: pressed, seconds: Self.hold)
                         .padding(.bottom, 30)
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel("Mantén per tallar-la")
@@ -228,7 +237,7 @@ struct CutView: View {
                                 at: [sin(clock * 61) * shake * 0.07, 0.2 * c + cos(clock * 47) * shake * 0.05, 0],
                                 turn: Float(turn) + tilt.x, tip: tilt.y * 0.35, scale: 1 + 0.05 * c - 0.2 * inhale,
                                 charge: min(1, c * 0.85 + inhale * 0.4),
-                                shards: broken.cracked(charge: c, inhale: inhale, clock: clock))
+                                shards: broken.cracked(charge: c, inhale: inhale, clock: clock), matter: figure?.wonder?.matter)
             return GemScene(items: [stone], square: closer(1 + CGFloat(c * c) * 0.12), flash: 0.06 * c * c * c + 0.22 * inhale, flashAt: heart, light: 1 + 0.2 * c)
         }
 
@@ -236,13 +245,13 @@ struct CutView: View {
         let grow = 1 - exp(-9 * t)
         var items = [GemItem(mesh: figure.piece.artCode, mineral: m, at: [0, (1 - grow) * 0.55, 0],
                              turn: Float(idle + spin.step(time)) + 4 * .pi * exp(-2.4 * t) + tilt.x * 1.4, tip: tilt.y * 0.35,
-                             scale: 0.35 + 0.65 * grow, charge: 0.85 * exp(-3.5 * t))]
+                             scale: 0.35 + 0.65 * grow, charge: 0.85 * exp(-3.5 * t), matter: figure.wonder?.matter)]
         if t < 2 {
             let heading = Float(broken.angle)
-            items.append(GemItem(mesh: "x-shards", mineral: m, turn: heading, charge: 0.7 * exp(-9 * t), shards: broken.flown(t, heading: heading)))
+            items.append(GemItem(mesh: "x-shards", mineral: m, turn: heading, charge: 0.7 * exp(-9 * t), shards: broken.flown(t, heading: heading), matter: figure.wonder?.matter))
             // And again, small, for the splinters.
             items.append(GemItem(mesh: "x-shards", mineral: m, at: [0, 0.55, 0], turn: heading + 2.1, scale: 0.4, charge: 0.8 * exp(-4 * t),
-                                 shards: broken.flown(t * 1.3, heading: heading + 2.1)))
+                                 shards: broken.flown(t * 1.3, heading: heading + 2.1), matter: figure.wonder?.matter))
         }
         return GemScene(items: items, square: closer(1 + 0.12 * CGFloat(exp(-4 * t))), flash: 0.7 * exp(-11 * t), flashAt: heart, light: 1 + 1.2 * exp(-3 * t))
     }
@@ -310,22 +319,31 @@ struct CutView: View {
 
     @ViewBuilder private var prize: some View {
         if let figure {
-            let owned = Progress.shared.figures, complete = Cutting.isComplete(figure.mineral, in: owned)
+            let wonder = figure.wonder
+            let owned = wonder == nil ? Progress.shared.figures : Progress.shared.wonders
+            let complete = wonder == nil && Cutting.isComplete(figure.mineral, in: owned)
+            let row = PieceKind.allCases.map { piece in wonder.map { Figure(piece: piece, wonder: $0) } ?? Figure(piece: piece, mineral: figure.mineral) }
             VStack(spacing: 8) {
                 Text(verbatim: figure.title).font(Theme.title(32)).fontWidth(.expanded).foregroundStyle(Theme.tin)
                     .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.6).padding(.horizontal, 20)
-                Text("\(figure.mineral.name), \(Cutting.count(figure.mineral, in: owned)) de 6").font(Theme.text(15)).foregroundStyle(Theme.muted)
+                Group {
+                    if let wonder, wonder.isMonthly { Text("La gemma del mes, \(Progress.shared.wonders.filter { $0.wonder == wonder }.count) de 6") }
+                    else if let wonder { Text("Troballa núm. \(wonder.seed) · \(String(localized: wonder.look.pattern.rarity))") }
+                    else { Text("\(figure.mineral.name), \(Cutting.count(figure.mineral, in: owned)) de 6") }
+                }
+                .font(Theme.text(15)).foregroundStyle(Theme.muted)
             }
             .opacity(named ? 1 : 0).offset(y: named || reduceMotion ? 0 : 22)
             Spacer(minLength: 8)
             // Its place stays empty until it drops in.
             ZStack {
-                SeriesStrip(mineral: figure.mineral, owned: slotted ? owned : owned.filter { $0 != figure })
+                // A find is one of a kind: there is no row for it to join.
+                GemStrip(figures: row, owned: slotted ? owned : owned.filter { $0 != figure }).opacity(wonder?.isMonthly == false ? 0 : 1)
                 HStack(spacing: 0) {
                     ForEach(PieceKind.allCases, id: \.self) { piece in
                         ZStack {
                             if piece == figure.piece {
-                                Circle().fill(figure.mineral.light.opacity(0.35)).blur(radius: 10).opacity(slotted ? 1 : 0)
+                                Circle().fill(figure.light.opacity(0.35)).blur(radius: 10).opacity(slotted ? 1 : 0)
                                     .scaleEffect(slotted ? 1 : 2.6)
                             }
                         }
@@ -335,7 +353,7 @@ struct CutView: View {
                 .allowsHitTesting(false)
             }
             .padding(.horizontal, 20)
-            .opacity(named ? 1 : 0)
+            .opacity(named && wonder?.isMonthly != false ? 1 : 0)
             Spacer(minLength: 8)
             VStack(spacing: 4) {
                 if complete {

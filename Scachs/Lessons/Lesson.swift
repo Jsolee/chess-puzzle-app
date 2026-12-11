@@ -228,7 +228,8 @@ final class LessonLibrary {
                 lessonIDs: ["A01", "A02", "A03", "A04", "A05"]),
         // Not on the path: they have their own page, the tree of openings. See OpeningsView.
         Section(id: "openings", name: LocalizedText(ca: "Obertures", es: "Aperturas", en: "Openings"),
-                lessonIDs: ["O01", "O02", "O03", "O04", "O05", "O06", "O07", "O08", "O09", "O10", "O11", "O12", "O13", "O14", "O15", "O16", "O17", "O18", "O19", "O20"]),
+                lessonIDs: ["O01", "O02", "O03", "O04", "O05", "O06", "O07", "O08", "O09", "O10", "O11", "O12", "O13", "O14", "O15", "O16", "O17", "O18", "O19", "O20",
+                            "O21", "O22", "O23", "O24", "O25", "O26", "O27", "O28", "O29", "O30", "O31", "O32", "O33", "O34", "O35", "O36", "O37", "O38", "O39", "O40", "O41", "O42", "O43", "O44", "O45", "O46"]),
     ]
 
     private struct Head: Decodable {

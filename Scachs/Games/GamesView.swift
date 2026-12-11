@@ -2,9 +2,9 @@ import SwiftUI
 
 struct GamesView: View {
     private var library: GameLibrary { .shared }
-    @State private var showAdd = false
-    @State private var showOpenings = false
-    @State private var showAccounts = false
+    @Bindable private var share = ShareCenter.shared
+    @State private var showStats = false
+    @State private var statsPage = StatsView.Page.summary
     @State private var filter = Filter.all
     private enum Filter: Hashable { case all, won, lost }
     @Environment(\.scenePhase) private var scenePhase
@@ -17,24 +17,30 @@ struct GamesView: View {
                 if library.games.isEmpty && !started { emptyState } else { list }
             }
             .fieldBackground()
-            .headlineBar("Partides") {
-                BarButton(systemImage: "person.2", label: "Comptes") { showAccounts = true }
-            } trailing: {
-                BarButton(systemImage: "plus", label: "Afegeix una partida") { showAdd = true }
-            }
+            .headlineBar("Partides")
             .navigationDestination(for: ImportedGame.self) { ReviewView(game: $0) }
-            .sheet(isPresented: $showAdd) { AddGameSheet() }
-            .fullScreenCover(isPresented: $showOpenings) { OpeningsRecordView() }
+            .sheet(isPresented: $share.addingGame) { AddGameSheet() }
+            .navigationDestination(isPresented: $showStats) { StatsView(page: statsPage).pushed() }
             #if DEBUG
-            .onAppear { if ScreenshotScene.is("atlas") { showOpenings = true } }
+            .onAppear {
+                if ScreenshotScene.is("atlas") { statsPage = .openings; showStats = true }
+                if ScreenshotScene.is("stats") { showStats = true }
+            }
             #endif
-            .sheet(isPresented: $showAccounts, onDismiss: { Task { await library.refreshIfStale() } }) { AccountsSheet() }
-            .task { await library.refreshIfStale() }
+            .sheet(isPresented: $share.editingAccounts, onDismiss: { Task { await bring() } }) { AccountsSheet() }
+            .task { await bring() }
             .onChange(of: scenePhase) { _, phase in
-                if phase == .active { Task { await library.refreshIfStale() } }
+                if phase == .active { Task { await bring() } }
             }
             .onChange(of: library.games.isEmpty) { _, empty in if !empty { started = true } }
         }
+    }
+
+    /// The latest games first, and then, if it hasn't all come yet, everything before them.
+    private func bring() async {
+        await library.refreshIfStale()
+        // On its own task: leaving the tab or opening a game mustn't cut it off.
+        Task { await library.importHistory() }
     }
 
     private var emptyState: some View {
@@ -44,13 +50,13 @@ struct GamesView: View {
                 Text("Porta aquí les teves partides de chess.com o de Lichess. Stockfish les analitza al teu iPhone, sense connexió.")
                     .font(Theme.text(18)).foregroundStyle(Theme.tin.opacity(0.88)).fixedSize(horizontal: false, vertical: true)
                 AccountFields().padding(.top, 10)
-                Button { started = true; Task { await library.refresh() } } label: {
+                Button { started = true; Task { await library.refresh(); Task { await library.importHistory() } } } label: {
                     Text("Porta les partides")
                 }
                 .buttonStyle(.plaque)
                 .disabled(!library.hasAccounts)
                 .padding(.top, 6)
-                Button { showAdd = true } label: {
+                Button { share.addingGame = true } label: {
                     Text("O enganxa un PGN o un enllaç").font(Theme.text(17, .semibold)).foregroundStyle(Theme.gold).frame(minHeight: 44)
                 }
             }
@@ -62,12 +68,12 @@ struct GamesView: View {
         List {
             AnalysisStreakCard()
                 .listRowBackground(Color.clear).listRowSeparator(.hidden).listRowInsets(.init(top: 8, leading: 14, bottom: 0, trailing: 14))
-            Button { showOpenings = true } label: {
+            Button { statsPage = .summary; showStats = true } label: {
                 HStack(spacing: 12) {
-                    Medallion(image: Image(systemName: "arrow.triangle.branch"), color: Theme.gold)
+                    Image(uiImage: PieceImage.load("icon-openings")).resizable().scaledToFit().frame(width: 46, height: 46).accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 1) {
-                        Text("Les teves obertures").font(Theme.text(15, .semibold)).foregroundStyle(Theme.tin)
-                        Text("Amb quines guanyes i amb quines perds").font(Theme.text(13)).foregroundStyle(Theme.muted).lineLimit(1)
+                        Text("Les teves estadístiques").font(Theme.text(15, .semibold)).foregroundStyle(Theme.tin)
+                        Text("\(library.games.count) partides: puntuació, obertures i més").font(Theme.text(13)).foregroundStyle(Theme.muted).lineLimit(1).minimumScaleFactor(0.8)
                     }
                     Spacer()
                     Manicule()
@@ -76,11 +82,24 @@ struct GamesView: View {
             }
             .buttonStyle(.card)
             .listRowBackground(Color.clear).listRowSeparator(.hidden).listRowInsets(.init(top: 8, leading: 14, bottom: 0, trailing: 14))
+            if let coming = library.importing {
+                HStack(spacing: 10) {
+                    ProgressView().tint(Theme.gold)
+                    Text(coming.source == .chessCom ? "Portant tot l'historial de chess.com: \(coming.games) partides" : "Portant tot l'historial de Lichess: \(coming.games) partides")
+                        .font(Theme.text(14)).foregroundStyle(Theme.quiet)
+                }
+                .listRowBackground(Color.clear).listRowSeparator(.hidden)
+            } else if let error = library.historyError {
+                Button { Task { await library.importHistory() } } label: {
+                    Text(verbatim: "\(error.errorDescription ?? "") · \(String(localized: "Torna-ho a provar"))").font(Theme.text(14)).foregroundStyle(Theme.gold).frame(minHeight: 44)
+                }
+                .listRowBackground(Color.clear).listRowSeparator(.hidden)
+            }
             SectionPicker(items: [("Totes", Filter.all), ("Guanyades", .won), ("Perdudes", .lost)], selection: $filter)
                 .listRowBackground(Color.clear).listRowSeparator(.hidden).listRowInsets(.init(top: 12, leading: 14, bottom: 4, trailing: 14))
             if !library.refreshErrors.isEmpty {
                 // Says which account failed and opens the place to fix it, instead of a loose red line.
-                Button { showAccounts = true } label: {
+                Button { share.editingAccounts = true } label: {
                     HStack(spacing: 10) {
                         Image(systemName: "exclamationmark.circle").foregroundStyle(Theme.warn)
                         Text(verbatim: library.refreshErrors.map { "\($0.key == .chessCom ? "chess.com" : "Lichess"): \($0.value.errorDescription ?? "")" }.sorted().joined(separator: " · "))
@@ -102,13 +121,6 @@ struct GamesView: View {
                     .listRowInsets(.init(top: 4, leading: 24, bottom: 4, trailing: 24))
                     .swipeActions { Button("Esborra", role: .destructive) { library.delete(game) } }
             }
-            if library.hasAccounts && !library.games.isEmpty && !library.reachedOldest {
-                Button { Task { await library.loadOlder() } } label: {
-                    Text("Carrega'n més").font(Theme.text(16, .semibold)).foregroundStyle(Theme.gold).frame(maxWidth: .infinity, minHeight: 44)
-                }
-                .disabled(library.isRefreshing)
-                .listRowBackground(Color.clear).listRowSeparator(.hidden)
-            }
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
@@ -116,7 +128,7 @@ struct GamesView: View {
         .overlay {
             if library.isRefreshing && library.games.isEmpty { ProgressView().tint(Theme.gold) }
             else if library.games.isEmpty && library.refreshErrors.isEmpty {
-                Text("Encara no hi ha partides. Afegeix-ne amb el botó de dalt.").font(Theme.text(16)).foregroundStyle(Theme.quiet).multilineTextAlignment(.center).padding(32)
+                Text("Encara no hi ha partides. Afegeix-ne amb el botó +.").font(Theme.text(16)).foregroundStyle(Theme.quiet).multilineTextAlignment(.center).padding(32)
             }
         }
     }

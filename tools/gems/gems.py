@@ -1,6 +1,6 @@
 """All of Scachs' rendered art, with Cycles.
 Blender -b -P gems.py -- <out dir> <job[,job]> [--res 700] [--samples 128] [--elev 12] [--wide 1.0] [--sway N]
-A job is piece:material (n:emerald, q:maple), stone:<move class> or tiles:<wood|marble>, or mesh:<piece> for the
+A job is piece:material (n:emerald, q:maple), icon:<name>-<material> (icon:book-sapphire), stone:<move class> or tiles:<wood|marble>, or mesh:<piece> for the
 real-time models (mesh:x also breaks the rough stone into the shards it flies apart in).
 """
 import math
@@ -769,11 +769,215 @@ def export_mesh(piece):
         print('DONE mesh', name, len(corners) // 3, 'triangles', len(centres), 'shards')
 
 
+# MARK: The icons of the Train screen
+
+def cut(outline, depth=0.30, rim=0.08, spacing=0.34, seed=5, name='cut'):
+    """Any flat shape (x, z) as a cut stone: both faces rise from the rim in facets."""
+    rng = random.Random(seed)
+    edge = [Vector(p) for p in outline]
+    n = len(edge)
+
+    def near(p):
+        best = 9.0
+        for a, b in zip(edge, edge[1:] + edge[:1]):
+            ab = b - a
+            t = max(0.0, min(1.0, (p - a).dot(ab) / max(ab.length_squared, 1e-9)))
+            best = min(best, (p - a - ab * t).length)
+        return best
+
+    def inside(p):
+        hit = False
+        for a, b in zip(edge, edge[1:] + edge[:1]):
+            if (a.y > p.y) != (b.y > p.y) and p.x < a.x + (p.y - a.y) * (b.x - a.x) / (b.y - a.y):
+                hit = not hit
+        return hit
+
+    lo = Vector((min(v.x for v in edge), min(v.y for v in edge)))
+    hi = Vector((max(v.x for v in edge), max(v.y for v in edge)))
+    points = []
+    row, y = 0, lo.y + spacing / 2
+    while y < hi.y:
+        x = lo.x + spacing / 2 + (row % 2) * spacing / 2
+        while x < hi.x:
+            p = Vector((x + rng.uniform(-.2, .2) * spacing, y + rng.uniform(-.2, .2) * spacing))
+            if inside(p) and near(p) > spacing * 0.28:
+                points.append(p)
+            x += spacing
+        y += spacing * 0.86
+        row += 1
+    verts, _, faces, orig, _, _ = delaunay_2d_cdt(edge + points, [], [list(range(n))], 1, 1e-6)
+    deep = [rim if not o or o[0] < n else rim + (depth - rim) * min(1.0, near(verts[i]) / (spacing * 1.1)) * rng.uniform(.8, 1.15)
+            for i, o in enumerate(orig)]
+    bm = bmesh.new()
+    front = [bm.verts.new((v.x, -d, v.y)) for v, d in zip(verts, deep)]
+    back = [bm.verts.new((v.x, d, v.y)) for v, d in zip(verts, deep)]
+    edges = {}
+    for f in faces:
+        bm.faces.new([front[i] for i in f])
+        bm.faces.new([back[i] for i in reversed(f)])
+        for e in zip(f, f[1:] + f[:1]):
+            edges[e] = edges.get(e, 0) + 1
+    for i, j in [e for e in edges if (e[1], e[0]) not in edges]:
+        bm.faces.new((front[j], front[i], back[i], back[j]))
+    return obj_from(bm, name)
+
+
+def arc(cx, cz, r, a0, a1, steps):
+    return [(cx + r * math.cos(math.radians(a0 + (a1 - a0) * i / steps)), cz + r * math.sin(math.radians(a0 + (a1 - a0) * i / steps)))
+            for i in range(steps + 1)]
+
+
+def dress(ob, material, turn=0.0, tip=0.0, at=(0, 0, 0)):
+    ob.data.materials.clear()
+    ob.data.materials.append(any_material(material, 1))
+    ob.rotation_euler = (math.radians(tip), 0, math.radians(turn))
+    ob.location = at
+    return ob
+
+
+def icon_puzzle(m):
+    knob = lambda cx, cz, a0, a1: arc(cx, cz, 0.30, a0, a1, 7)
+    outline = ([(-0.8, -0.8), (-0.19, -0.8)] + knob(0.0, -0.57, 232, -52)[1:-1] + [(0.19, -0.8), (0.8, -0.8), (0.8, -0.2)]
+               + knob(1.02, 0.0, 232, 488) + [(0.8, 0.2), (0.8, 0.8), (0.2, 0.8)] + knob(0.0, 1.02, -38, 218)
+               + [(-0.2, 0.8), (-0.8, 0.8), (-0.8, 0.19)] + knob(-0.57, 0.0, 142, -142)[1:-1] + [(-0.8, -0.19)])
+    dress(cut(outline, 0.34), m, turn=-14)
+
+
+def icon_hourglass(m):
+    dress(lathe([(0.62, -0.78), (0.58, -0.62), (0.34, -0.30), (0.11, -0.04), (0.11, 0.04), (0.34, 0.30), (0.58, 0.62), (0.62, 0.78)], sides=9, twist=0.5), m)
+    for z in (-0.92, 0.92):
+        dress(lathe([(0.66, -0.10), (0.78, -0.04), (0.78, 0.04), (0.66, 0.10)], sides=12), 'gold', at=(0, 0, z))
+    for k in range(3):
+        a = math.radians(30 + 120 * k)
+        dress(lathe([(0.055, -0.9), (0.055, 0.9)], sides=6), 'gold', at=(0.70 * math.cos(a), 0.70 * math.sin(a), 0))
+
+
+def icon_book(m):
+    def slab(sx, sy, sz, loc, material):
+        b = box(sx, sy, sz, (0, 0, 0))
+        b.data.transform(Matrix.Translation(loc))
+        bev = b.modifiers.new('bevel', 'BEVEL')
+        bev.width, bev.segments = 0.045, 1
+        b.data.materials.append(any_material(material, 1))
+        b.rotation_euler = (0, 0, math.radians(26))
+    for y in (-0.27, 0.27):
+        slab(1.46, 0.12, 1.98, (0, y, 0), m)
+    slab(0.14, 0.62, 1.98, (-0.70, 0, 0), m)
+    slab(1.30, 0.40, 1.84, (0.04, 0, 0), 'porcelain')
+    for z in (-0.62, 0.62):
+        slab(0.20, 0.70, 0.12, (-0.70, 0, z), 'gold')
+    slab(0.16, 0.05, 0.72, (0.30, -0.02, -1.08), 'gold')
+    stone_ = lathe([(0.02, -0.09), (0.34, 0.0), (0.22, 0.12), (0.0, 0.14)], sides=8)
+    stone_.data.transform(Matrix.Rotation(math.radians(90), 4, 'X'))
+    stone_.data.transform(Matrix.Translation((0.04, -0.36, 0.05)))
+    stone_.data.materials.append(any_material('topaz', 1))
+    stone_.rotation_euler = (0, 0, math.radians(26))
+
+
+def icon_openings(m):
+    nodes = [(0.0, -0.78, 0.30), (0.0, 0.05, 0.24), (-0.72, 0.70, 0.32), (0.72, 0.70, 0.32), (0.0, 0.98, 0.22)]
+    for i, j in [(0, 1), (1, 2), (1, 3), (1, 4)]:
+        a, b = Vector((nodes[i][0], 0, nodes[i][1])), Vector((nodes[j][0], 0, nodes[j][1]))
+        d = b - a
+        rod = lathe([(0.075, 0), (0.075, d.length)], sides=6)
+        rod.data.materials.append(any_material('gold', 1))
+        rod.location = a
+        rod.rotation_mode = 'QUATERNION'
+        rod.rotation_quaternion = d.to_track_quat('Z', 'Y')
+    for x, z, r in nodes:
+        dress(gemball(r, 0), m, at=(x, 0, z))
+
+
+def icon_board(m):
+    for x in range(3):
+        for z in range(3):
+            lit = (x, z) == (2, 2)
+            b = box(0.58, 0.58 if lit else 0.30, 0.58, ((x - 1) * 0.62, -0.36 if lit else 0, (z - 1) * 0.62))
+            bev = b.modifiers.new('bevel', 'BEVEL')
+            bev.width, bev.segments = 0.09, 1
+            b.data.materials.append(any_material(m if lit else ('pearl' if (x + z) % 2 else 'onyx'), 1))
+
+
+def icon_target(m):
+    for major, minor, mat in [(0.95, 0.14, m), (0.55, 0.13, 'diamond')]:
+        bpy.ops.mesh.primitive_torus_add(major_segments=14, minor_segments=6, major_radius=major, minor_radius=minor, rotation=(math.pi / 2, 0, 0))
+        bpy.context.object.data.materials.append(any_material(mat, 1))
+    dress(gemball(0.24, 0), m)
+    shaft = lathe([(0.05, 0), (0.05, 1.45)], sides=6)
+    shaft.data.materials.append(any_material('gold', 1))
+    tail = Vector((0.75, -0.95, 0.80))
+    shaft.location = Vector((0.05, -0.1, 0.05))
+    shaft.rotation_mode = 'QUATERNION'
+    shaft.rotation_quaternion = tail.to_track_quat('Z', 'Y')
+    flight = lathe([(0.0, 0), (0.17, 0.10), (0.06, 0.42)], sides=4)
+    flight.data.materials.append(any_material('gold', 1))
+    flight.location = shaft.location + tail.normalized() * 1.12
+    flight.rotation_mode = 'QUATERNION'
+    flight.rotation_quaternion = shaft.rotation_quaternion
+
+
+def icon_headphones(m):
+    band = arc(0, 0.02, 1.0, 0, 180, 18) + arc(0, 0.02, 0.76, 180, 0, 14)
+    dress(cut(band, 0.15, 0.09, 0.22), 'gold')
+    for side in (-1, 1):
+        cx = 0.88 * side
+        cup = [(cx - 0.25, -0.58), (cx - 0.12, -0.70), (cx + 0.12, -0.70), (cx + 0.25, -0.58),
+               (cx + 0.25, 0.10), (cx + 0.12, 0.22), (cx - 0.12, 0.22), (cx - 0.25, 0.10)]
+        dress(cut(cup, 0.36, 0.12, 0.27, seed=7 + side), m)
+
+
+def icon_trophy(m):
+    dress(lathe([(0.16, 0.0), (0.34, 0.12), (0.56, 0.42), (0.68, 0.82), (0.72, 1.18), (0.66, 1.20)], sides=11, twist=0.5), m, at=(0, 0, -0.30))
+    dress(lathe([(0.50, -1.0), (0.54, -0.84), (0.20, -0.72), (0.13, -0.40), (0.20, -0.28)], sides=11), 'gold')
+    for side in (-1, 1):
+        handle = arc(0.66 * side, 0.40, 0.40, -95, 95, 10) if side > 0 else arc(0.66 * side, 0.40, 0.40, 85, 275, 10)
+        inner = arc(0.66 * side, 0.40, 0.26, 95, -95, 8) if side > 0 else arc(0.66 * side, 0.40, 0.26, 275, 85, 8)
+        dress(cut(handle + inner, 0.09, 0.06, 0.2), 'gold')
+
+
+def icon_players(m):
+    for mat, at, turn in [('diamond', (-0.52, -0.2, -1.0), 0), ('ruby', (0.52, 0.35, -0.80), 20)]:
+        dress(pawn(), mat, turn=turn, at=at)
+
+
+def icon_bolt(m):
+    outline = [(0.12, 1.15), (-0.72, -0.10), (-0.14, -0.08), (-0.30, -1.15), (0.74, 0.28), (0.10, 0.24), (0.50, 1.15)]
+    dress(cut(outline, 0.34, 0.07, 0.30), m, turn=-14)
+
+
+ICONS = {'puzzle': icon_puzzle, 'hourglass': icon_hourglass, 'book': icon_book, 'openings': icon_openings,
+         'board': icon_board, 'target': icon_target, 'headphones': icon_headphones, 'trophy': icon_trophy,
+         'players': icon_players, 'bolt': icon_bolt}
+
+
+def render_icon(name, material, cam):
+    studio()
+    ICONS[name](material)
+    bpy.context.view_layer.update()
+    corners = [o.matrix_world @ Vector(c) for o in bpy.context.scene.collection.all_objects
+               if o.type == 'MESH' and o.visible_camera for c in o.bound_box]
+    lo = Vector([min(c[i] for c in corners) for i in range(3)])
+    hi = Vector([max(c[i] for c in corners) for i in range(3)])
+    target = (lo + hi) / 2
+    radius = max(hi.x - lo.x, hi.z - lo.z) * 0.56
+    e, a = math.radians(16), math.radians(-18)
+    dist = radius / math.tan(cam.data.angle / 2) * 1.06
+    cam.location = target + Vector((math.sin(a) * math.cos(e), -math.cos(a) * math.cos(e), math.sin(e))) * dist
+    cam.rotation_euler = (target - cam.location).to_track_quat('-Z', 'Y').to_euler()
+    bpy.context.scene.render.filepath = f'{OUT}/icon-{name}.png'
+    bpy.ops.render.render(write_still=True)
+    print('DONE icon', name)
+
+
 for kind, name in JOBS:
     bpy.ops.wm.read_factory_settings(use_empty=True)
     cam = setup()
     if kind == 'mesh':
         export_mesh(name)
+        continue
+    if kind == 'icon':
+        icon, material = name.split('-')
+        render_icon(icon, material, cam)
         continue
     if kind == 'stone':
         studio()

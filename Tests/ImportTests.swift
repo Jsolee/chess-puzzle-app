@@ -570,19 +570,48 @@ final class GameLibraryTests: XCTestCase {
         XCTAssertTrue(lib.refreshErrors.isEmpty)
     }
 
-    func testLoadingOlderAsksForEarlierGamesAndStopsWhenThereAreNone() async {
+    func testTheWholeHistoryComesOnceAndIsTakenUpWhereItStopped() async {
         let lib = library()
-        lib.chessComUsername = "anna"
+        lib.chessComUsername = "Anna"
         lib.lichessUsername = "anna"
-        StubNetwork.reset(combinedRoute(months: ["2026/10": [chessComGame(1, end: 1_792_000_000), chessComGame(2, end: 1_790_000_000)], "2026/09": [chessComGame(3, end: 1_788_000_000)]], stream: lichessStream))
-        await lib.refresh()
-        let before = lib.games.count
-        XCTAssertGreaterThan(before, 0)
-        StubNetwork.reset(combinedRoute(months: ["2026/10": [chessComGame(1, end: 1_792_000_000)], "2026/09": []], stream: lichessStream))
-        await lib.loadOlder()
-        XCTAssertEqual(lib.games.count, before, "the same games again are nothing new")
-        XCTAssertTrue(lib.reachedOldest)
-        XCTAssertTrue(StubNetwork.urls.contains { $0.contains("until=") }, "Lichess is asked for earlier ones")
+        let months = ["2026/10": [chessComGame(1, end: 1_792_000_000)], "2026/09": [chessComGame(2, end: 1_788_000_000)], "2018/01": [chessComGame(3, end: 1_515_000_000)]]
+        StubNetwork.reset(combinedRoute(months: months, stream: lichessStream))
+        await lib.importHistory()
+        XCTAssertNil(lib.historyError)
+        XCTAssertNil(lib.importing)
+        XCTAssertEqual(lib.games.filter { $0.source == .chessCom }.count, 3, "every month, however old")
+        XCTAssertGreaterThan(lib.games.filter { $0.source == .lichess }.count, 0)
+        XCTAssertEqual(lib.games.map(\.date), lib.games.map(\.date).sorted(by: >), "newest first")
+        XCTAssertEqual(library().games.count, lib.games.count, "saved")
+
+        StubNetwork.reset(combinedRoute(months: months, stream: lichessStream))
+        await lib.importHistory()
+        XCTAssertFalse(StubNetwork.urls.contains { $0.hasSuffix("2018/01") || $0.hasSuffix("2026/09") }, "months already brought")
+        XCTAssertTrue(StubNetwork.urls.contains { $0.hasSuffix("2026/10") }, "the month still being played")
+        let asked = StubNetwork.urls.filter { $0.contains("lichess.org") }
+        XCTAssertFalse(asked.isEmpty, "what was played since is still asked for")
+        XCTAssertTrue(asked.allSatisfy { $0.contains("since=") }, "but not the history again")
+    }
+
+    func testStatisticsAddUpWhatTheGamesSay() {
+        func game(_ result: String, mine: Side, rating: Int, rival: Int, end: Termination) -> ImportedGame {
+            ImportedGame(id: UUID().uuidString, source: .lichess, white: "a", black: "b",
+                         whiteRating: mine == .white ? rating : rival, blackRating: mine == .black ? rating : rival, mySide: mine,
+                         result: result, termination: end, timeClass: .blitz, date: Date(timeIntervalSince1970: 1_700_000_000 + Double(rating)), pgn: "")
+        }
+        let stats = GameStats(games: [game("1-0", mine: .white, rating: 1520, rival: 1700, end: .checkmate),
+                                      game("1-0", mine: .black, rating: 1500, rival: 1500, end: .timeout),
+                                      game("1/2-1/2", mine: .black, rating: 1490, rival: 1300, end: .repetition),
+                                      game("*", mine: .white, rating: 1480, rival: 1300, end: .other)])
+        XCTAssertEqual(stats.all, .init(wins: 1, draws: 1, losses: 1), "unfinished games don't count")
+        XCTAssertEqual(stats.white.rate, 1)
+        XCTAssertEqual(stats.black.rate, 0.25)
+        XCTAssertEqual(stats.wonBy, [.checkmate: 1])
+        XCTAssertEqual(stats.lostBy, [.timeout: 1])
+        XCTAssertEqual(stats.against[.stronger]?.wins, 1)
+        XCTAssertEqual(stats.against[.weaker]?.draws, 1)
+        XCTAssertEqual(stats.best, 1520)
+        XCTAssertEqual(stats.rating.map(\.value), [1490, 1500, 1520], "oldest first")
     }
 
     func testStaleRefreshAsksOnlyAfterFiveMinutesOrANewName() async {

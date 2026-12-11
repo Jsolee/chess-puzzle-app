@@ -15,9 +15,11 @@ enum WidgetSnapshot {
         data.streak = DailyStreak(days: days, today: today).current
         data.showStreak = UserDefaults.standard.object(forKey: "showStreak") as? Bool ?? true
         let progress = Progress.shared, (got, of) = progress.stoneProgress, ready = progress.waiting > 0
-        let offered = progress.gifts.first?.mineral ?? Cutting.offer(progress.held).first
-        let stone = Subject.rough(offered ?? .obsidian), fill = ready || offered == nil ? 1 : Double(got) / Double(of)
-        data.gem = .init(art: stone.art, stone: stone.mineral.rawValue, title: offered == nil ? String(localized: "Tens les 72 figures") : stone.title, fill: fill, level: stone.level(fill), left: offered == nil ? -1 : ready ? 0 : of - got,
+        let gift = progress.gifts.first, wonder = gift?.wonder
+        let offered = wonder == nil ? gift?.mineral ?? Cutting.offer(progress.held).first : nil
+        // With the minerals done what fills is a find; the widget has no picture of those, so an opal stands in.
+        let stone = Subject.rough(offered ?? .opal), fill = ready ? 1 : Double(got) / Double(of)
+        data.gem = .init(art: stone.art, stone: stone.mineral.rawValue, title: offered != nil ? stone.title : wonder.map { $0.isMonthly ? $0.name : String(localized: "Una troballa per tallar") } ?? String(localized: "Una troballa en camí"), fill: fill, level: stone.level(fill), left: ready ? 0 : of - got,
                          trainedDay: Progress.shared.trainedToday ? today : 0)
         if !data.puzzles.contains(where: { $0.day == today + daysAhead - 1 }) {
             data.puzzles = (0..<daysAhead).compactMap { mate(day: today + $0) }
@@ -72,6 +74,10 @@ enum WidgetSnapshot {
     /// A position read by Visual Intelligence, on its way to the editor.
     var fen: String?
     var failure: Failure?
+    /// What the tab bar's button asked for.
+    var profile = false
+    var addingGame = false
+    var editingAccounts = false
     /// The code of an invitation link, waiting until there is a screen to ask on.
     var invitation: String?
 }

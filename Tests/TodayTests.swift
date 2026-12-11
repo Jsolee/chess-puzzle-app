@@ -95,7 +95,7 @@ final class TodayTests: XCTestCase {
         let p = Progress(url: url)
         XCTAssertEqual(p.gifts, [])
         for day in 0..<5 { p.recordAnalysis(on: Date(timeIntervalSince1970: 1_700_000_000 + Double(day) * 86_400)) }
-        XCTAssertEqual(p.gifts.map(\.code), ["p-emerald", "n-emerald"], "two and five days of analysis")
+        XCTAssertEqual(p.gifts.filter { $0.wonder == nil }.map(\.code), ["p-emerald", "n-emerald"], "two and five days of analysis")
         p.recordRush("three", score: 8)
         XCTAssertTrue(p.gifts.contains(Figure(piece: .pawn, mineral: .ruby)))
         p.recordGame(against: "jade", won: true, stars: 3)
@@ -110,11 +110,74 @@ final class TodayTests: XCTestCase {
         XCTAssertEqual(p.done(.friends), 4, "a new code adds to those already counted")
         p.recordGame(against: "sapphire", won: true, stars: 1)
         XCTAssertEqual(Mineral.sapphire.goal(done: 0, held: p.held)?.contains("60"), true, "a pawn already won is not promised again")
-        let first = p.gifts[0]
+        let first = p.gifts.first { $0.wonder == nil }!
         XCTAssertTrue(p.open(first))
         XCTAssertFalse(p.open(first))
         XCTAssertTrue(Progress(url: url).figures.contains(first))
         XCTAssertFalse(Progress(url: url).gifts.contains(first))
+    }
+
+    func testTheWeekAsksThreeThingsAndPaysEachOnce() {
+        let calendar = Calendar.current
+        let monday = calendar.date(from: DateComponents(year: 2027, month: 3, day: 1, hour: 12))!
+        let day = { (n: Int) in calendar.date(byAdding: .day, value: n, to: monday)! }
+        XCTAssertEqual(Mission.week(of: day(6)), Mission.week(of: monday), "Sunday closes the week")
+        XCTAssertEqual(Mission.week(of: day(-1)), Mission.week(of: monday) - 1)
+        XCTAssertEqual(Mission.daysLeft(in: monday), 7)
+        for week in 100_000..<100_200 {
+            XCTAssertEqual(Set(Mission.of(week: week, online: true).map(\.kind)).count, 3)
+            XCTAssertFalse(Mission.of(week: week, online: false).contains { $0.kind == .online })
+        }
+
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("progress-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let p = Progress(url: url)
+        for mission in p.missions(on: monday) {
+            let goal = mission.kind.goal
+            switch mission.kind {
+            case .puzzles, .rush: p.recordRush("three", score: goal, on: monday)
+            case .daily: for n in 0..<goal { p.recordDaily(on: day(n)) }
+            case .guardians: for _ in 0..<goal { p.recordGame(against: "jade", won: true, stars: 1, on: monday) }
+            case .online: p.noteOnlineWins(goal, on: monday)
+            case .analysis: for n in 0..<goal { p.recordAnalysis(on: day(n)) }
+            case .lessons: for _ in 0..<goal { p.noteLesson(on: monday) }
+            case .openings: for n in 0..<goal { p.recordDrill("O0\(n)", clean: true, on: monday) }
+            case .coordinates: p.recordCoordinates(goal, on: monday)
+            }
+        }
+        XCTAssertTrue(p.missions(on: monday).allSatisfy { p.isPaid($0, on: monday) })
+        XCTAssertEqual(p.monthly(on: monday).count, 3, "a piece of March's gem for each")
+        XCTAssertEqual(p.gifts.filter { $0.wonder?.isMonthly == false }.count, 1, "and a find for the three")
+        let gifts = p.gifts.count
+        p.noteLesson(on: day(1))
+        XCTAssertEqual(Progress(url: url).gifts.count, gifts, "paid once")
+        p.noteLesson(on: day(7))
+        p.noteLesson(on: day(6))
+        XCTAssertEqual(p.value(.lessons, on: day(7)), 1, "a late note for last week leaves this one alone")
+    }
+
+    func testStonesNeverRunOut() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("progress-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: url) }
+        Progress(url: url).trainToday()
+        var stored = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        let today = PuzzleStore.dayNumber(Date())
+        stored["trained"] = (0..<40).map { today - $0 }
+        stored["stonesCut"] = 0
+        stored["figures"] = Mineral.allCases.flatMap { m in PieceKind.allCases.map { Figure(piece: $0, mineral: m).code } }
+        stored["gifts"] = [String]()
+        try JSONSerialization.data(withJSONObject: stored).write(to: url)
+
+        let p = Progress(url: url)
+        XCTAssertEqual(p.gifts.count, Cutting.stones(at: p.points), "every full stone holds a find")
+        XCTAssertGreaterThan(p.gifts.count, 5)
+        XCTAssertEqual(Set(p.gifts.map(\.code)).count, p.gifts.count)
+        let find = p.gifts[0]
+        XCTAssertEqual(Figure(code: find.code), find)
+        XCTAssertTrue(p.open(find))
+        XCTAssertEqual(p.wonders, [find])
+        XCTAssertEqual(p.figures.count, 72, "finds don't count among the seventy-two")
+        XCTAssertEqual(Set((1...500).map { Wonder(seed: $0).name }).count > 200, true, "they don't all look alike")
     }
 
     func testTheSeriesUnderWayAreOfferedFirst() {

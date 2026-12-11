@@ -8,7 +8,9 @@ enum OpeningNames {
         guard let lang = language, let dict = Dict.all[lang] else { return english }
         if let whole = dict.whole[english] { return whole }
         let (head, rest) = split(english)
-        var out = capitalized(dict.whole[head] ?? segment(head, dict))
+        // "King's Indian Attack, with Bf5": the family, then what tells it apart.
+        let parts = head.components(separatedBy: ", ")
+        var out = capitalized(parts.map { segment($0, dict) }.joined(separator: ", "))
         if let rest {
             out += ": " + rest.components(separatedBy: ", ").map { segment($0, dict) }.joined(separator: ", ")
         }
@@ -24,14 +26,17 @@ enum OpeningNames {
 
     /// One part of a name, e.g. "Two Knights Variation" → "variant dels dos cavalls".
     static func segment(_ text: String, _ d: Dict) -> String {
+        if let whole = d.whole[text] { return whole }
         var words = text.split(separator: " ").map(String.init)
-        if words.first == "with" { return ([d.with] + words.dropFirst()).joined(separator: " ") }
+        if words.first == "with" { return d.with + " " + segment(words.dropFirst().joined(separator: " "), d) }
         var modifier: Kind.Modifier?
         if let last = words.last, let m = Kind.Modifier(rawValue: last), words.count > 1, Kind.types[words[words.count - 2]] != nil {
             modifier = m; words.removeLast()
         }
         guard let last = words.last, let kind = Kind.types[last], let type = d.types[kind] else { return text }
         words.removeLast()
+        // "Petrov's Defense" is "defensa Petrov": the possessive goes, unless it is one the phrases know.
+        words = words.map { d.phrases[$0] == nil && $0.hasSuffix("'s") && !["King's", "Queen's", "Bishop's"].contains($0) ? String($0.dropLast(2)) : $0 }
         var adjectives: [String] = [], names: [String] = [], phrases: [String] = []
         var i = 0
         while i < words.count {
@@ -83,14 +88,22 @@ enum OpeningNames {
                          "Australian": ("australià", "australiana"), "Nimzo-Indian": ("nimzoindi", "nimzoíndia"),
                          "Bogo-Indian": ("bogoindi", "bogoíndia"), "Anglo-Indian": ("angloindi", "angloíndia"), "Anglo-Slav": ("angloeslau", "angloeslava"),
                          "Quiet": ("tranquil", "tranquil·la"), "Traditional": ("tradicional", "tradicional"), "Positional": ("posicional", "posicional"),
-                         "Delayed": ("retardat", "retardada"), "Double": ("doble", "doble"), "Semi-Open": ("semiobert", "semioberta")],
-            phrases: ["King's": "de rei", "Queen's": "de dama", "Bishop's": "de l'alfil", "King's Pawn": "del peó de rei",
+                         "Delayed": ("retardat", "retardada"), "Double": ("doble", "doble"), "Semi-Open": ("semiobert", "semioberta"),
+                         "Basque": ("basc", "basca"), "Russian": ("rus", "russa")],
+            phrases: ["Two Pawns": "dels dos peons", "Amazon": "de l'amazona", "King's": "de rei", "Queen's": "de dama", "Bishop's": "de l'alfil", "King's Pawn": "del peó de rei",
                       "Queen's Pawn": "del peó de dama", "King's Knight": "del cavall de rei", "Two Knights": "dels dos cavalls",
                       "Three Knights": "dels tres cavalls", "Four Knights": "dels quatre cavalls", "Four Pawns": "dels quatre peons",
                       "Exchange": "del canvi", "Advance": "de l'avanç", "Fianchetto": "del fianchetto", "Dragon": "del drac",
                       "Center": "del centre", "Wing": "de l'ala", "Elephant": "de l'elefant", "Lion": "del lleó", "Rat": "de la rata",
                       "Hippopotamus": "de l'hipopòtam", "Kangaroo": "del cangur", "Pterodactyl": "del pterodàctil"],
-            whole: ["Ruy Lopez": "Obertura espanyola", "Giuoco Piano": "Giuoco piano"],
+            whole: ["Ruy Lopez": "Obertura espanyola", "Giuoco Piano": "Giuoco piano", "London System": "Sistema de Londres",
+                    "Queen's Pawn": "Peó de dama", "Closed": "tancada", "Open": "oberta", "Exchange": "del canvi", "Advance": "de l'avanç",
+                    "Classical": "clàssica", "Modern": "moderna", "Accelerated": "accelerada", "Old Benoni": "Benoni antiga",
+                    "King's English": "anglesa de rei", "Delayed Exchange": "canvi retardat", "Deferred Fianchetto": "fianchetto diferit",
+                    "Reversed Sicilian": "siciliana invertida", "Reversed Closed Sicilian": "siciliana tancada invertida",
+                    "Queen's Knight": "cavall de dama", "Three Knights": "dels tres cavalls", "Four Knights": "dels quatre cavalls",
+                    "Slav Indian": "Índia eslava", "East Indian Defense": "Defensa índia oriental", "English Orangutan": "Orangutan anglès",
+                    "Queen's Indian Accelerated": "Índia de dama accelerada", "Pseudo Queen's Indian Defense": "Defensa pseudoíndia de dama"],
             with: "amb")
 
         static let es = Dict(
@@ -112,14 +125,22 @@ enum OpeningNames {
                          "Australian": ("australiano", "australiana"), "Nimzo-Indian": ("nimzoindio", "nimzoindia"),
                          "Bogo-Indian": ("bogoindio", "bogoindia"), "Anglo-Indian": ("angloindio", "angloindia"), "Anglo-Slav": ("angloeslavo", "angloeslava"),
                          "Quiet": ("tranquilo", "tranquila"), "Traditional": ("tradicional", "tradicional"), "Positional": ("posicional", "posicional"),
-                         "Delayed": ("retrasado", "retrasada"), "Double": ("doble", "doble"), "Semi-Open": ("semiabierto", "semiabierta")],
-            phrases: ["King's": "de rey", "Queen's": "de dama", "Bishop's": "del alfil", "King's Pawn": "de peón de rey",
+                         "Delayed": ("retrasado", "retrasada"), "Double": ("doble", "doble"), "Semi-Open": ("semiabierto", "semiabierta"),
+                         "Basque": ("vasco", "vasca"), "Russian": ("ruso", "rusa")],
+            phrases: ["Two Pawns": "de los dos peones", "Amazon": "de la amazona", "King's": "de rey", "Queen's": "de dama", "Bishop's": "del alfil", "King's Pawn": "de peón de rey",
                       "Queen's Pawn": "de peón de dama", "King's Knight": "del caballo de rey", "Two Knights": "de los dos caballos",
                       "Three Knights": "de los tres caballos", "Four Knights": "de los cuatro caballos", "Four Pawns": "de los cuatro peones",
                       "Exchange": "del cambio", "Advance": "del avance", "Fianchetto": "del fianchetto", "Dragon": "del dragón",
                       "Center": "del centro", "Wing": "del ala", "Elephant": "del elefante", "Lion": "del león", "Rat": "de la rata",
                       "Hippopotamus": "del hipopótamo", "Kangaroo": "del canguro", "Pterodactyl": "del pterodáctilo"],
-            whole: ["Ruy Lopez": "Apertura española", "Giuoco Piano": "Giuoco piano"],
+            whole: ["Ruy Lopez": "Apertura española", "Giuoco Piano": "Giuoco piano", "London System": "Sistema de Londres",
+                    "Queen's Pawn": "Peón de dama", "Closed": "cerrada", "Open": "abierta", "Exchange": "del cambio", "Advance": "del avance",
+                    "Classical": "clásica", "Modern": "moderna", "Accelerated": "acelerada", "Old Benoni": "Benoni antigua",
+                    "King's English": "inglesa de rey", "Delayed Exchange": "cambio retrasado", "Deferred Fianchetto": "fianchetto diferido",
+                    "Reversed Sicilian": "siciliana invertida", "Reversed Closed Sicilian": "siciliana cerrada invertida",
+                    "Queen's Knight": "caballo de dama", "Three Knights": "de los tres caballos", "Four Knights": "de los cuatro caballos",
+                    "Slav Indian": "India eslava", "East Indian Defense": "Defensa india oriental", "English Orangutan": "Orangután inglés",
+                    "Queen's Indian Accelerated": "India de dama acelerada", "Pseudo Queen's Indian Defense": "Defensa pseudoindia de dama"],
             with: "con")
     }
 }

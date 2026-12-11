@@ -64,7 +64,7 @@ struct RootView: View {
     var body: some View {
         // The system bar is glass on iOS 26 and can't be made flat, so it's hidden and ours sits in its place.
         TabView(selection: $tab) {
-            Tab("Avui", systemImage: "house.fill", value: 0) { tabContent(TodayView(openTab: { tab = $0 })) }
+            Tab("Avui", systemImage: "house.fill", value: 0) { tabContent(NavigationStack { TodayView(openTab: { tab = $0 }).safeAreaPadding(.bottom, ScachsTabBar.height) }) }
             Tab("Entrena", systemImage: "bolt.fill", value: 1) { tabContent(NavigationStack { TrainView().safeAreaPadding(.bottom, ScachsTabBar.height) }) }
             Tab("Partides", systemImage: "flag.checkered", value: 2) { tabContent(GamesView()) }
         }
@@ -87,6 +87,7 @@ struct RootView: View {
                 Task { await Invites.catchUp() }
             }
         }
+        .sheet(isPresented: $share.profile) { ProfileView().presentationDragIndicator(.visible) }
         .fullScreenCover(item: $share.game) { game in
             NavigationStack { ReviewView(game: game) }
         }
@@ -114,7 +115,8 @@ struct RootView: View {
             switch ScreenshotScene.value {
             case "train", "path", "openings", "lesson", "chart", "puzzles", "guardian", "duel", "rush", "rushdoors", "coordinates", "drill": tab = 1
             case "review", "walk", "unlock": share.game = GameLibrary.shared.games.first(where: \.reviewed)
-            case "games", "atlas": tab = 2
+            case "games", "atlas", "stats": tab = 2
+            case "profile": share.profile = true
             default: break
             }
         }
@@ -135,7 +137,8 @@ struct TabBarHidden: PreferenceKey {
     static func reduce(value: inout Bool, nextValue: () -> Bool) { value = value || nextValue() }
 }
 
-/// Three places in a small pill of Liquid Glass. Only where you are is named.
+/// Three places in a small pill of Liquid Glass, only where you are named, and beside it what you'd otherwise reach
+/// to the top of the screen for: your profile, or adding games.
 private struct ScachsTabBar: View {
     static let height: CGFloat = 66
     @Binding var tab: Int
@@ -165,17 +168,64 @@ private struct ScachsTabBar: View {
         }
         .padding(5)
         .glassEffect(.regular, in: Capsule())
+        .overlay(alignment: .trailing) { action.offset(x: 66) }
+        .padding(.trailing, 66)
         .padding(.top, 8)
         .frame(maxWidth: .infinity)
         .animation(Motion.state, value: tab)
     }
+
+    @ViewBuilder private var action: some View {
+        let share = ShareCenter.shared
+        if tab == 2 {
+            Menu {
+                Button("Afegeix una partida", systemImage: "plus") { share.addingGame = true }
+                Button("Comptes", systemImage: "person.2") { share.editingAccounts = true }
+            } label: { round("plus") }
+            .accessibilityLabel("Afegeix una partida")
+        } else {
+            Button { share.profile = true } label: { round("person.fill") }.buttonStyle(.plain).accessibilityLabel("Tu")
+        }
+    }
+
+    private func round(_ icon: String) -> some View {
+        Image(systemName: icon).font(.system(size: 19, weight: .semibold)).foregroundStyle(Theme.tin)
+            .frame(width: 56, height: 56).glassEffect(.regular.interactive(), in: Circle()).contentShape(Circle())
+    }
 }
 
-/// Screens that hide the system bar for their own still go back with a swipe from the edge.
+/// A game under way leaves only the edge, which is deliberate: a stray drag mustn't end it.
+@MainActor enum SwipeBack {
+    static var edgeOnly = false
+}
+
+extension View {
+    func swipeBackFromEdgeOnly() -> some View {
+        onAppear { SwipeBack.edgeOnly = true }.onDisappear { SwipeBack.edgeOnly = false }
+    }
+}
+
+/// Screens that hide the system bar for their own still go back with a swipe, from the edge or from anywhere.
 extension UINavigationController: @retroactive UIGestureRecognizerDelegate {
     override open func viewDidLoad() {
         super.viewDidLoad()
         interactivePopGestureRecognizer?.delegate = self
+        interactiveContentPopGestureRecognizer?.delegate = self
     }
-    public func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool { viewControllers.count > 1 }
+    public func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+        guard viewControllers.count > 1 else { return false }
+        // From the middle of the screen only a clearly rightward drag counts, so scrolling stays scrolling.
+        if gestureRecognizer === interactiveContentPopGestureRecognizer, let pan = gestureRecognizer as? UIPanGestureRecognizer {
+            let v = pan.velocity(in: view)
+            guard !SwipeBack.edgeOnly, v.x > 0, v.x > abs(v.y) * 1.5 else { return false }
+            // A row scrolled along keeps the drag, to scroll back.
+            var under = view.hitTest(pan.location(in: view), with: nil)
+            while let next = under {
+                if let row = next as? UIScrollView, row.contentSize.width > row.bounds.width + 1, row.contentOffset.x > 1 - row.adjustedContentInset.left { return false }
+                under = next.superview
+            }
+            return true
+        }
+        return true
+    }
 }

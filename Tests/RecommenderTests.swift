@@ -28,19 +28,30 @@ final class RecommenderTests: XCTestCase {
     }
 
     func testAllLessonsLoad() {
-        XCTAssertEqual(lessons.count, 70)
-        XCTAssertEqual(LessonLibrary.sections.flatMap(\.lessonIDs).count, 70)
+        XCTAssertEqual(lessons.count, 96)
+        XCTAssertEqual(LessonLibrary.sections.flatMap(\.lessonIDs).count, 96)
     }
 
     func testOpeningsReadTheirLineFromMoveOne() throws {
         let entries = OpeningEntry.all
-        XCTAssertEqual(entries.count, 20)
+        XCTAssertEqual(entries.count, 46)
+        for entry in entries { XCTAssertNotNil(entry.family, "\(entry.id) is not a line of the book") }
+        let shared = Dictionary(grouping: entries) { $0.family ?? "" }.filter { $0.value.count > 1 }.mapValues { $0.map(\.id) }
+        XCTAssertEqual(shared, [:], "two lessons for one opening")
+        XCTAssertEqual(OpeningEntry.teaching("Italian Game: Two Knights Defense", in: entries)?.id, "O01")
+        XCTAssertEqual(OpeningEntry.teaching("Portuguese Opening: Miguel Gambit", in: entries)?.id, "O21")
+        XCTAssertEqual(OpeningEntry.teaching("Queen's Pawn Game: Colle System", in: entries)?.id, "O46")
+        XCTAssertEqual(OpeningEntry.teaching("Queen's Pawn Game: London System", in: entries)?.id, "O04")
+        XCTAssertEqual(OpeningEntry.teaching("Danish Gambit", in: entries)?.id, "O30")
+        XCTAssertEqual(OpeningEntry.teaching("Queen's Gambit Accepted: Old Variation", in: entries)?.id, "O32")
+        XCTAssertNil(OpeningEntry.teaching("Grob Opening", in: entries))
+        for line in OpeningLine.all.prefix(200) { XCTAssertNotNil(OpeningLine.named(line.name)) }
         let italian = try XCTUnwrap(entries.first { $0.id == "O01" })
         XCTAssertEqual(Array(italian.line.prefix(5)), ["e4", "e5", "Nf3", "Nc6", "Bc4"])
         XCTAssertEqual(italian.side, .white)
         XCTAssertEqual(entries.first { $0.id == "O06" }?.side, .black)
         XCTAssertTrue(entries.allSatisfy { !$0.essence.isEmpty && Position(fen: $0.fen) != nil })
-        XCTAssertEqual(Set(entries.map { $0.line.first ?? "" }), ["e4", "d4", "c4", "Nf3"])
+        XCTAssertEqual(Set(entries.map { $0.line.first ?? "" }), ["e4", "d4", "c4", "Nf3", "b3", "f4"])
     }
 
     @MainActor func testAMissedQuestionComesBackBeforeTheTest() throws {

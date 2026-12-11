@@ -173,7 +173,8 @@ struct RushView: View {
             BarButton(systemImage: "xmark", label: "Tanca") { dismiss() }.padding(.horizontal, 14)
         }
         .onDisappear { model.leave() }
-        .sheet(item: $looking) { SolutionView(puzzle: $0.puzzle) }
+        .swipeBackFromEdgeOnly()
+        .sheet(item: $looking) { SolutionView(puzzle: $0.puzzle).laidOver() }
         #if DEBUG
         .onAppear { if ScreenshotScene.is("rush") { model.start(.three) } }
         #endif

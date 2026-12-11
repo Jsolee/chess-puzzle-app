@@ -5,7 +5,8 @@ usage: engine_check_lessons.py --stockfish PATH [--cache FILE] [--nodes 1000000]
 
 Rules enforced with the engine (nodes per search, default 1M):
   find, guided, test items  every accepted move is the engine's best or within 30 cp; goal.mate is met exactly.
-                            In an opening lesson, watch and guided moves are theory and may lose up to 80 cp (gambits).
+                            In an opening lesson, watch and guided moves are theory and may lose up to 80 cp (gambits),
+                            100 in the Blackmar-Diemer.
                             With goal.win, a move that stays at +300 or more passes and is printed as a note.
   find                      other moves within 30 cp of best must be listed in ok (ALT), except with goal win or draw,
                             where the runner asks the engine about unlisted moves
@@ -74,6 +75,32 @@ SYLLABUS = {
     "O18": (1500, [], {"opening": 1}, "openings"),
     "O19": (1700, [], {"opening": 1}, "openings"),
     "O20": (1300, [], {"opening": 1}, "openings"),
+    "O21": (1000, [], {"opening": 1}, "openings"),
+    "O22": (1100, [], {"opening": 1}, "openings"),
+    "O23": (1200, [], {"opening": 1}, "openings"),
+    "O24": (1100, [], {"opening": 1}, "openings"),
+    "O25": (900, [], {"opening": 1}, "openings"),
+    "O26": (850, [], {"opening": 1}, "openings"),
+    "O27": (900, [], {"opening": 1}, "openings"),
+    "O28": (1000, [], {"opening": 1}, "openings"),
+    "O29": (900, [], {"opening": 1}, "openings"),
+    "O30": (950, [], {"opening": 1}, "openings"),
+    "O31": (1100, [], {"opening": 1}, "openings"),
+    "O32": (1100, [], {"opening": 1}, "openings"),
+    "O33": (1400, [], {"opening": 1}, "openings"),
+    "O34": (1200, [], {"opening": 1}, "openings"),
+    "O35": (1300, [], {"opening": 1}, "openings"),
+    "O36": (1300, [], {"opening": 1}, "openings"),
+    "O37": (1300, [], {"opening": 1}, "openings"),
+    "O38": (1400, [], {"opening": 1}, "openings"),
+    "O39": (1100, [], {"opening": 1}, "openings"),
+    "O40": (900, [], {"opening": 1}, "openings"),
+    "O41": (1000, [], {"opening": 1}, "openings"),
+    "O42": (1000, [], {"opening": 1}, "openings"),
+    "O43": (1100, [], {"opening": 1}, "openings"),
+    "O44": (1000, [], {"opening": 1}, "openings"),
+    "O45": (700, [], {"opening": 1}, "openings"),
+    "O46": (900, [], {"opening": 1}, "openings"),
     "E01": (700, [], {"mate": 1}, "endgames"),
     "E02": (800, [], {"mate": 1}, "endgames"),
     "E03": (1000, [], {"pawnEndgame": 1}, "endgames"),
@@ -94,7 +121,7 @@ SYLLABUS = {
     "L29": (1300, [], {"pawnEndgame": .8, "zugzwang": .2}, "endgames"),
     "L30": (1500, ["L29"], {"rookEndgame": 1}, "endgames"),
 }
-HAND_TESTS = {"L02", "L29", "L30", "R01", "R02", "R03", "O01", "O02", "O03", "O04", "O05", "O06", "O07", "O08", "O09", "O10", "O11", "O12", "O13", "O14", "O15", "O16", "O17", "O18", "O19", "O20", "E01", "E02", "E03", "E04", "E05", "E06", "M01", "M02", "M03", "M04", "M05", "M06", "A01", "A02", "A03", "A04", "A05"}
+HAND_TESTS = {"L02", "L29", "L30", "R01", "R02", "R03", "O01", "O02", "O03", "O04", "O05", "O06", "O07", "O08", "O09", "O10", "O11", "O12", "O13", "O14", "O15", "O16", "O17", "O18", "O19", "O20", "O21", "O22", "O23", "O24", "O25", "O26", "O27", "O28", "O29", "O30", "O31", "O32", "O33", "O34", "O35", "O36", "O37", "O38", "O39", "O40", "O41", "O42", "O43", "O44", "O45", "O46", "E01", "E02", "E03", "E04", "E05", "E06", "M01", "M02", "M03", "M04", "M05", "M06", "A01", "A02", "A03", "A04", "A05"}
 
 # ---- chess core -------------------------------------------------------------
 def sqn(s): return "abcdefgh"[s % 8] + str(s // 8 + 1)
@@ -465,7 +492,7 @@ def engine_move_checks(p, ok, step, where, r, o):
     for u in ok:
         s_ = o.search(fen, [u])[0]
         loss = 0 if u == best["move"] else best["v"] - s_["v"]  # same move: two searches differ only by noise
-        if loss > (80 if step.get("book") else 30):
+        if loss > (step.get("book") if step.get("book") else 30):
             # Won endings the engine cannot finish without tablebases give noisy scores in the hundreds: keeping the win is the test.
             if goal.get("win") and s_["v"] >= 300:
                 r.notes.append(f"{where}: {u} {fmt(s_['v'])} keeps the win, best {best['move']} {fmt(best['v'])}")
@@ -586,7 +613,8 @@ def check_lesson(path, o):
     fens, cur = set(), None
     for i, step in enumerate(d["steps"]):
         t, where = step.get("t"), f"{lid} step{i + 1} {step.get('t')}"
-        if d.get("section") == "openings" and t in ("watch", "guided"): step = dict(step, book=True)
+        # The Blackmar-Diemer is its 2.e4, which costs about 90 cp: the lesson teaches how to meet it.
+        if d.get("section") == "openings" and t in ("watch", "guided"): step = dict(step, book=100 if d.get("id") == "O41" else 80)
         if t not in ("explain", "watch", "guided", "find", "tap", "choose", "recap", "test"):
             r.err(f"{where}: unknown step type")
             continue
@@ -624,7 +652,7 @@ def check_lesson(path, o):
                     allowed = step.get("shows", {}).get("mistakeAt")
                     if allowed == j:
                         if best["v"] - s_["v"] < 100: r.err(f"{where}: line[{j}] {u} shown as a mistake but only loses {best['v'] - s_['v']}")
-                    elif u != best["move"] and best["v"] - s_["v"] > (80 if step.get("book") else 50) and best["v"] > -600:
+                    elif u != best["move"] and best["v"] - s_["v"] > (step.get("book") if step.get("book") else 50) and best["v"] > -600:
                         if (step.get("goal") or {}).get("win") and s_["v"] >= 300:
                             r.notes.append(f"{where}: line[{j}] {u} {fmt(s_['v'])} keeps the win, best {best['move']} {fmt(best['v'])}")
                         else:

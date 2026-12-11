@@ -59,7 +59,7 @@ struct ThemesView: View {
             }
             .navigationTransition(.zoom(sourceID: pick.theme, in: zoom))
         }
-        .fullScreenCover(item: $focus) { PuzzleView(focus: [$0.theme]) }
+        .fullScreenCover(item: $focus) { PuzzleView(focus: [$0.theme]).laidOver() }
         .overlay { if let l = levelUp { LevelUp(level: l, mastered: mastered.count) { withAnimation(Motion.state) { levelUp = nil } }.transition(.opacity) } }
         .onAppear { remember(mastered, level) }
         .onChange(of: mastered.count) { remember(mastered, level) }

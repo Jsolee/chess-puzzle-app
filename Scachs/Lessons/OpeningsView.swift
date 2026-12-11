@@ -9,6 +9,8 @@ struct OpeningEntry: Identifiable {
     let side: Side
     let fen: String
     let essence: String
+    /// The family of the book it teaches.
+    let family: String?
     var id: String { meta.id }
 
     init?(meta: LessonMeta, lesson: Lesson) {
@@ -27,6 +29,29 @@ struct OpeningEntry: Identifiable {
         side = guided.flatMap { starts[$0]?.side } ?? .white
         self.fen = fen
         essence = recap.say?.text ?? ""
+        // By the moves as played, not by the position reached: the Réti and the Bishop's Opening transpose into others.
+        family = OpeningLine.name(after: lesson.steps[i].line ?? []).map { Self.key($0.name) }
+    }
+
+    /// The family, or "family: variation" where the family says nothing, as with the two pawn games.
+    static func key(_ name: String) -> String {
+        for system in ["London System", "Colle System"] where name.contains(system) { return system }
+        let family = Repertoire.family(name)
+        return family.hasSuffix("Pawn Game") ? String(name.split(separator: ",")[0]) : family
+    }
+
+    /// The lesson that teaches this opening, if there is one: "Queen's Pawn Game: Colle System" is the Colle's.
+    static func teaching(_ name: String, in entries: [OpeningEntry]) -> OpeningEntry? {
+        let key = key(name)
+        // A gambit's lesson covers it taken or not, unless each way has its own, as the queen's gambit does.
+        let bare = { (s: String) in s.replacingOccurrences(of: " Accepted", with: "").replacingOccurrences(of: " Declined", with: "") }
+        return entries.first { $0.family == key }
+            // "Queen's Pawn Game: Colle System" is the Colle's; "Polish Opening: Dutch Defense" is not the Dutch's.
+            ?? entries.first { entry in
+                guard let family = Repertoire.family(name).hasSuffix("Pawn Game") || name.hasPrefix("Indian Defense") ? entry.family : nil else { return false }
+                return name.hasSuffix(": \(family)") || name.contains(": \(family),")
+            }
+            ?? entries.first { $0.family.map(bare) == bare(key) }
     }
 
     static var all: [OpeningEntry] {
@@ -45,17 +70,35 @@ struct OpeningsView: View {
     let done: Set<String>
     let open: (LessonMeta) -> Void
     @State private var drilling = false
+    @State private var searching = false
+    @State private var first = "e2e4"
+    #if DEBUG
+    @State private var shot: OpeningRef?
+    #endif
 
     var body: some View {
+        // One tree per first move: all of them in one would be screens long.
+        let shown = entries.filter { first.isEmpty ? !["e2e4", "d2d4"].contains($0.moves.first) : $0.moves.first == first }
         VStack(alignment: .leading, spacing: 0) {
-            Text("Vint maneres de començar una partida. Cada branca és una jugada; segueix-la fins al nom i aprèn-la.")
+            Text("\(entries.count) maneres de començar una partida. Cada branca és una jugada; segueix-la fins al nom i aprèn-la.")
                 .font(Theme.text(17)).foregroundStyle(Theme.quiet).fixedSize(horizontal: false, vertical: true)
             Button { drilling = true } label: { Text("Practica de memòria") }.buttonStyle(.plaque).padding(.top, 14)
-                .fullScreenCover(isPresented: $drilling) { OpeningDrillView() }
-            OpeningTree(entries: entries, done: done, open: open).padding(.top, 22)
+                .fullScreenCover(isPresented: $drilling) { OpeningDrillView().laidOver() }
+            Button { searching = true } label: {
+                Label("Busca qualsevol obertura", systemImage: "magnifyingglass").font(Theme.text(16, .semibold)).foregroundStyle(Theme.gold)
+                    .frame(maxWidth: .infinity, minHeight: 48)
+            }
+            .sheet(isPresented: $searching) { OpeningIndexView().presentationDragIndicator(.visible) }
+            SectionPicker(items: [("Peó de rei", "e2e4"), ("Peó de dama", "d2d4"), ("Altres", "")], selection: $first).padding(.top, 8)
+            OpeningTree(entries: shown, done: done, open: open).id(first).padding(.top, 22)
             SectionTitle("Totes").padding(.top, 34).padding(.bottom, 4)
-            ForEach(entries) { row($0) }
+            ForEach(shown) { row($0) }
         }
+        #if DEBUG
+        // `-opening "Portuguese Opening"` goes straight to its page, for screenshots.
+        .onAppear { shot = UserDefaults.standard.string(forKey: "opening").map { OpeningRef(name: $0) } }
+        .sheet(item: $shot) { OpeningPage(opening: $0).presentationDragIndicator(.visible) }
+        #endif
     }
 
     private func row(_ e: OpeningEntry) -> some View {
@@ -152,7 +195,8 @@ private struct OpeningTree: View {
         var y: CGFloat = 0
     }
 
-    /// Each line cut at its shortest prefix no other opening shares, then merged into a trie in lesson order.
+    /// Each line cut at its shortest prefix no other opening shares, merged into a trie in lesson order, and then
+    /// without the moves nobody branches from: a capsule is a choice, named by the move that makes it.
     private var nodes: [Node] {
         var nodes = [Node(san: "", depth: 0)]
         for (e, entry) in entries.enumerated() {
@@ -168,6 +212,19 @@ private struct OpeningTree: View {
             }
             nodes[at].entry = e
         }
+        var short = [Node(san: "", depth: 0)]
+        func copy(_ from: Int, to: Int) {
+            for child in nodes[from].children {
+                var end = child
+                while nodes[end].children.count == 1, nodes[end].entry == nil { end = nodes[end].children[0] }
+                short.append(Node(san: nodes[child].san, depth: short[to].depth + 1, entry: nodes[end].entry))
+                let new = short.count - 1
+                short[to].children.append(new)
+                copy(end, to: new)
+            }
+        }
+        copy(0, to: 0)
+        nodes = short
         var leaf: CGFloat = 0
         func place(_ i: Int) {
             if nodes[i].children.isEmpty {

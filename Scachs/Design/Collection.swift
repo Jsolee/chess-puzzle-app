@@ -216,25 +216,46 @@ extension Mineral {
 }
 
 extension PieceKind {
+    var pieceName: String {
+        switch self {
+        case .pawn: String(localized: "El peó")
+        case .knight: String(localized: "El cavall")
+        case .bishop: String(localized: "L'alfil")
+        case .rook: String(localized: "La torre")
+        case .queen: String(localized: "La dama")
+        case .king: String(localized: "El rei")
+        }
+    }
     var artCode: String { ["p", "n", "b", "r", "q", "k"][Int(rawValue)] }
 }
 
 struct Figure: Hashable, Identifiable {
     let piece: PieceKind
+    /// Its mineral; for a gem beyond the twelve, the nearest one, which lends it cave and light.
     let mineral: Mineral
+    var wonder: Wonder?
 
     init(piece: PieceKind, mineral: Mineral) { self.piece = piece; self.mineral = mineral }
-    /// From the stored code, "n-jade".
+    init(piece: PieceKind, wonder: Wonder) { self.piece = piece; mineral = wonder.base; self.wonder = wonder }
+    /// From the stored code, "n-jade", or "n~-202701" for a gem beyond the twelve.
     init?(code: String) {
+        let special = code.split(separator: "~")
+        if special.count == 2 {
+            guard let piece = PieceKind.allCases.first(where: { $0.artCode == special[0] }), let seed = Int(special[1]), seed != 0 else { return nil }
+            self.init(piece: piece, wonder: Wonder(seed: seed))
+            return
+        }
         let parts = code.split(separator: "-")
         guard parts.count == 2, let piece = PieceKind.allCases.first(where: { $0.artCode == parts[0] }), let mineral = Mineral(rawValue: String(parts[1])) else { return nil }
         self.init(piece: piece, mineral: mineral)
     }
-    var code: String { "\(piece.artCode)-\(mineral.rawValue)" }
+    var code: String { wonder.map { "\(piece.artCode)~\($0.seed)" } ?? "\(piece.artCode)-\(mineral.rawValue)" }
     var id: String { code }
+    var light: Color { wonder?.light ?? mineral.light }
 
     var title: String {
-        switch piece {
+        if let wonder { return "\(piece.pieceName) · \(wonder.name)" }
+        return switch piece {
         case .pawn: String(localized: "El peó \(mineral.of)")
         case .knight: String(localized: "El cavall \(mineral.of)")
         case .bishop: String(localized: "L'alfil \(mineral.of)")
@@ -255,7 +276,7 @@ enum Cutting {
         return n
     }
 
-    static func count(_ mineral: Mineral, in owned: [Figure]) -> Int { owned.filter { $0.mineral == mineral }.count }
+    static func count(_ mineral: Mineral, in owned: [Figure]) -> Int { owned.filter { $0.mineral == mineral && $0.wonder == nil }.count }
     static func isComplete(_ mineral: Mineral, in owned: [Figure]) -> Bool { count(mineral, in: owned) == 6 }
 
     /// The two stones on offer: the series closest to whole first, then new ones. Only minerals that come in stones.

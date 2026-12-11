@@ -18,6 +18,8 @@ struct GemItem {
     var fade: Float = 1
     /// For a mesh in pieces: how each has moved (and shrunk) and turned.
     var shards: (move: [SIMD4<Float>], turn: [SIMD4<Float>])?
+    /// For a gem beyond the twelve minerals, what it is made of instead.
+    var matter: GemMatter?
 }
 
 struct GemScene {
@@ -33,20 +35,26 @@ extension Subject {
     var mesh: String {
         if case .figure(let f) = self { f.piece.artCode } else { "x" }
     }
+    var matter: GemMatter? {
+        switch self {
+        case .figure(let f): f.wonder?.matter
+        case .rough: nil
+        case .raw(let w): w.matter
+        }
+    }
     /// The height of the fill line, in the mesh's own units.
     func line(_ forged: Double) -> Float {
         let (foot, head): (Double, Double) = switch self {
         case .figure(let f): (0, [1.66, 2.0, 2.22, 1.72, 2.38, 2.74][Int(f.piece.rawValue)])
-        case .rough: (-0.05, 1.9)
+        case .rough, .raw: (-0.05, 1.9)
         }
         return Float(foot + (head - foot) * forged)
     }
 }
 
 private extension Mineral {
-    /// Absorption colour and density, glow and its strength, refraction, kind of stone.
-    var matter: (SIMD4<Float>, SIMD4<Float>, Float, Float) {
-        switch self {
+    var matter: GemMatter {
+        let (absorb, glow, ior, kind): (SIMD4<Float>, SIMD4<Float>, Float, Float) = switch self {
         case .aquamarine: ([0.22, 0.82, 0.95, 0.95], [0.10, 0.65, 0.90, 0.16], 1.62, 0)
         case .amethyst: ([0.55, 0.18, 0.92, 1.15], [0.45, 0.10, 0.85, 0.18], 1.62, 0)
         case .sapphire: ([0.07, 0.26, 0.95, 1.25], [0.03, 0.18, 0.90, 0.20], 1.76, 0)
@@ -60,6 +68,7 @@ private extension Mineral {
         case .opal: ([0.92, 0.94, 1.00, 0.20], [0.60, 0.75, 1.00, 0.10], 1.45, 3)
         case .obsidian: ([0.10, 0.07, 0.22, 2.4], [0.30, 0.18, 0.70, 0.08], 1.75, 4)
         }
+        return GemMatter(absorb: absorb, glow: glow, ior: ior, kind: kind)
     }
 }
 
@@ -136,7 +145,7 @@ struct GemMesh {
 
 private struct GemUniforms {
     var viewProj: float4x4, model: float4x4
-    var cam, absorb, glow, look, extra: SIMD4<Float>
+    var cam, absorb, glow, look, extra, second: SIMD4<Float>
 }
 
 private struct GemGrade { var tint, flash, screen: SIMD4<Float> }
@@ -153,7 +162,7 @@ final class GemMetalView: UIView {
         didSet { if fast != oldValue { pace() } }
     }
     private let hdr = UIScreen.main.potentialEDRHeadroom > 1.2
-    private var targets: (width: Int, height: Int, far: MTLTexture, farDepth: MTLTexture, many: MTLTexture, manyDepth: MTLTexture, colour: MTLTexture)?
+    private let painter = GemPainter()
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -206,6 +215,20 @@ final class GemMetalView: UIView {
         if !running { l.isPaused = true }
     }
 
+    private func draw(at time: CFTimeInterval) {
+        let w = Int(metal.drawableSize.width), h = Int(metal.drawableSize.height)
+        guard w > 0, h > 0, let scene = scene?(time), let drawable = metal.nextDrawable(), let commands = GemGPU.shared.queue.makeCommandBuffer() else { return }
+        let headroom = hdr ? Float(max(1.01, min(window?.screen.currentEDRHeadroom ?? 1, 3))) - 1 : 0
+        painter.paint(scene, width: w, height: h, bounds: bounds.size, into: drawable.texture, format: metal.pixelFormat, headroom: headroom, commands: commands)
+        commands.present(drawable)
+        commands.commit()
+    }
+}
+
+/// The three passes that make a stone, into whatever texture is asked: a view's, or a still's.
+@MainActor final class GemPainter {
+    private var targets: (width: Int, height: Int, far: MTLTexture, farDepth: MTLTexture, many: MTLTexture, manyDepth: MTLTexture, colour: MTLTexture)?
+
     private func allocate(_ w: Int, _ h: Int) {
         if targets?.width == w, targets?.height == h { return }
         let device = GemGPU.shared.device
@@ -227,9 +250,8 @@ final class GemMetalView: UIView {
                    texture(.rgba16Float, mips: true, kept: true))
     }
 
-    private func draw(at time: CFTimeInterval) {
-        let w = Int(metal.drawableSize.width), h = Int(metal.drawableSize.height)
-        guard w > 0, h > 0, let scene = scene?(time), let drawable = metal.nextDrawable(), let commands = GemGPU.shared.queue.makeCommandBuffer() else { return }
+    func paint(_ scene: GemScene, width w: Int, height h: Int, bounds: CGSize, into output: MTLTexture, format: MTLPixelFormat,
+               headroom: Float, commands: MTLCommandBuffer) {
         allocate(w, h)
         guard let t = targets else { return }
         let gpu = GemGPU.shared
@@ -262,11 +284,11 @@ final class GemMetalView: UIView {
                         shards[52 + i] = broken.turn[i]
                     }
                 }
-                let (absorb, glow, ior, kind) = item.mineral.matter
+                let matter = item.matter ?? item.mineral.matter
                 var u = GemUniforms(
-                    viewProj: viewProj, model: Self.model(item), cam: SIMD4(eye, 0), absorb: absorb, glow: glow,
-                    look: [ior, kind, item.charge, item.fade],
-                    extra: [item.fill, Self.line(item), scene.light, item.shards == nil ? 0 : 1])
+                    viewProj: viewProj, model: Self.model(item), cam: SIMD4(eye, 0), absorb: matter.absorb, glow: matter.glow,
+                    look: [matter.ior, matter.kind, item.charge, item.fade],
+                    extra: [item.fill, Self.line(item), scene.light, item.shards == nil ? 0 : 1], second: matter.second)
                 enc.setVertexBuffer(mesh.buffer, offset: 0, index: 0)
                 enc.setVertexBytes(&u, length: MemoryLayout<GemUniforms>.stride, index: 1)
                 enc.setVertexBytes(&shards, length: MemoryLayout<SIMD4<Float>>.stride * 78, index: 2)
@@ -305,24 +327,21 @@ final class GemMetalView: UIView {
         }
 
         let out = MTLRenderPassDescriptor()
-        out.colorAttachments[0].texture = drawable.texture
+        out.colorAttachments[0].texture = output
         out.colorAttachments[0].loadAction = .dontCare
         out.colorAttachments[0].storeAction = .store
         if let enc = commands.makeRenderCommandEncoder(descriptor: out) {
             let flashAt = scene.flashAt ?? CGPoint(x: square.midX, y: square.midY)
-            let headroom = hdr ? Float(max(1.01, min(window?.screen.currentEDRHeadroom ?? 1, 3))) - 1 : 0
             var grade = GemGrade(
-                tint: scene.items.first?.mineral.matter.1 ?? [1, 1, 1, 1],
+                tint: scene.items.first.map { ($0.matter ?? $0.mineral.matter).glow } ?? [1, 1, 1, 1],
                 flash: [scene.flash, Float(flashAt.x / bounds.width), Float(flashAt.y / bounds.height), Float(bounds.width / bounds.height)],
                 screen: [headroom, 1, 0, 0])
-            enc.setRenderPipelineState(gpu.grade(metal.pixelFormat))
+            enc.setRenderPipelineState(gpu.grade(format))
             enc.setFragmentBytes(&grade, length: MemoryLayout<GemGrade>.stride, index: 0)
             enc.setFragmentTexture(t.colour, index: 0)
             enc.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
             enc.endEncoding()
         }
-        commands.present(drawable)
-        commands.commit()
     }
 
     private static func line(_ item: GemItem) -> Float {
@@ -349,6 +368,26 @@ final class GemMetalView: UIView {
     private static func look(from eye: SIMD3<Float>, at target: SIMD3<Float>) -> float4x4 {
         let z = normalize(eye - target), x = normalize(cross([0, 1, 0], z)), y = cross(z, x)
         return float4x4(columns: ([x.x, y.x, z.x, 0], [x.y, y.y, z.y, 0], [x.z, y.z, z.z, 0], [-dot(x, eye), -dot(y, eye), -dot(z, eye), 1]))
+    }
+    /// A still of a scene, for gems that have no picture in the bundle.
+    static func picture(_ scene: GemScene, side: Int = 384) -> UIImage? {
+        let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: side, height: side, mipmapped: false)
+        d.usage = .renderTarget
+        d.storageMode = .shared
+        guard let texture = GemGPU.shared.device.makeTexture(descriptor: d), let commands = GemGPU.shared.queue.makeCommandBuffer() else { return nil }
+        GemPainter().paint(scene, width: side, height: side, bounds: CGSize(width: side, height: side), into: texture, format: .bgra8Unorm, headroom: 0, commands: commands)
+        commands.commit()
+        commands.waitUntilCompleted()
+        // Refused in the background: better nothing than a blank picture kept for good.
+        guard commands.status == .completed else { return nil }
+        var bytes = [UInt8](repeating: 0, count: side * side * 4)
+        texture.getBytes(&bytes, bytesPerRow: side * 4, from: MTLRegionMake2D(0, 0, side, side), mipmapLevel: 0)
+        let info = CGBitmapInfo.byteOrder32Little.rawValue | CGImageAlphaInfo.premultipliedFirst.rawValue
+        guard let provider = CGDataProvider(data: Data(bytes) as CFData),
+              let image = CGImage(width: side, height: side, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: side * 4,
+                                  space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGBitmapInfo(rawValue: info),
+                                  provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent) else { return nil }
+        return UIImage(cgImage: image)
     }
 }
 

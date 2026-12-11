@@ -20,42 +20,40 @@ struct LessonsView: View {
     var body: some View {
         let pick = pick
         let next = pick?.lesson.id ?? library.metas.first { !progress.completedLessons.contains($0.id) }?.id
-        NavigationStack {
-            ScrollViewReader { scroller in
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 14) {
-                        SectionPicker(items: [("Camí", Mode.path), ("Obertures", .openings)], selection: $mode)
-                        switch mode {
-                        case .openings:
-                            OpeningsView(entries: entries, done: progress.completedLessons) { open = $0 }
-                        case .path:
-                            if let p = pick { hero(p) }
-                            if let d = due, let m = library.metas.first(where: { $0.id == d.lessonID }) { dueRow(m, d) }
-                            ForEach(LessonLibrary.sections.filter { $0.id != "openings" }) { section in unit(section, next: next) }
-                        }
+        ScrollViewReader { scroller in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    SectionPicker(items: [("Camí", Mode.path), ("Obertures", .openings)], selection: $mode)
+                    switch mode {
+                    case .openings:
+                        OpeningsView(entries: entries, done: progress.completedLessons) { open = $0 }
+                    case .path:
+                        if let p = pick { hero(p) }
+                        if let d = due, let m = library.metas.first(where: { $0.id == d.lessonID }) { dueRow(m, d) }
+                        ForEach(LessonLibrary.sections.filter { $0.id != "openings" }) { section in unit(section, next: next) }
                     }
-                    .padding(.horizontal, 14).padding(.top, 12).padding(.bottom, 40)
                 }
-                .onAppear {
-                    #if DEBUG
-                    if ScreenshotScene.is("openings") { mode = .openings }
-                    if ScreenshotScene.is("lesson") { open = library.metas.first { $0.id == "L06" } }
-                    if ScreenshotScene.is("path") { return }
-                    #endif
-                    if let next, mode == .path { scroller.scrollTo(next, anchor: .center) }
-                }
-                .task { if entries.isEmpty { entries = OpeningEntry.all } }
+                .padding(.horizontal, 14).padding(.top, 12).padding(.bottom, 40)
             }
-            .fieldBackground()
-            .headlineBar("Lliçons") {
-                if closable { BarButton(systemImage: "xmark", label: "Tanca") { dismiss() } }
-            } trailing: { EmptyView() }
-            .fullScreenCover(item: $open) { LessonRunnerView(meta: $0) }
-            .fullScreenCover(item: $review) { d in
-                if let m = library.metas.first(where: { $0.id == d.lessonID }) { LessonRunnerView(meta: m, reexposure: d) }
+            .onAppear {
+                #if DEBUG
+                if ScreenshotScene.is("openings") { mode = .openings }
+                if ScreenshotScene.is("lesson") { open = library.metas.first { $0.id == "L06" } }
+                if ScreenshotScene.is("path") { return }
+                #endif
+                if let next, mode == .path { scroller.scrollTo(next, anchor: .center) }
             }
-            .fullScreenCover(isPresented: $showRules) { GoldenRulesView() }
+            .task { if entries.isEmpty { entries = OpeningEntry.all } }
         }
+        .fieldBackground()
+        .headlineBar("Lliçons") {
+            if closable { BarButton(systemImage: "xmark", label: "Tanca") { dismiss() } }
+        } trailing: { EmptyView() }
+        .fullScreenCover(item: $open) { LessonRunnerView(meta: $0).laidOver() }
+        .fullScreenCover(item: $review) { d in
+            if let m = library.metas.first(where: { $0.id == d.lessonID }) { LessonRunnerView(meta: m, reexposure: d).laidOver() }
+        }
+        .fullScreenCover(isPresented: $showRules) { GoldenRulesView().laidOver() }
     }
 
     private func hero(_ p: Recommender.Pick) -> some View {

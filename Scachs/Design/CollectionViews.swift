@@ -2,12 +2,14 @@ import SwiftUI
 
 /// What a render shows: a figure of the collection, or a stone not yet cut.
 enum Subject: Hashable {
-    case figure(Figure), rough(Mineral)
+    /// `raw` is the stone of a gem beyond the twelve minerals.
+    case figure(Figure), rough(Mineral), raw(Wonder)
 
     var mineral: Mineral {
         switch self {
         case .figure(let f): f.mineral
         case .rough(let m): m
+        case .raw(let w): w.base
         }
     }
     /// The still in the bundle, rendered beforehand.
@@ -15,19 +17,21 @@ enum Subject: Hashable {
         switch self {
         case .figure(let f): "gem-\(f.code)-00"
         case .rough(let m): "rough-\(m.rawValue)-00"
+        case .raw(let w): "raw-\(w.seed)"
         }
     }
     var title: String {
         switch self {
         case .figure(let f): f.title
         case .rough(let m): String(localized: "La sèrie \(m.of)")
+        case .raw(let w): w.name
         }
     }
     /// How far up its render the colour reaches: from its foot towards its head, not the edge of the picture.
     func level(_ forged: Double) -> Double {
         let (foot, head): (Double, Double) = switch self {
         case .figure(let f): (0.052, ([1.66, 2.0, 2.22, 1.72, 2.38, 2.74][Int(f.piece.rawValue)] + 0.16) / 3.04)
-        case .rough: (0.036, 0.68)
+        case .rough, .raw: (0.036, 0.68)
         }
         return foot + (head - foot) * forged
     }
@@ -69,7 +73,7 @@ struct GemView: View, Animatable {
             let slow = reduceMotion ? 0 : time.truncatingRemainder(dividingBy: 15) / 15 * 2 * .pi
             let tilt = TiltSource.shared.tilt
             let turn = Float(slow + spin.step(time)) + tilt.x * 1.4
-            return GemScene(items: [GemItem(mesh: subject.mesh, mineral: subject.mineral, turn: turn, tip: tilt.y * 0.35, fill: Float(forged))])
+            return GemScene(items: [GemItem(mesh: subject.mesh, mineral: subject.mineral, turn: turn, tip: tilt.y * 0.35, fill: Float(forged), matter: subject.matter)])
         }
         .contentShape(Rectangle())
         .gesture(DragGesture(minimumDistance: 8).updating($touching) { _, down, _ in down = true }
@@ -101,7 +105,17 @@ struct GemView: View, Animatable {
     nonisolated static func image(_ subject: Subject) -> UIImage {
         let name = subject.art as NSString
         if let image = cache.object(forKey: name) { return image }
-        guard let image = Bundle.main.url(forResource: name as String, withExtension: "webp").flatMap({ UIImage(contentsOfFile: $0.path) })?.preparingForDisplay() else { return UIImage() }
+        let found: UIImage?
+        if subject.matter != nil {
+            // No picture in the bundle for these: drawn once, here.
+            guard Thread.isMainThread else { return UIImage() }
+            found = MainActor.assumeIsolated {
+                GemPainter.picture(GemScene(items: [GemItem(mesh: subject.mesh, mineral: subject.mineral, turn: 0.35, matter: subject.matter)]))
+            }
+        } else {
+            found = Bundle.main.url(forResource: name as String, withExtension: "webp").flatMap({ UIImage(contentsOfFile: $0.path) })?.preparingForDisplay()
+        }
+        guard let image = found else { return UIImage() }
         cache.setObject(image, forKey: name)
         return image
     }
@@ -273,6 +287,7 @@ struct VitrineView: View {
     @AppStorage(PieceSet.key) private var chosen = PieceSet.crystal
     @AppStorage(Mineral.armyKey) private var army = ""
     @State private var cutting = false
+    @State private var missions = false
     @State private var looking: Figure?
     /// Past the cave, the cards would run into the name and the way out.
     @State private var scrolled = false
@@ -288,6 +303,14 @@ struct VitrineView: View {
                         .padding(.horizontal, -16).padding(.bottom, -22)
                 } else {
                     Color.clear.frame(height: 78)
+                }
+                MissionsCard { missions = true }
+                if !progress.wonders.isEmpty {
+                    VStack(alignment: .leading, spacing: 10) {
+                        SectionTitle("Gemmes úniques", detail: Text(verbatim: "\(progress.wonders.count)"))
+                        FindsGrid(figures: progress.wonders) { looking = $0 }
+                        Text("Les de cada mes i les troballes. Aquestes no s'acaben mai.").font(Theme.text(13)).foregroundStyle(Theme.muted)
+                    }
                 }
                 VStack(alignment: .leading, spacing: 10) {
                     SectionTitle("La col·lecció", detail: Text("\(owned.count) de 72"))
@@ -334,6 +357,7 @@ struct VitrineView: View {
         }
         .fullScreenCover(isPresented: $cutting) { CutView { cutting = false } }
         .sheet(item: $looking) { FigureView(figure: $0) }
+        .sheet(isPresented: $missions) { MissionsView() }
         #if DEBUG
         .onAppear { if ScreenshotScene.is("cut") { cutting = true } }
         #endif
@@ -408,15 +432,17 @@ struct StoneStage: View {
         let progress = Progress.shared, ready = progress.waiting > 0, gift = progress.gifts.first
         let (got, of) = progress.stoneProgress
         let mineral = gift?.mineral ?? Cutting.offer(progress.held).first
-        let subject: Subject = mineral.map { .rough($0) } ?? .figure(Mineral.obsidian.emblem)
+        // With every mineral done, what fills is the next find.
+        let subject: Subject = gift?.wonder.map { .raw($0) } ?? mineral.map { .rough($0) } ?? .raw(progress.nextFind)
+        let light = subject.matter == nil ? subject.mineral.light : gift?.light ?? progress.nextFind.light
         Button(action: tap) {
             VStack(spacing: 0) {
-                CaveStage(subject: subject, forged: shown ?? (ready || mineral == nil ? 1 : Double(got) / Double(of)))
+                CaveStage(subject: subject, forged: shown ?? (ready ? 1 : Double(got) / Double(of)))
                     .overlay {
                         if ready && !reduceMotion {
                             // A full stone breathes.
                             GeometryReader { g in
-                                Circle().fill(RadialGradient(colors: [subject.mineral.light.opacity(0.28), .clear], center: .center, startRadius: 0, endRadius: g.size.width * 0.36))
+                                Circle().fill(RadialGradient(colors: [light.opacity(0.28), .clear], center: .center, startRadius: 0, endRadius: g.size.width * 0.36))
                                     .blendMode(.plusLighter)
                                     .frame(width: g.size.width * 0.72, height: g.size.width * 0.72)
                                     .position(x: g.size.width / 2, y: g.size.height * Cave.foot - g.size.width * 0.24)
@@ -426,17 +452,20 @@ struct StoneStage: View {
                         }
                     }
                 VStack(spacing: 8) {
-                    Text(verbatim: gift.map { String(localized: "Una pedra \($0.mineral.of) per tallar") }
-                         ?? (mineral == nil ? String(localized: "Totes les pedres tallades") : ready ? String(localized: "Una pedra per tallar") : subject.title))
+                    Text(verbatim: gift.map { g in
+                             guard let wonder = g.wonder else { return String(localized: "Una pedra \(g.mineral.of) per tallar") }
+                             return wonder.isMonthly ? wonder.name : String(localized: "Una troballa per tallar")
+                         }
+                         ?? (mineral == nil ? String(localized: "Una troballa en camí") : ready ? String(localized: "Una pedra per tallar") : subject.title))
                         .font(Theme.title(24)).foregroundStyle(Theme.tin).multilineTextAlignment(.center)
                     if gift != nil {
                         Text("Toca-la per tallar-la").font(Theme.text(13)).foregroundStyle(Theme.muted).padding(.bottom, 12)
-                    } else if mineral != nil {
+                    } else {
                         HStack(spacing: 4) {
                             ForEach(0..<of, id: \.self) { i in
                                 let lit = ready || i < got
-                                Capsule().fill(lit ? subject.mineral.light : .white.opacity(0.13)).frame(maxWidth: 22).frame(height: 4)
-                                    .shadow(color: subject.mineral.light.opacity(lit ? 0.9 : 0), radius: 3)
+                                Capsule().fill(lit ? light : .white.opacity(0.13)).frame(maxWidth: 22).frame(height: 4)
+                                    .shadow(color: light.opacity(lit ? 0.9 : 0), radius: 3)
                             }
                         }
                         .padding(.horizontal, 48)
@@ -470,9 +499,13 @@ struct StoneRow: View {
     var body: some View {
         let progress = Progress.shared, ready = progress.waiting > 0
         let (got, of) = progress.stoneProgress
-        if let mineral = progress.gifts.first?.mineral ?? Cutting.offer(progress.held).first {
+        let gift = progress.gifts.first
+        let mineral = gift?.mineral ?? Cutting.offer(progress.held).first
+        let subject: Subject = gift?.wonder.map { .raw($0) } ?? mineral.map { .rough($0) } ?? .raw(progress.nextFind)
+        let light = gift?.light ?? mineral?.light ?? progress.nextFind.light
+        do {
             HStack(spacing: 12) {
-                Image(uiImage: GemView.image(.rough(mineral))).resizable().frame(width: 52, height: 52)
+                Image(uiImage: GemView.image(subject)).resizable().frame(width: 52, height: 52)
                 VStack(alignment: .leading, spacing: 7) {
                     Group {
                         if ready { Text("Pedra plena: talla-la a Avui") }
@@ -482,7 +515,7 @@ struct StoneRow: View {
                     .font(Theme.text(15, .semibold)).foregroundStyle(Theme.tin)
                     HStack(spacing: 4) {
                         ForEach(0..<of, id: \.self) { i in
-                            Capsule().fill(ready || i < got ? mineral.light : .white.opacity(0.13)).frame(height: 4)
+                            Capsule().fill(ready || i < got ? light : .white.opacity(0.13)).frame(height: 4)
                         }
                     }
                 }
@@ -568,20 +601,23 @@ private struct FigureView: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        let owned = Progress.shared.figures, mine = owned.contains(figure)
+        let owned = Progress.shared.figures, mine = figure.wonder != nil ? Progress.shared.wonders.contains(figure) : owned.contains(figure)
         let count = Cutting.count(figure.mineral, in: owned)
         VStack(spacing: 0) {
             CaveStage(subject: .figure(figure), forged: mine ? 1 : 0, moving: mine, turnable: mine)
             VStack(spacing: 6) {
                 Text(verbatim: figure.title).font(Theme.title(28)).foregroundStyle(Theme.tin).multilineTextAlignment(.center)
                 Group {
-                    if mine { Text("\(figure.mineral.name), \(count) de 6") }
+                    if let wonder = figure.wonder {
+                        if wonder.isMonthly { Text("La gemma d'un mes") } else { Text("Troballa núm. \(wonder.seed) · \(String(localized: wonder.look.pattern.rarity))") }
+                    }
+                    else if mine { Text("\(figure.mineral.name), \(count) de 6") }
                     // Only two series are on offer at a time, so say whether this one is among them.
                     else if Progress.shared.gifts.contains(figure) { Text("Ja és teva: talla-la a Avui.") }
                     else if let goal = figure.mineral.goal(done: Progress.shared.done(figure.mineral.route), held: Progress.shared.held) { Text(verbatim: goal) }
                     else if Cutting.offer(owned).contains(figure.mineral) { Text("Encara no la tens. Surt d'una pedra \(figure.mineral.of): ja la pots triar.") }
                     else { Text("Encara no la tens. Les pedres \(figure.mineral.of) s'obren quan completis una sèrie començada.") }
-                    if !mine && figure.piece == .pawn { Text("També te'l dona el guardià \(figure.mineral.of) si el guanyes.") }
+                    if !mine && figure.wonder == nil && figure.piece == .pawn { Text("També te'l dona el guardià \(figure.mineral.of) si el guanyes.") }
                 }
                 .font(Theme.text(15)).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
             }

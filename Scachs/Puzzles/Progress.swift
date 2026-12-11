@@ -58,6 +58,12 @@ struct Attempt: Codable {
         var invited: Bool?
         /// Those counted under a code since deleted.
         var friendsBefore: Int?
+        /// What this week's missions count that nothing else records, as "week.kind".
+        var weekly: [String: Int]?
+        /// Missions already paid, as "week.kind", and "week.all".
+        var awarded: Set<String>?
+        /// Finds so far: each takes the next number, and there is no last one.
+        var finds: Int?
     }
 
     private var stored: Stored
@@ -130,8 +136,9 @@ struct Attempt: Codable {
         stored.attempts.append(attempt)
         absorb(attempt)
         train(on: date)
-        save()
+        // Before saving: the points it adds may be what fills the stone.
         if context == .blind && !hinted { holdMastery(of: p.themes) }
+        save(on: date)
         return rating - before
     }
 
@@ -151,7 +158,7 @@ struct Attempt: Codable {
     func recordDaily(on date: Date = Date()) {
         stored.dailyDays = dailyDays.union([PuzzleStore.dayNumber(date)])
         train(on: date)
-        save()
+        save(on: date)
     }
 
     // MARK: Analysis and what it earns
@@ -168,7 +175,7 @@ struct Attempt: Codable {
         let before = analysisStreak(on: date).best
         stored.analysisDays = analysisDays.union([day])
         train(on: date)
-        save()
+        save(on: date)
         let after = analysisStreak(on: date).best
         return PieceSet.allCases.first { !$0.isUnlocked(bestStreak: before) && $0.isUnlocked(bestStreak: after) }
     }
@@ -202,11 +209,12 @@ struct Attempt: Codable {
     func recordGame(against id: String?, won: Bool, stars: Int, on date: Date = Date()) -> Bool {
         var first = false
         if let id, won {
+            tally("guardians", 1, on: date)
             first = guardians[id] == nil
             stored.guardians = guardians.merging([id: stars]) { max($0, $1) }
         }
         train(on: date)
-        save()
+        save(on: date)
         return first
     }
 
@@ -216,9 +224,11 @@ struct Attempt: Codable {
     func recordRush(_ mode: String, score: Int, on date: Date = Date()) -> Bool {
         let record = score > rushBest(mode)
         stored.rushSolved = (stored.rushSolved ?? 0) + score
+        tally("rush", score, best: true, on: date)
+        tally("puzzles", score, on: date)
         if record { stored.rushBest = (stored.rushBest ?? [:]).merging([mode: score]) { $1 } }
         train(on: date)
-        save()
+        save(on: date)
         return record
     }
 
@@ -232,29 +242,35 @@ struct Attempt: Codable {
 
     /// Clean climbs the same ladder as the puzzles you miss; a slip brings it back tomorrow.
     func recordDrill(_ id: String, clean: Bool, on date: Date = Date()) {
+        tally("openings", 1, on: date)
         // Repeating a line before it is due is practice: it doesn't push it further away.
-        if clean, let due = stored.openingDue?[id], due > PuzzleStore.dayNumber(date) { train(on: date); save(); return }
+        if clean, let due = stored.openingDue?[id], due > PuzzleStore.dayNumber(date) { train(on: date); save(on: date); return }
         let box = clean ? min((stored.openingBoxes?[id] ?? -1) + 1, Self.ladderDays.count - 1) : 0
         stored.openingBoxes = (stored.openingBoxes ?? [:]).merging([id: box]) { $1 }
         stored.openingDue = (stored.openingDue ?? [:]).merging([id: PuzzleStore.dayNumber(date) + Self.ladderDays[box]]) { $1 }
         train(on: date)
-        save()
+        save(on: date)
     }
 
     var coordinatesBest: Int { stored.coordinatesBest ?? 0 }
     @discardableResult
     func recordCoordinates(_ score: Int, on date: Date = Date()) -> Bool {
         let record = score > coordinatesBest
+        tally("coordinates", score, best: true, on: date)
         if record { stored.coordinatesBest = score }
         train(on: date)
-        save()
+        save(on: date)
         return record
     }
 
-    var figures: [Figure] { (stored.figures ?? []).compactMap(Figure.init(code:)) }
+    private var kept: [Figure] { (stored.figures ?? []).compactMap(Figure.init(code:)) }
+    /// Of the seventy-two of the twelve minerals.
+    var figures: [Figure] { kept.filter { $0.wonder == nil } }
+    /// The month's gems and the finds, which have no end.
+    var wonders: [Figure] { kept.filter { $0.wonder != nil } }
     var gifts: [Figure] { (stored.gifts ?? []).compactMap(Figure.init(code:)) }
     /// Yours already, cut or not: what a stone must not hold again.
-    var held: [Figure] { figures + gifts }
+    var held: [Figure] { kept + gifts }
     var stonesCut: Int { stored.stonesCut ?? 0 }
     /// Full stones waiting to be cut; none once there is nothing left to find in them.
     var stonesReady: Int { Cutting.offer(held).isEmpty ? 0 : max(0, Cutting.stones(at: points) - stonesCut) }
@@ -277,8 +293,80 @@ struct Attempt: Codable {
         }
     }
 
+    // MARK: The week's missions and the month's gem
+
+    private static var linked: Bool {
+        ["chessComUsername", "lichessUsername"].contains { !(UserDefaults.standard.string(forKey: $0) ?? "").trimmingCharacters(in: .whitespaces).isEmpty }
+    }
+
+    func missions(on date: Date = Date()) -> [Mission] {
+        let week = Mission.week(of: date)
+        // A week already under way keeps its three, whether an account is linked or unlinked in the middle of it.
+        let online = stored.weekly?["\(week).linked"].map { $0 == 1 } ?? Self.linked
+        return Mission.of(week: week, online: online)
+    }
+
+    /// How far along this week's mission is.
+    func value(_ kind: Mission.Kind, on date: Date = Date()) -> Int {
+        let week = Mission.week(of: date)
+        let tally = stored.weekly?["\(week).\(kind.rawValue)"] ?? 0
+        func days(_ set: Set<Int>) -> Int { set.filter { ($0 - 1) / 7 == week }.count }
+        return switch kind {
+        case .puzzles: tally + stored.attempts.suffix(600).filter { $0.solved && !$0.hinted && Mission.week(of: $0.date) == week }.count
+        case .daily: days(dailyDays)
+        case .analysis: days(analysisDays)
+        case .guardians, .online, .rush, .lessons, .openings, .coordinates: tally
+        }
+    }
+
+    func isPaid(_ mission: Mission, on date: Date = Date()) -> Bool { stored.awarded?.contains("\(Mission.week(of: date)).\(mission.id)") ?? false }
+
+    /// Adds to this week's count, or with `best` keeps the highest.
+    private func tally(_ key: String, _ n: Int, best: Bool = false, on date: Date) {
+        let week = Mission.week(of: date)
+        // Last week's stay, for what is only counted afterwards; and a late date never wipes a later week.
+        var weekly = (stored.weekly ?? [:]).filter { Int($0.key.prefix { $0 != "." }) ?? 0 >= week - 1 }
+        if weekly["\(week).linked"] == nil { weekly["\(week).linked"] = Self.linked ? 1 : 0 }
+        let name = "\(week).\(key)"
+        weekly[name] = best ? max(weekly[name] ?? 0, n) : (weekly[name] ?? 0) + n
+        stored.weekly = weekly
+    }
+
+    func noteLesson(on date: Date = Date()) { tally("lessons", 1, on: date); save(on: date) }
+
+    /// Games won on the sites this week, as the library has them.
+    /// `date` is any day of the week they were won in.
+    func noteOnlineWins(_ wins: Int, on date: Date = Date()) {
+        guard wins > value(.online, on: date) else { return }
+        tally("online", wins, best: true, on: date)
+        save(on: date)
+    }
+
+    /// The pieces of a month's gem you already hold.
+    func monthly(on date: Date = Date()) -> [Figure] {
+        let gem = Wonder.month(of: date)
+        return held.filter { $0.wonder == gem }
+    }
+
+    /// A piece of this month's gem you lack, the king last; once you have the six, a find.
+    private func reward(_ owned: Set<String>, on date: Date) -> Figure {
+        let gem = Wonder.month(of: date)
+        var missing = PieceKind.allCases.map { Figure(piece: $0, wonder: gem) }.filter { !owned.contains($0.code) }
+        if missing.count > 1 { missing.removeAll { $0.piece == .king } }
+        return missing.isEmpty ? find() : missing[(Mission.week(of: date) &+ owned.count) % missing.count]
+    }
+
+    private func find() -> Figure {
+        let n = (stored.finds ?? 0) + 1
+        stored.finds = n
+        return Figure(piece: PieceKind.allCases[(n * 5) % 6], wonder: Wonder(seed: n))
+    }
+
+    /// The stone that comes out when none of the twelve minerals has a piece left to give: a find, whose number is known beforehand.
+    var nextFind: Wonder { Wonder(seed: (stored.finds ?? 0) + 1) }
+
     /// Sets aside every figure just earned. True if there is something new.
-    private func collect() -> Bool {
+    private func collect(on date: Date = Date()) -> Bool {
         var owned = Set((stored.figures ?? []) + (stored.gifts ?? []))
         var new: [String] = []
         func give(_ figure: Figure) {
@@ -290,6 +378,24 @@ struct Attempt: Codable {
         }
         for id in guardians.keys.sorted() {
             if let mineral = Mineral(rawValue: id) { give(Figure(piece: .pawn, mineral: mineral)) }
+        }
+        // Fixes the week's three the first time it is looked at.
+        tally("linked", 0, on: date)
+        let week = Mission.week(of: date), three = missions(on: date)
+        for mission in three where value(mission.kind, on: date) >= mission.kind.goal && !isPaid(mission, on: date) {
+            stored.awarded = (stored.awarded ?? []).union(["\(week).\(mission.id)"])
+            give(reward(owned, on: date))
+        }
+        if three.allSatisfy({ isPaid($0, on: date) }), stored.awarded?.contains("\(week).all") != true {
+            stored.awarded = (stored.awarded ?? []).union(["\(week).all"])
+            give(find())
+        }
+        // Stones keep filling after the minerals are done: each full one holds a find.
+        if Cutting.offer(kept + (stored.gifts ?? []).compactMap(Figure.init(code:)) + new.compactMap(Figure.init(code:))).isEmpty {
+            while Cutting.stones(at: points) > stonesCut {
+                stored.stonesCut = stonesCut + 1
+                give(find())
+            }
         }
         guard !new.isEmpty else { return false }
         stored.gifts = (stored.gifts ?? []) + new
@@ -348,12 +454,12 @@ struct Attempt: Codable {
         let day = PuzzleStore.dayNumber(date)
         guard stored.findDays?.contains(day) != true else { return }
         stored.findDays = (stored.findDays ?? []).union([day])
-        save()
+        save(on: date)
     }
     func recordSunday(on date: Date = Date()) {
         stored.sundays = (stored.sundays ?? []).union([PuzzleStore.dayNumber(date)])
         train(on: date)
-        save()
+        save(on: date)
     }
 
     /// Days on which you trained in any way.
@@ -450,8 +556,8 @@ struct Attempt: Codable {
 
     // MARK: Persistence
 
-    func save() {
-        _ = collect()
+    func save(on date: Date = Date()) {
+        _ = collect(on: date)
         do {
             try JSONEncoder().encode(stored).write(to: url, options: .atomic)
         } catch {

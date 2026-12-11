@@ -409,7 +409,7 @@ import SwiftUI
 
     private func finish() {
         Progress.shared.completedLessons.insert(lesson.id)
-        Progress.shared.save()
+        Progress.shared.noteLesson()
         LessonReviews.shared.markCompleted(lesson.id, days: lesson.review.days)
         completed = true
     }

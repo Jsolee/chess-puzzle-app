@@ -31,7 +31,7 @@ struct ProfileView: View {
             }
             .sheet(isPresented: $showSettings) { SettingsView() }
             .fullScreenCover(isPresented: $showVitrine) { VitrineView() }
-            .fullScreenCover(isPresented: $showGuardians) { GuardiansView() }
+            .fullScreenCover(isPresented: $showGuardians) { NavigationStack { GuardiansView() } }
         }
     }
 
@@ -44,7 +44,11 @@ struct ProfileView: View {
                     .frame(width: 62, height: 62)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Vitrina").font(Theme.title(21)).foregroundStyle(Theme.tin)
-                    Text("\(figures.count) de 72 figures i els teus taulers").font(Theme.text(14)).foregroundStyle(Theme.muted)
+                    Group {
+                        if progress.wonders.isEmpty { Text("\(figures.count) de 72 figures i els teus taulers") }
+                        else { Text("\(figures.count) de 72 figures i \(progress.wonders.count) gemmes úniques") }
+                    }
+                    .font(Theme.text(14)).foregroundStyle(Theme.muted)
                 }
                 Spacer(minLength: 0)
                 Manicule()

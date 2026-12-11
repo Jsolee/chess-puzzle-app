@@ -176,15 +176,18 @@ struct TopBar<Leading: View, Trailing: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            ZStack {
-                if headline == nil {
-                    title.font(Theme.title(19)).foregroundStyle(Theme.tin).lineLimit(1).minimumScaleFactor(0.7)
-                        .padding(.horizontal, 52).accessibilityAddTraits(.isHeader)
+            // A headline with no buttons doesn't keep an empty row above it.
+            if headline == nil || Leading.self != EmptyView.self || Trailing.self != EmptyView.self {
+                ZStack {
+                    if headline == nil {
+                        title.font(Theme.title(19)).foregroundStyle(Theme.tin).lineLimit(1).minimumScaleFactor(0.7)
+                            .padding(.horizontal, 52).accessibilityAddTraits(.isHeader)
+                    }
+                    HStack(spacing: 0) { leading; Spacer(minLength: 0); trailing }.padding(.horizontal, 6)
                 }
-                HStack(spacing: 0) { leading; Spacer(minLength: 0); trailing }.padding(.horizontal, 6)
+                .frame(height: 46).frame(maxWidth: .infinity)
             }
-            .frame(height: 46).frame(maxWidth: .infinity)
-            if let headline { BigTitle(headline).padding(.horizontal, 20).padding(.top, -4).padding(.bottom, 8) }
+            if let headline { BigTitle(headline).padding(.horizontal, 20).padding(.bottom, 8).frame(maxWidth: .infinity, alignment: .leading) }
         }
         // No ground of its own: the system softens what scrolls under it, and the room's light stays.
         .zIndex(1)
@@ -200,18 +203,34 @@ struct BarRule: View {
     var body: some View { Rectangle().fill(Theme.hairline).frame(height: 1).accessibilityHidden(true) }
 }
 
+extension EnvironmentValues {
+    /// This screen was pushed, so its way out goes back and not away.
+    @Entry var isPushed = false
+}
+
+extension View {
+    /// A screen opened from another: it slides in, goes back with a swipe and has the tab bar out of its way.
+    func pushed() -> some View {
+        environment(\.isPushed, true).preference(key: TabBarHidden.self, value: true).toolbar(.hidden, for: .navigationBar)
+    }
+    /// A screen laid over a pushed one, which closes as usual.
+    func laidOver() -> some View { environment(\.isPushed, false) }
+}
+
 /// A bar's button: an icon in a 44 pt square.
 struct BarButton: View {
+    @Environment(\.isPushed) private var pushed
     let systemImage: String
     let label: LocalizedStringKey
     let action: () -> Void
+    private var back: Bool { pushed && systemImage == "xmark" }
     var body: some View {
         Button(action: action) {
-            Image(systemName: systemImage).font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.tin).frame(width: 38, height: 38)
+            Image(systemName: back ? "chevron.backward" : systemImage).font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.tin).frame(width: 38, height: 38)
                 .glassEffect(.regular.interactive(), in: Circle()).frame(width: 44, height: 44)
         }
         .buttonStyle(.card)
-        .accessibilityLabel(label)
+        .accessibilityLabel(back ? "Enrere" : label)
     }
 }
 

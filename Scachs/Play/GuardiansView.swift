@@ -8,10 +8,12 @@ struct GuardiansView: View {
     @State private var playing: Seat?
 
     enum Colour: String, CaseIterable { case white, either, black }
-    private struct Seat: Identifiable {
+    private struct Seat: Identifiable, Hashable {
         let id = UUID()
         let guardian: Guardian
         let side: Side
+        static func == (a: Seat, b: Seat) -> Bool { a.id == b.id }
+        func hash(into hasher: inout Hasher) { hasher.combine(id) }
     }
 
     var body: some View {
@@ -53,16 +55,21 @@ struct GuardiansView: View {
             .padding(.horizontal, 20).padding(.top, 12).padding(.bottom, 8)
         }
         .background(Theme.field.ignoresSafeArea())
-        .overlay(alignment: .topTrailing) { BarButton(systemImage: "xmark", label: "Tanca") { dismiss() }.padding(.trailing, 14) }
         .overlay(alignment: .topLeading) {
-            Text("Els guardians").font(Theme.title(24)).foregroundStyle(Theme.tin).shadow(color: .black, radius: 8)
-                .padding(.leading, 18).padding(.top, 8).accessibilityAddTraits(.isHeader)
+            HStack(spacing: 6) {
+                BarButton(systemImage: "xmark", label: "Tanca") { dismiss() }
+                Text("Els guardians").font(Theme.title(24)).foregroundStyle(Theme.tin).shadow(color: .black, radius: 8)
+                    .accessibilityAddTraits(.isHeader)
+            }
+            .padding(.leading, 12)
         }
-        .fullScreenCover(item: $playing) { seat in
+        .navigationDestination(item: $playing) { seat in
             PlayView(model: PlayModel(rival: seat.guardian, side: seat.side)) {
                 // A rematch swaps colours.
                 playing = Seat(guardian: seat.guardian, side: seat.side.opposite)
             }
+            .id(seat.id)
+            .pushed()
         }
         .sensoryFeedback(.selection, trigger: chosen.id)
         #if DEBUG

@@ -119,7 +119,7 @@ final class PlayTests: XCTestCase {
         p.recordDrill("a", clean: false, on: now)
         XCTAssertEqual(p.openingToDrill(["a", "b"], on: now), "b")
         XCTAssertEqual(p.openingToDrill(["a", "b"], on: tomorrow), "a")
-        XCTAssertEqual(OpeningEntry.all.count, 20)
+        XCTAssertEqual(OpeningEntry.all.count, 46)
         XCTAssertTrue(OpeningEntry.all.allSatisfy { !$0.moves.isEmpty })
     }
 

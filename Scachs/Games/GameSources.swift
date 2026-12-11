@@ -346,6 +346,22 @@ struct LichessClient {
         return Self.decode(data).compactMap { $0.imported() }
     }
 
+    /// One page of a history, newest first, so other requests get their turn between pages. `oldest` is where the next
+    /// page starts, and nil when this was the last one.
+    func page(username: String, before: Date?, since: Date? = nil, size: Int = 300) async throws -> (games: [ImportedGame], oldest: Date?) {
+        let user = try GameHTTP.validated(username: username)
+        var parts = URLComponents(string: "https://lichess.org/api/games/user/\(user)")
+        parts?.queryItems = [URLQueryItem(name: "max", value: String(size)),
+                             URLQueryItem(name: "perfType", value: "ultraBullet,bullet,blitz,rapid,classical,correspondence")] + Self.extras
+        if let before { parts?.queryItems?.append(URLQueryItem(name: "until", value: String(Int64(before.timeIntervalSince1970 * 1000) - 1))) }
+        if let since { parts?.queryItems?.append(URLQueryItem(name: "since", value: String(Int64(since.timeIntervalSince1970 * 1000)))) }
+        guard let url = parts?.url else { throw ImportError.unexpectedResponse }
+        var request = URLRequest(url: url)
+        let raw = Self.decode(try await send(&request))
+        let oldest = raw.count < size ? nil : raw.compactMap(\.createdAt).min().map { Date(timeIntervalSince1970: $0 / 1000) }
+        return (raw.compactMap { $0.imported() }, oldest)
+    }
+
     /// POST _ids because GET /game/export is login-only for most older games since 2026-10.
     func game(id: String) async throws -> ImportedGame {
         guard id.wholeMatch(of: #/[A-Za-z0-9]{8}/#) != nil else { throw ImportError.invalidLink }

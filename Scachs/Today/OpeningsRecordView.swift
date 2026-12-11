@@ -44,10 +44,10 @@ enum Repertoire {
         var records: [String: OpeningRecord] = [:]
         for (group, names) in known { for name in names { records[name] = OpeningRecord(name: name, family: group) } }
         for game in games where game.mySide == side {
-            guard let pgn = PGN.parse(game.pgn).first, pgn.hasStandardStart, let first = pgn.moves.first?.move,
-                  let entry = openings.name(start: .start, moves: pgn.moves.map(\.move)) else { continue }
-            let name = family(entry.name)
-            var record = records[name] ?? OpeningRecord(name: name, family: group(firstMove: first.uci))
+            let facts = FactsCache.shared.of(game, openings: openings)
+            guard facts.standard, let first = facts.first, let opening = facts.opening else { continue }
+            let name = family(opening)
+            var record = records[name] ?? OpeningRecord(name: name, family: group(firstMove: first))
             switch (game.result, side) {
             case ("1-0", .white), ("0-1", .black): record.wins += 1
             case ("1/2-1/2", _): record.draws += 1
@@ -62,11 +62,11 @@ enum Repertoire {
 
 /// Your openings with each colour: the one that serves you, the one that costs you, and all of them with their results.
 struct OpeningsRecordView: View {
-    @Environment(\.dismiss) private var dismiss
     @State private var side: Side = .white
     @State private var records: [OpeningRecord] = []
     @State private var drawn = false
     @State private var loaded = false
+    @State private var open: OpeningRef?
 
     var body: some View {
         let played = records.filter { $0.games > 0 }.sorted { ($0.games, $1.name) > ($1.games, $0.name) }
@@ -81,7 +81,12 @@ struct OpeningsRecordView: View {
                         if !rows.isEmpty {
                             VStack(alignment: .leading, spacing: 8) {
                                 SectionTitle(title(family))
-                                VStack(spacing: 0) { ForEach(rows) { row($0) } }.padding(.horizontal, 14).glassCard()
+                                VStack(spacing: 0) {
+                                    ForEach(rows) { record in
+                                        Button { open = OpeningRef(name: record.name, side: side) } label: { row(record).contentShape(Rectangle()) }.buttonStyle(.plain)
+                                    }
+                                }
+                                .padding(.horizontal, 14).glassCard()
                             }
                         }
                     }
@@ -101,12 +106,14 @@ struct OpeningsRecordView: View {
             }
             .padding(16)
         }
-        .fieldBackground()
-        .topBar(Text("Les teves obertures")) { BarButton(systemImage: "xmark", label: "Tanca") { dismiss() } } trailing: { EmptyView() }
+        .sheet(item: $open) { OpeningPage(opening: $0).presentationDragIndicator(.visible) }
         .task(id: side) {
             let games = GameLibrary.shared.games, side = side
             drawn = false
-            let fresh = await Task.detached(priority: .userInitiated) { Repertoire.records(games: games, side: side) }.value
+            let fresh = await Task.detached(priority: .userInitiated) {
+                defer { FactsCache.shared.keep() }
+                return Repertoire.records(games: games, side: side)
+            }.value
             guard !Task.isCancelled else { return }
             records = fresh
             loaded = true

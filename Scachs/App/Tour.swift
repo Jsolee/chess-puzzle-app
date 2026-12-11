@@ -13,7 +13,7 @@ struct TourOverlay: View {
         Stop(tab: 2, title: "Partides", text: "Escriu el teu usuari de chess.com o de Lichess i porta les teves partides. Stockfish les analitza aquí mateix, jugada a jugada."),
     ]
     /// Where each tab sits across the screen, as a share of the width.
-    private static let iconX: [CGFloat] = [0.38, 0.5, 0.64]
+    private static let iconX: [CGFloat] = [0.25, 0.42, 0.585]
     /// Room left at the bottom for the tab bar, which stays bright and is what the caret points at.
     private static let bar: CGFloat = 66
 

@@ -268,13 +268,14 @@ struct PlayView: View {
         }
         .animation(Motion.state, value: model.over)
         .fieldBackground(light: model.rival?.mineral.light ?? Theme.gold)
-        .fullScreenCover(item: $reviewing) { ReviewView(game: $0) }
-        .fullScreenCover(item: $cutting) { figure in CutView(gift: figure) { cutting = nil } }
+        .fullScreenCover(item: $reviewing) { ReviewView(game: $0).laidOver() }
+        .fullScreenCover(item: $cutting) { figure in CutView(gift: figure) { cutting = nil }.laidOver() }
         .confirmationDialog("Vols abandonar la partida?", isPresented: $resigning, titleVisibility: .visible) {
             Button("Abandona", role: .destructive) { model.resign() }
         }
         .onAppear { model.begin() }
         .onDisappear { if reviewing == nil && cutting == nil { model.close() } }
+        .swipeBackFromEdgeOnly()
     }
 
     private var top: some View {
@@ -467,9 +468,9 @@ struct FriendsView: View {
         .ignoresSafeArea(edges: .top)
         .background(Theme.field.ignoresSafeArea())
         .overlay(alignment: .topLeading) { BarButton(systemImage: "xmark", label: "Tanca") { dismiss() }.padding(.horizontal, 14) }
-        .fullScreenCover(isPresented: $playing) {
+        .navigationDestination(isPresented: $playing) {
             let (minutes, increment) = Self.times[min(max(time, 0), Self.times.count - 1)]
-            PlayView(model: PlayModel(minutes: minutes, increment: increment, flips: flips)) { game = UUID() }.id(game)
+            PlayView(model: PlayModel(minutes: minutes, increment: increment, flips: flips)) { game = UUID() }.id(game).pushed()
         }
     }
 }

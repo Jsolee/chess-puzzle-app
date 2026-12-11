@@ -9,6 +9,7 @@ import BackgroundTasks
     static let taskID = "com.jsolee.scachs.review"
     /// In the foreground only recent games: an old one isn't worth the battery while you are looking at the phone.
     private static let foregroundDays = 14.0
+    private static let overnightDays = 90.0
 
     private(set) var current: ImportedGame?
     private(set) var progress = 0.0
@@ -33,9 +34,9 @@ import BackgroundTasks
         }
     }
 
-    private func next(within days: Double?) -> ImportedGame? {
+    private func next(within days: Double) -> ImportedGame? {
         GameLibrary.shared.games.first { game in
-            game.mySide != nil && !game.reviewed && (days.map { Date().timeIntervalSince(game.date) < $0 * 86400 } ?? true)
+            game.mySide != nil && !game.reviewed && Date().timeIntervalSince(game.date) < days * 86400
         }
     }
 
@@ -69,7 +70,8 @@ import BackgroundTasks
         }
     }
 
-    /// Plugged in and on a network, as iOS sees fit: new games come in and all of them get read.
+    /// Plugged in and on a network, as iOS sees fit: new games come in and the recent ones get read. A whole imported
+    /// history would take weeks, and its old games are read when you open them.
     func scheduleOvernight() {
         let request = BGProcessingTaskRequest(identifier: Self.taskID)
         request.requiresExternalPower = true
@@ -81,7 +83,7 @@ import BackgroundTasks
         scheduleOvernight()
         let work = Task { @MainActor [weak self] in
             await GameLibrary.shared.refresh()
-            while !Task.isCancelled, let self, let game = self.next(within: nil) {
+            while !Task.isCancelled, let self, let game = self.next(within: Self.overnightDays) {
                 await self.review(game)
             }
             background.setTaskCompleted(success: !Task.isCancelled)

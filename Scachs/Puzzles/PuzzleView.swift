@@ -65,8 +65,8 @@ struct PuzzleView: View {
                 .accessibilityLabel("Els temes")
             }
         }
-        .sheet(item: $openLesson) { l in LessonRunnerView(meta: l) }
-        .fullScreenCover(isPresented: $showChart) { ThemesView() }
+        .sheet(item: $openLesson) { l in LessonRunnerView(meta: l).laidOver() }
+        .fullScreenCover(isPresented: $showChart) { ThemesView().laidOver() }
         .task { if run == nil && !over { load() } }
         .onDisappear { replyTask?.cancel(); refuteTask?.cancel() }
     }

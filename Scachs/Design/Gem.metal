@@ -12,6 +12,7 @@ struct GemUniforms {
     float4 glow;    // rgb, strength
     float4 look;    // ior, kind, charge, fade
     float4 extra;   // fill, height of the fill line, light, broken
+    float4 second;  // the other colour of a two-coloured stone
 };
 
 struct GemOut { float4 position [[position]]; float3 world, normal, object; float inner; };
@@ -88,6 +89,27 @@ fragment float4 gemNear(GemOut in [[stage_in]], constant GemUniforms &u [[buffer
     float3 Nb = dot(behind.xyz, behind.xyz) > 0.1 ? normalize(behind.xyz) : -N;
     float thick = clamp(behind.a - distance(u.cam.xyz, in.world), 0.12, 2.2);
     float3 color;
+    float3 stars = 0.0;
+    if (kind >= 5) {
+        // Two colours in one stone, laid out five ways; then cut and lit like any clear one.
+        float3 o = in.object;
+        float t = 0.0;
+        if (kind == 5) {
+            t = smoothstep(0.72, 1.22, o.y + (gemFbm(o * 2.0) - 0.5) * 0.6);
+        } else if (kind == 6) {                       // changes with the angle it is seen from
+            t = smoothstep(0.25, 0.75, 0.5 + 0.5 * sin(N.x * 3.2 + N.y * 2.1 + cosi * 3.0));
+        } else if (kind == 7) {                       // flecks that light as it turns
+            float3 cell = floor(o * 24.0 + floor(refract(-V, N, 0.7) * 3.0));
+            stars = mix(u.second.rgb, float3(1.0), 0.5) * pow(gemHash(cell), 40.0) * 3.5;
+        } else if (kind == 8) {                       // bands through the rock
+            t = smoothstep(-0.2, 0.2, sin(o.y * 10.0 + gemFbm(o * 1.8) * 6.0));
+        } else {                                      // aurora: sheets of colour that slide
+            t = 0.5 + 0.5 * sin(o.y * 3.0 + o.x * 2.2 + N.x * 4.0 + cosi * 5.0);
+        }
+        absorbed = mix(absorbed, u.second.rgb, t);
+        glow = mix(glow, u.second.rgb, t);
+        kind = 0;
+    }
     if (kind == 0) {
         float3 body;
         for (int c = 0; c < 3; c++) {
@@ -111,7 +133,7 @@ fragment float4 gemNear(GemOut in [[stage_in]], constant GemUniforms &u [[buffer
         float mosaic = 0.16 + 2.1 * cell * cell * cell;
         float spark = pow(gemHash(floor(deep * 1.9) + 7.0), 14.0) * 7.0;
         color = body * absorb * mosaic * 1.5 + absorb * (glow * u.glow.a * 1.1 * mosaic + spark * 0.55);
-        color = mix(color, mirror, saturate(F * 1.7)) + mirror * 0.08;
+        color = mix(color, mirror, saturate(F * 1.7)) + mirror * 0.08 + stars;
     } else {
         float3 p = in.object * 2.4;
         float wrap = saturate(dot(N, normalize(float3(-0.5, 0.7, 0.5))) * 0.6 + 0.4);

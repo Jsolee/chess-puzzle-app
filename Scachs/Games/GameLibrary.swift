@@ -187,7 +187,12 @@ extension ImportedGame {
     private(set) var games: [ImportedGame] = []
     private(set) var isRefreshing = false
     private(set) var refreshErrors: [GameSource: ImportError] = [:]
-    private(set) var reachedOldest = false
+    /// While a whole history is on its way: from where, and how many games have come so far.
+    private(set) var importing: (source: GameSource, games: Int)?
+    private(set) var historyError: ImportError?
+    @ObservationIgnored private var bringing = false
+    @ObservationIgnored private var namesChangedMeanwhile = false
+    @ObservationIgnored private var pendingSave: Task<Void, Never>?
 
     var chessComUsername: String {
         didSet { defaults.set(chessComUsername, forKey: Self.chessComKey); usernamesChanged() }
@@ -254,29 +259,125 @@ extension ImportedGame {
         if !lichessName.isBlank { await attempt(.lichess) { try await lichess.recentGames(username: lichessName) } }
         refreshErrors = errors
         merge(fetched.filter { !deleted.contains($0.id) && !deleted.contains($0.url ?? "") }, fromSite: true)
+        countWins()
     }
 
-    /// Twenty more from each site, older than what's here. When none are new there is nothing further back.
-    func loadOlder() async {
-        guard !isRefreshing else { return }
-        isRefreshing = true
-        defer { isRefreshing = false }
-        var fetched: [ImportedGame] = []
-        var errors: [GameSource: ImportError] = [:]
-        func oldest(_ source: GameSource) -> Date? { games.filter { $0.source == source }.map(\.date).min() }
-        func attempt(_ source: GameSource, _ fetch: () async throws -> [ImportedGame]) async {
-            do { fetched += try await fetch() }
-            catch is CancellationError {}
-            catch { errors[source] = error as? ImportError ?? .unexpectedResponse }
+    /// Wins on the sites, for the missions: last week's too, in case Sunday's games are only fetched on Monday.
+    private func countWins(now: Date = .now) {
+        for date in [now.addingTimeInterval(-7 * 86_400), now] {
+            let week = Mission.week(of: date)
+            let wins = games.prefix(600).filter {
+                ($0.source == .chessCom || $0.source == .lichess) && Mission.week(of: $0.date) == week && $0.mySide != nil && GameRow.won($0) == true
+            }.count
+            if wins > 0 { Progress.shared.noteOnlineWins(wins, on: date) }
         }
-        let chessName = chessComUsername, lichessName = lichessUsername
-        if !chessName.isBlank { await attempt(.chessCom) { try await chessCom.recentGames(username: chessName, before: oldest(.chessCom)) } }
-        if !lichessName.isBlank { await attempt(.lichess) { try await lichess.recentGames(username: lichessName, before: oldest(.lichess)) } }
-        refreshErrors = errors
-        let known = Set(games.map(\.id))
-        let new = fetched.filter { !known.contains($0.id) && !deleted.contains($0.id) && !deleted.contains($0.url ?? "") }
-        if errors.isEmpty && new.isEmpty { reachedOldest = true }
-        merge(new, fromSite: true)
+    }
+
+    // MARK: The whole history
+
+    /// Brings every game each account has, a piece at a time, and later whatever was played since. A piece counts as
+    /// brought once it is on disk, so being cut off only costs the piece that was on its way.
+    func importHistory() async {
+        guard hasAccounts, !bringing else { return }
+        bringing = true
+        defer { bringing = false; importing = nil }
+        repeat {
+            namesChangedMeanwhile = false
+            historyError = nil
+            await attemptHistory(chessComUsername, importChessCom)
+            await attemptHistory(lichessUsername, importLichess)
+            importing = nil
+        } while namesChangedMeanwhile && !Task.isCancelled
+        // Wait for the marks to be written, without holding the main thread.
+        await withCheckedContinuation { done in Self.writer.async { done.resume() } }
+        // Read the new games' moves now, so the statistics don't have to wait for it when you open them.
+        let all = games
+        Task.detached(priority: .background) {
+            for game in all { _ = FactsCache.shared.of(game, openings: .shared) }
+            FactsCache.shared.keep()
+        }
+    }
+
+    /// One site failing doesn't keep the other's games from coming.
+    private func attemptHistory(_ name: String, _ fetch: (String) async throws -> Void) async {
+        let user = Self.normal(name)
+        guard !user.isEmpty else { return }
+        do { try await fetch(user) }
+        catch is CancellationError {}
+        catch { historyError = error as? ImportError ?? .unexpectedResponse }
+    }
+
+    private static func normal(_ name: String) -> String { name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
+
+    private func importChessCom(_ user: String) async throws {
+        let key = "history.chesscom.\(user)"
+        var done = Set(defaults.stringArray(forKey: key) ?? [])
+        let months = try await chessCom.archiveMonths(user)
+        let wanted = months.filter { !done.contains($0) }
+        for month in wanted {
+            try Task.checkCancellation()
+            // Only the month still being played is routine, and needs no notice.
+            if wanted.count > 1 { importing = (.chessCom, games.count) }
+            let found = try await chessCom.games(user, month: month)
+            let imported = await Task.detached(priority: .utility) { found.compactMap { $0.imported() } }.value
+            guard user == Self.normal(chessComUsername) else { throw CancellationError() }
+            // The newest month is never marked: there are more games to come in it.
+            if month != months.first { done.insert(month) }
+            let marked = Array(done), defaults = defaults
+            add(history: imported) { defaults.set(marked, forKey: key) }
+        }
+    }
+
+    private func importLichess(_ user: String) async throws {
+        let key = "history.lichess.\(user)", newestKey = key + ".newest"
+        let defaults = defaults
+        // -1 once the oldest game has come; otherwise the date reached so far.
+        var reached = defaults.double(forKey: key)
+        let newest = defaults.double(forKey: newestKey)
+
+        // What was played since last time, however many that is.
+        if newest > 0 {
+            var before: Date?
+            var latest = newest
+            repeat {
+                let page = try await lichess.page(username: user, before: before, since: Date(timeIntervalSince1970: newest))
+                guard user == Self.normal(lichessUsername) else { throw CancellationError() }
+                latest = max(latest, page.games.first?.date.timeIntervalSince1970 ?? 0)
+                before = page.oldest
+                let done = before == nil, mark = latest
+                add(history: page.games) { if done { defaults.set(mark, forKey: newestKey) } }
+            } while before != nil
+        }
+
+        // And what came before.
+        while reached >= 0 {
+            try Task.checkCancellation()
+            importing = (.lichess, games.count)
+            let first = reached == 0 && newest == 0
+            let page = try await lichess.page(username: user, before: reached > 0 ? Date(timeIntervalSince1970: reached) : nil)
+            guard user == Self.normal(lichessUsername) else { throw CancellationError() }
+            reached = page.oldest?.timeIntervalSince1970 ?? -1
+            let mark = reached, latest = first ? page.games.first?.date.timeIntervalSince1970 : nil
+            add(history: page.games) {
+                defaults.set(mark, forKey: key)
+                if let latest { defaults.set(latest, forKey: newestKey) }
+            }
+        }
+    }
+
+    /// Adds what a history brought. Games already here stay as they are, with their reviews. `mark` runs once they are saved.
+    private func add(history incoming: [ImportedGame], mark: @escaping @Sendable () -> Void) {
+        var ids = Set(games.map(\.id)), urls = Set(games.compactMap(\.url))
+        var new: [ImportedGame] = []
+        for var game in incoming where !ids.contains(game.id) && !urls.contains(game.url ?? "") && !deleted.contains(game.id) && !deleted.contains(game.url ?? "") {
+            game.assignSide(chessCom: chessComUsername, lichess: lichessUsername)
+            ids.insert(game.id)
+            if let url = game.url { urls.insert(url) }
+            new.append(game)
+        }
+        guard !new.isEmpty else { Self.writer.async(execute: mark); return }
+        games = (games + new).sorted { $0.date > $1.date }
+        save(mark: mark)
     }
 
     /// Pasted text of either kind.
@@ -369,8 +470,13 @@ extension ImportedGame {
         evidenceCache = [:]
         refreshErrors = [:]
         lastRefresh = nil
-        reachedOldest = false
-        save()
+        namesChangedMeanwhile = true
+        // This runs on every letter typed, so the file is written once the typing stops.
+        pendingSave?.cancel()
+        pendingSave = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(1))
+            if !Task.isCancelled { self?.save() }
+        }
     }
 
     // MARK: Reviews
@@ -498,7 +604,7 @@ extension ImportedGame {
 
     // MARK: Files
 
-    private struct Snapshot: Codable {
+    private struct Snapshot: Codable, Sendable {
         var games: [ImportedGame]
         var deleted: Set<String>
 
@@ -525,6 +631,8 @@ extension ImportedGame {
     }
 
     private func load() {
+        // Anything still being written first.
+        Self.writer.sync {}
         guard let data = try? Data(contentsOf: libraryURL) else { return }
         guard let snapshot = try? JSONDecoder().decode(Snapshot.self, from: data) else {
             let aside = libraryURL.appendingPathExtension("corrupt")
@@ -534,13 +642,38 @@ extension ImportedGame {
         }
         games = snapshot.games
         deleted = snapshot.deleted
-        for i in games.indices { games[i].reviewed = FileManager.default.fileExists(atPath: reviewURL(games[i].id).path) }
+        // The folder is listed once: asking for each of thousands of files would show at launch.
+        let reviews = Set((try? FileManager.default.contentsOfDirectory(atPath: reviewsFolder.path)) ?? [])
+        for i in games.indices { games[i].reviewed = reviews.contains(reviewURL(games[i].id).lastPathComponent) }
     }
 
-    private func save() {
-        guard let data = try? JSONEncoder().encode(Snapshot(games: games, deleted: deleted)) else { return }
-        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        try? data.write(to: libraryURL, options: .atomic)
+    /// One writer at a time, in order, off the main thread: with thousands of games the file takes a moment. Saves
+    /// that pile up are written once, with the newest of them.
+    private static let writer = DispatchQueue(label: "Scachs.library", qos: .utility)
+
+    private final class Outbox: @unchecked Sendable {
+        let lock = NSLock()
+        var snapshot: Snapshot?
+        var marks: [@Sendable () -> Void] = []
+    }
+    @ObservationIgnored private let outbox = Outbox()
+
+    private func save(mark: (@Sendable () -> Void)? = nil) {
+        let snapshot = Snapshot(games: games, deleted: deleted), folder = folder, url = libraryURL, outbox = outbox
+        outbox.lock.withLock {
+            outbox.snapshot = snapshot
+            if let mark { outbox.marks.append(mark) }
+        }
+        Self.writer.async {
+            let (next, marks) = outbox.lock.withLock {
+                defer { outbox.snapshot = nil; outbox.marks = [] }
+                return (outbox.snapshot, outbox.marks)
+            }
+            guard let next, let data = try? JSONEncoder().encode(next) else { return }
+            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            guard (try? data.write(to: url, options: .atomic)) != nil else { return }
+            marks.forEach { $0() }
+        }
     }
 }
 
