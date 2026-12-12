@@ -91,7 +91,26 @@ struct Attempt: Codable {
         }
         seedCollection()
         if collect() { save() }
+        quiet = false
     }
+
+    // MARK: Mission notices
+
+    /// What has just been won, for a line over the screen. Not kept: it only matters while it is happening.
+    struct Announcement: Identifiable, Equatable {
+        let id = UUID()
+        /// Nil for the three of the week.
+        let mission: Mission.Kind?
+        let reward: Figure
+    }
+    private(set) var announcements: [Announcement] = []
+    /// Catching up at launch says nothing: the notice is for what happens in front of you.
+    @ObservationIgnored private var quiet = true
+
+    func dismiss(_ id: UUID) { announcements.removeAll { $0.id == id } }
+    #if DEBUG
+    func debugAnnounce() { announcements.append(Announcement(mission: .guardians, reward: Figure(piece: .rook, wonder: Wonder.month()))) }
+    #endif
 
     private static func load(_ url: URL) -> Stored {
         guard FileManager.default.fileExists(atPath: url.path) else { return Stored() }
@@ -384,11 +403,15 @@ struct Attempt: Codable {
         let week = Mission.week(of: date), three = missions(on: date)
         for mission in three where value(mission.kind, on: date) >= mission.kind.goal && !isPaid(mission, on: date) {
             stored.awarded = (stored.awarded ?? []).union(["\(week).\(mission.id)"])
-            give(reward(owned, on: date))
+            let prize = reward(owned, on: date)
+            give(prize)
+            if !quiet { announcements.append(Announcement(mission: mission.kind, reward: prize)) }
         }
         if three.allSatisfy({ isPaid($0, on: date) }), stored.awarded?.contains("\(week).all") != true {
             stored.awarded = (stored.awarded ?? []).union(["\(week).all"])
-            give(find())
+            let prize = find()
+            give(prize)
+            if !quiet { announcements.append(Announcement(mission: nil, reward: prize)) }
         }
         // Stones keep filling after the minerals are done: each full one holds a find.
         if Cutting.offer(kept + (stored.gifts ?? []).compactMap(Figure.init(code:)) + new.compactMap(Figure.init(code:))).isEmpty {

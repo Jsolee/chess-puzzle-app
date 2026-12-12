@@ -6,10 +6,23 @@
 <title>Scachs · Talla les teves peces</title>
 <meta name="description" content="Escacs per a iPhone: aprèn de les teves partides i guanya, pedra a pedra, les peces amb què jugues. Sense subscripció i sense compte.">
 <meta name="theme-color" content="#030306">
-<meta property="og:title" content="Scachs">
-<meta property="og:description" content="Learn from your own games and cut the pieces you play with.">
+<link rel="canonical" href="https://scachs.pages.dev/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Scachs">
+<meta property="og:url" content="https://scachs.pages.dev/">
+<meta property="og:locale" content="ca_ES">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:locale:alternate" content="en_GB">
+<meta property="og:title" content="Scachs · Talla les teves peces">
+<meta property="og:description" content="Escacs per a iPhone: aprèn de les teves partides i guanya, pedra a pedra, les peces amb què jugues. Sense subscripció i sense compte.">
 <meta property="og:image" content="https://scachs.pages.dev/a/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Una pedra de gemma tallada com un cavall d'escacs, dins una cova">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Scachs · Talla les teves peces">
+<meta name="twitter:description" content="Escacs per a iPhone: aprèn de les teves partides i guanya, pedra a pedra, les peces amb què jugues.">
+<meta name="twitter:image" content="https://scachs.pages.dev/a/og.jpg">
 <meta name="apple-itunes-app" content="app-id=6829113197">
 <link rel="icon" href="a/icon.png">
 <link rel="apple-touch-icon" href="a/icon.png">
@@ -36,13 +49,13 @@ header b{font-size:20px}
 .lang button{color:var(--muted);font-size:15px;min-height:44px;padding:0 10px;transition:color .2s var(--ease)}
 .lang button:hover,.lang button[aria-pressed=true]{color:var(--ink)}
 @media(max-width:420px){.lang button{font-size:13px;padding:0 6px}}
-.capsule{display:inline-flex;align-items:center;justify-content:center;min-height:56px;padding:0 30px;border-radius:999px;background:var(--ink);color:var(--field);font-weight:700;text-decoration:none;transition:transform .25s var(--ease)}
+.capsule{white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;min-height:56px;padding:0 30px;border-radius:999px;background:var(--ink);color:var(--field);font-weight:700;text-decoration:none;transition:transform .25s var(--ease)}
 .capsule:hover{transform:translateY(-2px)}.capsule:active{transform:scale(.97)}
 
 /* The scene: one stone, then the board it ends on */
 .scene{height:250svh;position:relative}
 .stage{position:sticky;top:0;height:100svh;overflow:hidden;isolation:isolate}
-.cave{position:absolute;max-width:none;pointer-events:none;-webkit-mask-image:radial-gradient(52% 52% at 50% 58%,#000 66%,transparent 100%);mask-image:radial-gradient(52% 52% at 50% 58%,#000 66%,transparent 100%)}
+.cave{position:absolute;max-width:none;pointer-events:none;-webkit-mask-image:radial-gradient(52% 52% at 50% 58%,#000 66%, rgba(0,0,0,0.93) 70.76%, rgba(0,0,0,0.74) 76.2%, rgba(0,0,0,0.46) 83%, rgba(0,0,0,0.2) 89.8%, rgba(0,0,0,0.06) 95.92%, transparent 100%);mask-image:radial-gradient(52% 52% at 50% 58%,#000 66%, rgba(0,0,0,0.93) 70.76%, rgba(0,0,0,0.74) 76.2%, rgba(0,0,0,0.46) 83%, rgba(0,0,0,0.2) 89.8%, rgba(0,0,0,0.06) 95.92%, transparent 100%)}
 .intro{position:absolute;left:0;right:0;top:clamp(66px,9svh,110px);text-align:center;padding:0 16px;z-index:3;pointer-events:none}
 .intro h1{font-size:clamp(40px,min(7.4vw,11svh),116px);max-width:11em;margin:0 auto}
 .intro p{max-width:31em;margin:14px auto 0;color:#c4c9d8;font-size:clamp(15px,1.4vw,19px)}
@@ -51,12 +64,12 @@ header b{font-size:20px}
 .under{position:absolute;left:0;right:0;z-index:4;display:flex;flex-direction:column;align-items:center;gap:10px;padding:0 14px}
 .name{font-size:clamp(22px,3vw,34px);font-weight:700;font-stretch:expanded;line-height:1.1;min-height:1.1em;text-align:center}
 .acts{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 18px}
-.hold{position:relative;min-height:56px;min-width:250px;padding:0 30px;border-radius:999px;background:#14151f;border:1px solid var(--rule);font-weight:700;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;transition:transform .25s var(--ease)}
+.hold{white-space:nowrap;position:relative;min-height:56px;min-width:250px;padding:0 30px;border-radius:999px;background:#14151f;border:1px solid var(--rule);font-weight:700;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;transition:transform .25s var(--ease)}
 .hold:active{transform:scale(.97)}
 .hold i{position:absolute;inset:0;transform-origin:left;transform:scaleX(var(--c,0));background:var(--accent)}
 .hold span{position:relative;text-shadow:0 1px 6px rgba(0,0,0,.75)}
 .hold.solid{background:var(--ink);border-color:var(--ink);color:var(--field)}.hold.solid span{text-shadow:none}
-.other{min-height:44px;font-size:16px;color:var(--muted)}.other:hover{color:var(--ink)}
+.other{white-space:nowrap;min-height:44px;font-size:16px;color:var(--muted)}.other:hover{color:var(--ink)}
 @media(max-width:420px){.acts{gap:4px 12px}.hold{min-width:0;padding:0 22px}.other{font-size:15px}}
 .swatches{display:grid;grid-template-columns:repeat(6,44px);justify-content:center}
 @media(min-width:700px){.swatches{grid-template-columns:repeat(12,44px)}}
@@ -77,14 +90,14 @@ html:not(.no3d) .sq img{opacity:0}
 .shake{animation:shake .34s var(--ease)}
 @keyframes shake{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
 .say{min-height:3.2em;margin-top:14px;max-width:30em;color:var(--ink);font-size:16px}
-.again{border:1px solid var(--rule);border-radius:999px;min-height:44px;padding:0 20px;font-size:15px;visibility:hidden}
+.again{white-space:nowrap;border:1px solid var(--rule);border-radius:999px;min-height:44px;padding:0 20px;font-size:15px;visibility:hidden}
 
 /* The collection */
 .collection{text-align:center;padding:clamp(60px,9vw,130px) clamp(14px,4vw,56px)}
 .collection>p{margin:16px auto 0;max-width:34em}
 .vitrine{position:relative;width:min(100%,1000px);aspect-ratio:16/9;margin:20px auto 0}
 @media(max-width:700px){.vitrine{aspect-ratio:1/1}}
-.vitrine .cave{inset:-8% 0 -14%;width:100%;height:122%;object-fit:cover;object-position:50% 78%;-webkit-mask-image:radial-gradient(50% 50% at 50% 52%,#000 40%,transparent 100%);mask-image:radial-gradient(50% 50% at 50% 52%,#000 40%,transparent 100%)}
+.vitrine .cave{inset:-8% 0 -14%;width:100%;height:122%;object-fit:cover;object-position:50% 78%;-webkit-mask-image:radial-gradient(50% 50% at 50% 52%,#000 40%, rgba(0,0,0,0.93) 48.4%, rgba(0,0,0,0.74) 58%, rgba(0,0,0,0.46) 70%, rgba(0,0,0,0.2) 82%, rgba(0,0,0,0.06) 92.8%, transparent 100%);mask-image:radial-gradient(50% 50% at 50% 52%,#000 40%, rgba(0,0,0,0.93) 48.4%, rgba(0,0,0,0.74) 58%, rgba(0,0,0,0.46) 70%, rgba(0,0,0,0.2) 82%, rgba(0,0,0,0.06) 92.8%, transparent 100%)}
 #lineup{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:grab}
 .chosen{font-size:clamp(24px,3vw,36px);font-weight:700;font-stretch:expanded;color:var(--ink);min-height:1.5em}
 .wall{display:grid;grid-template-columns:repeat(12,1fr);width:min(100%,1180px);margin:26px auto 0;gap:2px}
@@ -102,7 +115,7 @@ html:not(.no3d) .sq img{opacity:0}
 .ladder{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x mandatory;padding:28px max(16px,calc((100% - 1180px)/2)) 18px;list-style:none;scrollbar-width:thin;scrollbar-color:var(--rule) transparent}
 .ladder li{flex:0 0 min(62vw,230px);scroll-snap-align:center;position:relative;padding-top:6px}
 .ladder img{width:100%;height:auto}
-.ladder .rock{position:absolute;inset:0 0 auto;aspect-ratio:900/1044;object-fit:cover;opacity:.75;-webkit-mask-image:radial-gradient(50% 50% at 50% 58%,#000 55%,transparent 100%);mask-image:radial-gradient(50% 50% at 50% 58%,#000 55%,transparent 100%)}
+.ladder .rock{position:absolute;inset:0 0 auto;aspect-ratio:900/1044;object-fit:cover;opacity:.75;-webkit-mask-image:radial-gradient(50% 50% at 50% 58%,#000 55%, rgba(0,0,0,0.93) 61.3%, rgba(0,0,0,0.74) 68.5%, rgba(0,0,0,0.46) 77.5%, rgba(0,0,0,0.2) 86.5%, rgba(0,0,0,0.06) 94.6%, transparent 100%);mask-image:radial-gradient(50% 50% at 50% 58%,#000 55%, rgba(0,0,0,0.93) 61.3%, rgba(0,0,0,0.74) 68.5%, rgba(0,0,0,0.46) 77.5%, rgba(0,0,0,0.2) 86.5%, rgba(0,0,0,0.06) 94.6%, transparent 100%)}
 .ladder .who{position:relative;display:block;margin:34% auto 0;width:74%;transition:transform .45s var(--ease)}
 .ladder li:hover .who{transform:translateY(-10px) scale(1.06)}
 .ladder b{display:block;margin-top:34px;font-size:17px;line-height:1.25}
@@ -179,7 +192,7 @@ footer small{display:block;color:var(--muted);font-size:13px;max-width:44em;marg
 
 <section class="collection">
   <h2 class="rise" data-t="wallTitle">Setanta-dues figures</h2>
-  <p class="rise" data-t="wallText">Dotze minerals, sis peces cadascun. N'hi ha que només es guanyen fent puzzles, analitzant o convidant un amic, i cada guardià vençut et dona el seu peó. Cap no caduca ni es compra.</p>
+  <p class="rise" data-t="wallText">Dotze minerals, sis peces cadascun. N'hi ha que només es guanyen fent puzzles, analitzant o convidant un amic, i cada guardià vençut et dona el seu peó. Cap no caduca ni es compra. I no s'acaba: cada setmana hi ha tres missions, cada mes una gemma nova que no torna, i quan les dotze són teves, cada pedra amaga una troballa única.</p>
   <div class="vitrine"><img class="cave" id="cave2" src="a/cave-aquamarine.jpg" alt="" loading="lazy"><canvas id="lineup" aria-hidden="true"></canvas></div>
   <div class="chosen" id="chosen" role="status"></div>
   <div class="wall" id="wall" role="group" aria-label="Tria el mineral" data-ta="pick"></div>
@@ -236,7 +249,7 @@ footer small{display:block;color:var(--muted);font-size:13px;max-width:44em;marg
 <button class="pause" id="pause" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path id="pauseIcon" d="M3 2h3.5v12H3zM9.5 2H13v12H9.5z"/></svg></button>
 
 <script type="module">
-import {createRenderer} from './gem.js';
+import {createRenderer, quality} from './gem.js';
 document.documentElement.classList.add('js');
 const buzz = pattern => navigator.userActivation?.hasBeenActive && navigator.vibrate?.(pattern);
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -257,9 +270,9 @@ const SQUARES = {ca:{w:'blanques',b:'negres',p:'peó',n:'cavall',r:'torre',k:'re
 const T = {
  ca:{series:'La sèrie %',hold:'Mantén per tallar-la',holding:'Aguanta',play:'Juga-hi',down:'Porta-la al tauler',whole:'El joc % és teu',won:"Mat. A l'app, cada dia que entrenes omple la pedra següent.",lost:"Aquesta no. Mira l'última fila.",stone:'Una pedra % per tallar',pause:'Atura el moviment',resume:'Reprèn el moviment'},
  es:{guardTitle:'Doce guardianes',guardText:'Uno en cada cueva, cada cual con sus manías. Cuanto más dura la piedra, más fuerte juega. Y contrarreloj, cuando solo tienes tres minutos.',guardLabel:'Los doce guardianes',series:'La serie %',hold:'Mantén para tallarla',holding:'Aguanta',play:'Juega con él',down:'Llévala al tablero',whole:'El juego % es tuyo',won:'Mate. En la app, cada día que entrenas llena la piedra siguiente.',lost:'Esa no es. Mira la última fila.',stone:'Una piedra % por tallar',pause:'Parar el movimiento',resume:'Reanudar el movimiento',
-  title:'Scachs · Talla tus piezas',skip:'Ir al tablero',h1:'Talla tus piezas',lead:'Ajedrez para iPhone. Cada día que entrenas llena una piedra, y de cada piedra sale una pieza para jugar.',more:'Talla otra',pick:'Elige el mineral',boardTitle:'Da mate con tu torre',boardText:'Mate en una. Toca la torre y después la casilla.',boardLabel:'Mate en una',again:'Otra vez',wallTitle:'Setenta y dos figuras',wallText:'Doce minerales, seis piezas cada uno. Algunos solo se ganan con puzzles, analizando o invitando a un amigo, y cada guardián vencido te da su peón. Ninguna caduca ni se compra.',revTitle:'Cada jugada, con su porqué',revText:'Trae las partidas de chess.com o de Lichess con tu usuario. Stockfish las analiza en tu iPhone: precisión, momentos clave y qué había mejor. Todas las que quieras.',missTitle:'Y lo que se te escapa, tres puzles',missText:'Si una táctica te cuesta partidas, la app te la pone delante hasta que la ves venir.',opTitle:'Dónde ganas y dónde pierdes',opText:'Las aperturas de tus partidas, con la que mejor te va y la que más te cuesta. Y 70 lecciones y 100.000 puzles para ponerle remedio.',end:'Tu primera piedra te espera',get:'Descárgala en el App Store',code:'Código fuente',privacy:'Privacidad',help:'Soporte',legal:'Software libre bajo GPLv3, con Stockfish. Puzles de la base de datos de Lichess (CC0). Scachs no está afiliada a chess.com ni a Lichess.'},
+  title:'Scachs · Talla tus piezas',skip:'Ir al tablero',h1:'Talla tus piezas',lead:'Ajedrez para iPhone. Cada día que entrenas llena una piedra, y de cada piedra sale una pieza para jugar.',more:'Talla otra',pick:'Elige el mineral',boardTitle:'Da mate con tu torre',boardText:'Mate en una. Toca la torre y después la casilla.',boardLabel:'Mate en una',again:'Otra vez',wallTitle:'Setenta y dos figuras',wallText:'Doce minerales, seis piezas cada uno. Algunos solo se ganan con puzzles, analizando o invitando a un amigo, y cada guardián vencido te da su peón. Ninguna caduca ni se compra. Y no se acaba: cada semana hay tres misiones, cada mes una gema nueva que no vuelve, y cuando las doce son tuyas, cada piedra esconde un hallazgo único.',revTitle:'Cada jugada, con su porqué',revText:'Trae las partidas de chess.com o de Lichess con tu usuario. Stockfish las analiza en tu iPhone: precisión, momentos clave y qué había mejor. Todas las que quieras.',missTitle:'Y lo que se te escapa, tres puzles',missText:'Si una táctica te cuesta partidas, la app te la pone delante hasta que la ves venir.',opTitle:'Dónde ganas y dónde pierdes',opText:'Las aperturas de tus partidas, con la que mejor te va y la que más te cuesta. Y 70 lecciones y 100.000 puzles para ponerle remedio.',end:'Tu primera piedra te espera',get:'Descárgala en el App Store',code:'Código fuente',privacy:'Privacidad',help:'Soporte',legal:'Software libre bajo GPLv3, con Stockfish. Puzles de la base de datos de Lichess (CC0). Scachs no está afiliada a chess.com ni a Lichess.'},
  en:{guardTitle:'Twelve guardians',guardText:'One in each cave, each with its habits. The harder the stone, the stronger it plays. And a rush against the clock, when three minutes is all you have.',guardLabel:'The twelve guardians',series:'The % series',hold:'Hold to cut it',holding:'Keep holding',play:'Play with it',down:'Take it to the board',whole:'The % set is yours',won:'Mate. In the app, every day you train fills the next stone.',lost:'Not that one. Look at the back rank.',stone:'An uncut % stone',pause:'Pause motion',resume:'Resume motion',
-  title:'Scachs · Cut your own pieces',skip:'Skip to the board',h1:'Cut your own pieces',lead:'Chess for iPhone. Every day you train fills a stone, and out of every stone comes a piece to play with.',more:'Cut another',pick:'Pick the mineral',boardTitle:'Mate with your rook',boardText:'Mate in one. Tap the rook, then the square.',boardLabel:'Mate in one',again:'Try again',wallTitle:'Seventy-two figures',wallText:'Twelve minerals, six pieces each. Some are only won by solving puzzles, analysing or inviting a friend, and each guardian you beat gives you its pawn. None expires or is sold.',revTitle:'Every move, explained',revText:'Bring your games from chess.com or Lichess with your username. Stockfish analyses them on your iPhone: accuracy, key moments and what was better. As many as you like.',missTitle:'And what slips past you, three puzzles',missText:'If a tactic keeps costing you games, the app puts it in front of you until you see it coming.',opTitle:'Where you win and lose',opText:'The openings from your own games, with your best and your hardest. And 70 lessons and 100,000 puzzles to do something about it.',end:'Your first stone is waiting',get:'Get it on the App Store',code:'Source code',privacy:'Privacy',help:'Support',legal:'Free software under GPLv3, using Stockfish. Puzzles from the Lichess database (CC0). Scachs is not affiliated with chess.com or Lichess.'}
+  title:'Scachs · Cut your own pieces',skip:'Skip to the board',h1:'Cut your own pieces',lead:'Chess for iPhone. Every day you train fills a stone, and out of every stone comes a piece to play with.',more:'Cut another',pick:'Pick the mineral',boardTitle:'Mate with your rook',boardText:'Mate in one. Tap the rook, then the square.',boardLabel:'Mate in one',again:'Try again',wallTitle:'Seventy-two figures',wallText:'Twelve minerals, six pieces each. Some are only won by solving puzzles, analysing or inviting a friend, and each guardian you beat gives you its pawn. None expires or is sold. And it never ends: three missions every week, a new gem every month that never returns, and once all twelve are yours, every stone hides a one-of-a-kind find.',revTitle:'Every move, explained',revText:'Bring your games from chess.com or Lichess with your username. Stockfish analyses them on your iPhone: accuracy, key moments and what was better. As many as you like.',missTitle:'And what slips past you, three puzzles',missText:'If a tactic keeps costing you games, the app puts it in front of you until you see it coming.',opTitle:'Where you win and lose',opText:'The openings from your own games, with your best and your hardest. And 70 lessons and 100,000 puzzles to do something about it.',end:'Your first stone is waiting',get:'Get it on the App Store',code:'Source code',privacy:'Privacy',help:'Support',legal:'Free software under GPLv3, using Stockfish. Puzzles from the Lichess database (CC0). Scachs is not affiliated with chess.com or Lichess.'}
 };
 T.ca.title = document.title;
 document.querySelectorAll('[data-t]').forEach(e => T.ca[e.dataset.t] = e.textContent);
@@ -500,8 +513,15 @@ function drawRock(now){
 
 /* ---------- the loop: only what is on screen, and nothing once paused ---------- */
 const onScreen = {scene: true, line: false, rock: false};
+let ewma = 16;
 function frame(now){
-  const dt = Math.min(50, now - last); last = now;
+  const raw = now - last;
+  const dt = Math.min(50, raw); last = now;
+  // Slower than 24 frames a second: draw fewer pixels until it holds.
+  if (live && raw > 0 && raw < 120 && !document.hidden) {
+    ewma = ewma * .92 + raw * .08;
+    if (ewma > 41.7 && quality.scale > .5) { quality.scale = Math.max(.5, quality.scale * .8); ewma = 30; }
+  }
   if (!paused) clock += dt;
   if (pressed) { charge = Math.min(1, (now - pressed) / HOLD); if (charge >= 1) cut(now); }
   else if (charge > 0 && !cutAt) charge = Math.max(0, charge - dt / 400);

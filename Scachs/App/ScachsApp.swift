@@ -71,6 +71,7 @@ struct RootView: View {
         .overlay(alignment: .bottom) {
             if !barHidden { ScachsTabBar(tab: $tab).transition(.move(edge: .bottom)) }
         }
+        .missionToasts()
         .onChange(of: tab) { Haptics.select() }
         .onPreferenceChange(TabBarHidden.self) { hidden in withAnimation(.easeOut(duration: 0.2)) { barHidden = hidden } }
         // The board is a UIKit view, so the overlay alone doesn't keep its touches from it.

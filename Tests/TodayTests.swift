@@ -146,6 +146,11 @@ final class TodayTests: XCTestCase {
             }
         }
         XCTAssertTrue(p.missions(on: monday).allSatisfy { p.isPaid($0, on: monday) })
+        XCTAssertEqual(p.announcements.filter { $0.mission != nil }.count, 3, "each mission says so when it is done")
+        XCTAssertEqual(p.announcements.filter { $0.mission == nil }.count, 1, "and the week once")
+        p.dismiss(p.announcements[0].id)
+        XCTAssertEqual(p.announcements.count, 3)
+        XCTAssertTrue(Progress(url: url).announcements.isEmpty, "catching up at launch is silent")
         XCTAssertEqual(p.monthly(on: monday).count, 3, "a piece of March's gem for each")
         XCTAssertEqual(p.gifts.filter { $0.wonder?.isMonthly == false }.count, 1, "and a find for the three")
         let gifts = p.gifts.count

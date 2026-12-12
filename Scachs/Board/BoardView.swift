@@ -5,6 +5,7 @@ struct BoardView: View {
     @Bindable var model: BoardModel
     var showCoordinates = true
     @State private var touchStart: CGPoint?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Read so the drawing over the board follows a change of set.
     @AppStorage(PieceSet.key) private var set = PieceSet.crystal
     init(_ model: BoardModel, showCoordinates: Bool = true) { self.model = model; self.showCoordinates = showCoordinates }
@@ -36,6 +37,16 @@ struct BoardView: View {
                 .onEnded { v in touchStart = nil; model.touchUp(v.location, in: size) })
         }
         .aspectRatio(1, contentMode: .fit)
+        // A wrong move shakes the board once, as a "no" you feel before you read it.
+        .keyframeAnimator(initialValue: CGFloat(0), trigger: model.wrongCount) { view, x in view.offset(x: reduceMotion ? 0 : x) } keyframes: { _ in
+            KeyframeTrack {
+                CubicKeyframe(-9, duration: 0.05)
+                CubicKeyframe(8, duration: 0.07)
+                CubicKeyframe(-5, duration: 0.07)
+                CubicKeyframe(3, duration: 0.06)
+                CubicKeyframe(0, duration: 0.06)
+            }
+        }
     }
 
     private func coordinates(_ size: CGFloat) -> some View {

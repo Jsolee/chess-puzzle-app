@@ -216,8 +216,15 @@ struct RushView: View {
                 Group {
                     if model.mode?.seconds != nil {
                         let s = Int(model.left.rounded(.up))
-                        Text(verbatim: String(format: "%d:%02d", s / 60, s % 60))
-                            .foregroundStyle(model.left < 15 ? Theme.warn : Theme.tin)
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text(verbatim: String(format: "%d:%02d", s / 60, s % 60))
+                                .foregroundStyle(model.left < 15 ? Theme.warn : Theme.tin)
+                            // Red alone says nothing to everyone: the words say it too.
+                            if model.left < 15 {
+                                Text("Últims segons").font(Theme.text(12, .semibold)).foregroundStyle(Theme.warn).transition(.opacity)
+                            }
+                        }
+                        .animation(Motion.state, value: model.left < 15)
                     } else {
                         Image(systemName: "infinity").foregroundStyle(Theme.muted)
                     }

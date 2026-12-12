@@ -24,6 +24,8 @@ struct BoardMark: Hashable { var square: Square; var role: MarkRole }
     /// Set while the player picks a promotion piece.
     var promotion: (from: Square, to: Square)?
     private(set) var selected: Square? { didSet { dirty() } }
+    /// Counts the wrong moves, so the board can shake for each.
+    private(set) var wrongCount = 0
 
     @ObservationIgnored fileprivate var sprites: [Sprite] = []
     @ObservationIgnored private var nextID = 0
@@ -164,6 +166,7 @@ struct BoardMark: Hashable { var square: Square; var role: MarkRole }
 
     func flashWrong(_ s: Square) {
         wrongSquare = (s, CACurrentMediaTime())
+        wrongCount += 1
         Sound.wrong(); Haptics.wrong()
         dirty()
     }

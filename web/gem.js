@@ -199,6 +199,9 @@ function model({x = 0, y = 0, z = 0, turn = 0, tip = 0, roll = 0, scale = 1} = {
   return mul(up, mul(rz, mul(rx, mul(ry, down))));
 }
 
+/// The page turns this down when frames come slower than 24 a second: less sharp, never less smooth.
+export const quality = {scale: 1};
+
 export function createRenderer(canvas, base = 'a/'){
   const gl = canvas.getContext('webgl2', {premultipliedAlpha: true, antialias: false});
   if (!gl || !gl.getExtension('EXT_color_buffer_float')) return null;
@@ -269,7 +272,7 @@ export function createRenderer(canvas, base = 'a/'){
     const cw = canvas.clientWidth, ch = canvas.clientHeight;
     if (!cw || !ch) return;
     // Large canvases give up some sharpness rather than frames.
-    const dpr = Math.min(2, devicePixelRatio || 1, Math.sqrt(3.2e6 / (cw * ch)));
+    const dpr = Math.min(2, devicePixelRatio || 1, Math.sqrt(3.2e6 / (cw * ch))) * quality.scale;
     const w = Math.max(1, Math.round(cw * dpr)), h = Math.max(1, Math.round(ch * dpr));
     if (w !== size[0] || h !== size[1]) { size = [w, h]; canvas.width = w; canvas.height = h; allocate(w, h); }
     const {square = [(cw - ch) / 2, 0, ch], flash = 0, flashAt, light = 1} = view;

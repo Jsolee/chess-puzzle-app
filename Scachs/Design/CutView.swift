@@ -353,6 +353,8 @@ struct CutView: View {
                 .allowsHitTesting(false)
             }
             .padding(.horizontal, 20)
+            // The glow overlaps the strip: fade them as one, or the overlap shows through.
+            .compositingGroup()
             .opacity(named && wonder?.isMonthly != false ? 1 : 0)
             Spacer(minLength: 8)
             VStack(spacing: 4) {

@@ -92,6 +92,7 @@ struct MissionsView: View {
                 Image(systemName: "checkmark.circle.fill").font(.system(size: 22)).foregroundStyle(Theme.good).accessibilityLabel("Feta")
             } else {
                 Text(verbatim: "\(value)/\(mission.kind.goal)").font(Theme.text(13, .semibold)).foregroundStyle(Theme.muted).monospacedDigit()
+                    .contentTransition(.numericText()).animation(Motion.state, value: value)
             }
         }
         .panel(padding: 10)

@@ -17768,6 +17768,70 @@
           }
         }
       }
+    },
+    "Setmana feta": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Semana hecha"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Week done"
+          }
+        }
+      }
+    },
+    "Missió feta": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Misión cumplida"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mission done"
+          }
+        }
+      }
+    },
+    "Una troballa nova t'espera": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Te espera un hallazgo nuevo"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A new find is waiting"
+          }
+        }
+      }
+    },
+    "Últims segons": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Últimos segundos"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last seconds"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

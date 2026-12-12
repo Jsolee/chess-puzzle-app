@@ -101,8 +101,8 @@ struct FieldBackground: View {
 
 extension View {
     // No screen shows a scroll bar. It is set here and not only at the root because covers don't inherit it.
-    func fieldBackground() -> some View { background(FieldBackground().ignoresSafeArea()).scrollIndicators(.never) }
-    func fieldBackground(light: Color) -> some View { background(FieldBackground(light: light).ignoresSafeArea()).scrollIndicators(.never) }
+    func fieldBackground() -> some View { background(FieldBackground().ignoresSafeArea()).scrollIndicators(.never).missionToasts() }
+    func fieldBackground(light: Color) -> some View { background(FieldBackground(light: light).ignoresSafeArea()).scrollIndicators(.never).missionToasts() }
 }
 
 /// A card of smoked glass: a faint fill and a top edge that catches the light.

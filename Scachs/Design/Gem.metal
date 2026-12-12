@@ -99,8 +99,9 @@ fragment float4 gemNear(GemOut in [[stage_in]], constant GemUniforms &u [[buffer
         } else if (kind == 6) {                       // changes with the angle it is seen from
             t = smoothstep(0.25, 0.75, 0.5 + 0.5 * sin(N.x * 3.2 + N.y * 2.1 + cosi * 3.0));
         } else if (kind == 7) {                       // flecks that light as it turns
-            float3 cell = floor(o * 24.0 + floor(refract(-V, N, 0.7) * 3.0));
-            stars = mix(u.second.rgb, float3(1.0), 0.5) * pow(gemHash(cell), 40.0) * 3.5;
+            float3 q = o * 24.0 + floor(refract(-V, N, 0.7) * 3.0);
+            // Round points of light, not the squares of the grid they sit on.
+            stars = mix(u.second.rgb, float3(1.0), 0.5) * pow(gemHash(floor(q)), 40.0) * 5.0 * smoothstep(0.5, 0.05, length(fract(q) - 0.5));
         } else if (kind == 8) {                       // bands through the rock
             t = smoothstep(-0.2, 0.2, sin(o.y * 10.0 + gemFbm(o * 1.8) * 6.0));
         } else {                                      // aurora: sheets of colour that slide

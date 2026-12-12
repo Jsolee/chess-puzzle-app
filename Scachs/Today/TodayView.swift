@@ -168,6 +168,7 @@ struct TodayView: View {
             if ScreenshotScene.is("collection") { cover = .vitrine }
             if ScreenshotScene.is("whole") { cutting = true }
             if ScreenshotScene.is("missions") { missions = true }
+            if ScreenshotScene.is("toast") { Task { try? await Task.sleep(for: .seconds(2)); Progress.shared.debugAnnounce() } }
         }
         #endif
         .onChange(of: scenePhase) { _, phase in if phase == .active { Task { await refresh() } } }
