@@ -19,12 +19,11 @@ Textos per copiar a App Store Connect. Límits entre parèntesis. Nom, subtítol
 
 **Text promocional (170):** Desafia els 12 guardians, juga contrarellotge i revisa les teves partides al teu iPhone. Sense subscripció, sense anuncis i sense compte.
 
-**Novetats de la 1.5 (4000):**
-- Les gemmes ja no s'acaben: tres missions cada setmana, una gemma nova cada mes i troballes sense final.
-- Cada obertura que surt en una partida té la seva pàgina, i hi ha 26 lliçons d'obertures més.
-- Totes les teves partides de chess.com i Lichess, amb estadístiques.
-- Es torna enrere lliscant, els botons són a l'abast del polze i la pantalla d'Entrena és nova.
-- En revisar una partida, el tauler ja no es mou.
+**Novetats de la 1.6 (4000):**
+- Quan completes una missió, t'ho diu a l'acte, siguis on siguis.
+- El tauler es sacseja quan falles un moviment, i el contrarellotge avisa dels últims segons.
+- Les gemmes estrellades brillen amb punts de llum rodons.
+- Retocs d'accessibilitat i de rendiment.
 
 **Paraules clau (100):** chess,tàctica,anàlisi,motor,mat,final,obertura,lliçó,bot,rellotge,tauler,estratègia,principiant
 
@@ -70,12 +69,11 @@ Els guardians: guanya'n un i perd-ne un altre, i digues si la força et sembla b
 
 **Texto promocional (170):** Desafía a los 12 guardianes, juega a contrarreloj y revisa tus partidas en tu iPhone. Sin suscripción, sin anuncios y sin cuenta.
 
-**Novedades de la 1.5 (4000):**
-- Las gemas ya no se acaban: tres misiones cada semana, una gema nueva cada mes y hallazgos sin final.
-- Cada apertura que sale en una partida tiene su página, y hay 26 lecciones de aperturas más.
-- Todas tus partidas de chess.com y Lichess, con estadísticas.
-- Se vuelve atrás deslizando, los botones están al alcance del pulgar y la pantalla de Entrena es nueva.
-- Al revisar una partida, el tablero ya no se mueve.
+**Novedades de la 1.6 (4000):**
+- Cuando completas una misión, te lo dice al instante, estés donde estés.
+- El tablero se sacude cuando fallas una jugada, y la contrarreloj avisa de los últimos segundos.
+- Las gemas estrelladas brillan con puntos de luz redondos.
+- Retoques de accesibilidad y de rendimiento.
 
 **Palabras clave (100):** chess,táctica,análisis,motor,mate,final,apertura,lección,bot,reloj,tablero,estrategia,principiante
 
@@ -118,12 +116,11 @@ Software libre: el código es público bajo GPLv3 en https://github.com/Jsolee/c
 
 **Promotional text (170):** Challenge the 12 guardians, race the clock and review your games on your iPhone. No subscription, no ads and no account.
 
-**What's new in 1.5 (4000):**
-- Gems never run out now: three missions every week, a new gem every month and finds without end.
-- Every opening that shows up in a game has its own page, and there are 26 more opening lessons.
-- All your chess.com and Lichess games, with statistics.
-- Swipe to go back, buttons within reach of your thumb and a new Train screen.
-- The board no longer moves while you review a game.
+**What's new in 1.6 (4000):**
+- When you finish a mission it tells you right away, wherever you are.
+- The board shakes when you play a wrong move, and the rush clock warns you about the last seconds.
+- Starry gems shine with round points of light.
+- Accessibility and performance touches.
 
 **Keywords (100):** endgame,checkmate,computer,rush,clock,opening,tactics,strategy,beginner,learn,board,offline
 
